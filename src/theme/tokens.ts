@@ -1,0 +1,16 @@
+export const PORTAL_COLORS = {
+  primary: '#fe8f28',
+  primaryLight: '#ffac53',
+  primaryDark: '#f54900',
+  primarySoft: '#fff1e2',
+  navy: '#1b2a4a',
+  navyMuted: '#64748b',
+  navyDark: '#0f1524',
+  navyCard: '#151b2b',
+  canvas: '#fdfcfa',
+  border: '#e7ebf2',
+  emerald: '#10b981',
+  amber: '#f59e0b',
+  rose: '#f43f5e',
+  sky: '#0ea5e9',
+} as const;

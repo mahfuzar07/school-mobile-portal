@@ -1,0 +1,289 @@
+import { create } from 'zustand';
+import {
+  apiRequest,
+  clearTokens,
+  getAccessToken,
+  getAuthScope,
+  getRefreshToken,
+  saveTokens,
+  setOnSessionExpired,
+} from '../lib/apiClient';
+import { apiEndpoint } from '../lib/constants/apiEndpoint';
+import type { MobileUser } from '../types/portal';
+
+interface AuthTokensResponse {
+  accessToken: string;
+  refreshToken: string;
+}
+
+interface AuthState {
+  status: 'loading' | 'unauthenticated' | 'authenticated';
+  user: MobileUser | null;
+  selectedStudentId: string | null;
+  bootstrap: () => Promise<void>;
+  signIn: (identifier: string, password: string, expectedType?: 'STUDENT' | 'PARENT') => Promise<void>;
+  signInTeacher: (identifier: string, password: string) => Promise<void>;
+  requestOtp: (phone: string) => Promise<void>;
+  signInWithOtp: (phone: string, code: string) => Promise<void>;
+  requestRegisterOtp: (phone: string, password: string) => Promise<void>;
+  resendRegisterOtp: (phone: string) => Promise<void>;
+  verifyRegisterOtp: (phone: string, code: string) => Promise<void>;
+  forgotPassword: (phone: string) => Promise<void>;
+  resetPassword: (phone: string, code: string, newPassword: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  forgotEmployeePassword: (officialEmail: string) => Promise<void>;
+  resetEmployeePassword: (officialEmail: string, code: string, newPassword: string) => Promise<void>;
+  selectStudent: (studentId: string) => void;
+  signOut: () => Promise<void>;
+}
+
+function defaultStudentId(user: MobileUser): string | null {
+  if (user.type === 'STUDENT') return user.studentProfile?.id ?? null;
+  return user.parentProfile?.students?.[0]?.student.id ?? null;
+}
+
+export const useAuthStore = create<AuthState>((set) => {
+  setOnSessionExpired(() => {
+    set({
+      status: 'unauthenticated',
+      user: null,
+      selectedStudentId: null,
+    });
+  });
+
+  return {
+  status: 'loading',
+  user: null,
+  selectedStudentId: null,
+
+  bootstrap: async () => {
+    try {
+      const token = await getAccessToken();
+      if (!token) {
+        set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+        return;
+      }
+      const scope = await getAuthScope();
+      if (scope === 'staff') {
+        const emp = await apiRequest<{
+          id: string;
+          officialEmail: string;
+          officialPhone: string;
+          firstName: string;
+          lastName?: string | null;
+          employeeIDCard: string;
+        }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
+        set({
+          status: 'authenticated',
+          user: {
+            id: emp.id,
+            email: emp.officialEmail,
+            phone: emp.officialPhone,
+            firstName: emp.firstName,
+            lastName: emp.lastName,
+            employeeIDCard: emp.employeeIDCard,
+            type: 'TEACHER',
+            isVerified: true,
+          },
+          selectedStudentId: null,
+        });
+        return;
+      }
+      const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
+        method: 'GET',
+      });
+      set({
+        status: 'authenticated',
+        user,
+        selectedStudentId: defaultStudentId(user),
+      });
+    } catch {
+      try {
+        await clearTokens();
+      } catch {
+        // A storage failure must not leave the app stuck on the boot skeleton.
+      }
+      set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+    }
+  },
+
+  signIn: async (identifier, password, expectedType) => {
+    const res = await apiRequest<AuthTokensResponse>(
+      apiEndpoint.auth.signIn,
+      { method: 'POST', body: JSON.stringify({ identifier, password }) },
+      false,
+    );
+    await saveTokens(res.accessToken, res.refreshToken, 'portal');
+    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
+      method: 'GET',
+    });
+    if (expectedType && user.type !== expectedType) {
+      try {
+        await apiRequest(apiEndpoint.auth.logout, {
+          method: 'POST',
+          body: JSON.stringify({ refreshToken: res.refreshToken }),
+        }, false);
+      } catch {
+        // Clear the local session even if the logout request cannot complete.
+      } finally {
+        await clearTokens();
+      }
+      throw new Error(`This account is registered as ${user.type.toLowerCase()}. Please choose the matching role.`);
+    }
+    set({
+      status: 'authenticated',
+      user,
+      selectedStudentId: defaultStudentId(user),
+    });
+  },
+
+  signInTeacher: async (identifier, password) => {
+    const res = await apiRequest<AuthTokensResponse>(
+      apiEndpoint.employeeAuth.signIn,
+      { method: 'POST', body: JSON.stringify({ identifier, password }) },
+      false,
+    );
+    await saveTokens(res.accessToken, res.refreshToken, 'staff');
+    const emp = await apiRequest<{
+      id: string;
+      officialEmail: string;
+      officialPhone: string;
+      firstName: string;
+      lastName?: string | null;
+      employeeIDCard: string;
+    }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
+    set({
+      status: 'authenticated',
+      user: {
+        id: emp.id,
+        email: emp.officialEmail,
+        phone: emp.officialPhone,
+        firstName: emp.firstName,
+        lastName: emp.lastName,
+        employeeIDCard: emp.employeeIDCard,
+        type: 'TEACHER',
+        isVerified: true,
+      },
+      selectedStudentId: null,
+    });
+  },
+
+  requestOtp: async (phone) => {
+    await apiRequest(
+      apiEndpoint.auth.otp.request,
+      { method: 'POST', body: JSON.stringify({ phone }) },
+      false,
+    );
+  },
+
+  signInWithOtp: async (phone, code) => {
+    const res = await apiRequest<AuthTokensResponse>(
+      apiEndpoint.auth.otp.verify,
+      { method: 'POST', body: JSON.stringify({ phone, code }) },
+      false,
+    );
+    await saveTokens(res.accessToken, res.refreshToken);
+    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
+      method: 'GET',
+    });
+    set({
+      status: 'authenticated',
+      user,
+      selectedStudentId: defaultStudentId(user),
+    });
+  },
+
+  requestRegisterOtp: async (phone, password) => {
+    await apiRequest(
+      apiEndpoint.auth.register.requestOtp,
+      { method: 'POST', body: JSON.stringify({ phone, password }) },
+      false,
+    );
+  },
+
+  resendRegisterOtp: async (phone) => {
+    await apiRequest(
+      apiEndpoint.auth.register.resendOtp,
+      { method: 'POST', body: JSON.stringify({ phone }) },
+      false,
+    );
+  },
+
+  verifyRegisterOtp: async (phone, code) => {
+    const res = await apiRequest<AuthTokensResponse>(
+      apiEndpoint.auth.register.verifyOtp,
+      { method: 'POST', body: JSON.stringify({ phone, code }) },
+      false,
+    );
+    await saveTokens(res.accessToken, res.refreshToken);
+    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
+      method: 'GET',
+    });
+    set({
+      status: 'authenticated',
+      user,
+      selectedStudentId: defaultStudentId(user),
+    });
+  },
+
+  selectStudent: (studentId) => set({ selectedStudentId: studentId }),
+
+  forgotPassword: async (phone) => {
+    await apiRequest(
+      apiEndpoint.auth.forgotPassword,
+      { method: 'POST', body: JSON.stringify({ phone }) },
+      false,
+    );
+  },
+
+  resetPassword: async (phone, code, newPassword) => {
+    await apiRequest(
+      apiEndpoint.auth.resetPassword,
+      { method: 'POST', body: JSON.stringify({ phone, code, newPassword }) },
+      false,
+    );
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const scope = await getAuthScope();
+    await apiRequest(scope === 'staff' ? apiEndpoint.employeeAuth.changePassword : apiEndpoint.auth.changePassword, {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
+  },
+
+  forgotEmployeePassword: async (officialEmail) => {
+    await apiRequest(
+      apiEndpoint.employeeAuth.forgotPassword,
+      { method: 'POST', body: JSON.stringify({ officialEmail }) },
+      false,
+    );
+  },
+
+  resetEmployeePassword: async (officialEmail, code, newPassword) => {
+    await apiRequest(
+      apiEndpoint.employeeAuth.resetPassword,
+      { method: 'POST', body: JSON.stringify({ officialEmail, code, newPassword }) },
+      false,
+    );
+  },
+
+  signOut: async () => {
+    const [refreshToken, scope] = await Promise.all([getRefreshToken(), getAuthScope()]);
+    try {
+      await apiRequest(
+        scope === 'staff' ? apiEndpoint.employeeAuth.logout : apiEndpoint.auth.logout,
+        { method: 'POST', body: JSON.stringify({ refreshToken }) },
+        false,
+      );
+    } finally {
+      await clearTokens();
+      set({
+        status: 'unauthenticated',
+        user: null,
+        selectedStudentId: null,
+      });
+    }
+  },
+};
+});

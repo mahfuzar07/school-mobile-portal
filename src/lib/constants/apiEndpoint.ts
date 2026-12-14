@@ -1,0 +1,66 @@
+export const apiEndpoint = {
+  auth: {
+    signIn: '/auth/sign-in',
+    refresh: '/auth/refresh',
+    logout: '/auth/logout',
+    me: '/auth/me',
+    changePassword: '/auth/change-password',
+    forgotPassword: '/auth/forgot-password',
+    resetPassword: '/auth/reset-password',
+    otp: {
+      request: '/auth/otp/request',
+      verify: '/auth/otp/verify',
+    },
+    register: {
+      requestOtp: '/auth/register/request-otp',
+      resendOtp: '/auth/register/resend-otp',
+      verifyOtp: '/auth/register/verify-otp',
+    },
+  },
+  employeeAuth: {
+    signIn: '/employee-auth/sign-in',
+    refresh: '/employee-auth/refresh',
+    logout: '/employee-auth/logout',
+    me: '/employee-auth/me',
+    changePassword: '/employee-auth/change-password',
+    forgotPassword: '/employee-auth/forgot-password',
+    resetPassword: '/employee-auth/reset-password',
+  },
+  portal: {
+    overview: '/portal/me/overview',
+    profile: '/portal/me/profile',
+    attendance: '/portal/me/attendance',
+    results: '/portal/me/results',
+    fees: '/portal/me/fees',
+    feeGateways: '/portal/me/fee-gateways',
+    payFee: (invoiceId: string) => `/portal/me/fees/${encodeURIComponent(invoiceId)}/pay`,
+    homework: '/portal/me/homework',
+    submitHomework: (assignmentId: string) =>
+      `/portal/me/homework/${encodeURIComponent(assignmentId)}/submit`,
+    quizzes: '/portal/me/quizzes',
+    attemptQuiz: (quizId: string) => `/portal/me/quizzes/${encodeURIComponent(quizId)}/attempt`,
+  },
+  staffOps: {
+    classes: '/classes',
+    sessions: '/academic-sessions',
+    subjects: '/subjects',
+    attendanceRegister: '/attendance/register',
+    timetable: '/academics/timetable',
+    homework: '/academics/homework',
+  },
+  notifications: {
+    devices: '/notifications/devices',
+    list: '/notifications',
+    unreadCount: '/notifications/unread-count',
+    markRead: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    markAllRead: '/notifications/read-all',
+  },
+  public: {
+    notices: '/public/school-notices',
+  },
+  chat: {
+    teachers: '/school-chat/teachers',
+    conversations: '/school-chat/conversations',
+    messages: (id: string) => `/school-chat/conversations/${encodeURIComponent(id)}/messages`,
+  },
+} as const;

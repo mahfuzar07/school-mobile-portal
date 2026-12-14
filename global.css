@@ -1,0 +1,162 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/preflight.css" layer(base);
+@import "tailwindcss/utilities.css";
+@import "nativewind/theme";
+
+/* EduCore portal tokens, expressed as CSS-first Tailwind v4 theme values. */
+:root {
+  color-scheme: light;
+
+  --background: #fefcfa;
+  --foreground: #1b2a4a;
+  --card: #ffffff;
+  --card-foreground: #1b2a4a;
+  --popover: #ffffff;
+  --popover-foreground: #1b2a4a;
+
+  --primary: #fe8f28;
+  --primary-dark: #f54900;
+  --primary-text: #e56725;
+  --primary-foreground: #ffffff;
+  --primary-soft: #ffeddb;
+
+  --secondary: #f1f4f7;
+  --secondary-foreground: #1b2a4a;
+  --muted: #f4f5f8;
+  --muted-foreground: #525f6f;
+  --placeholder: #aeb8c6;
+  --accent: #ffeddb;
+  --accent-foreground: #7a2a06;
+  --destructive: #e11d48;
+
+  --border: #e1e5ea;
+  --input: #e1e5ea;
+  --ring: #fe8f28;
+
+  --navy: #1b2a4a;
+  --navy-light: #2d4268;
+  --navy-muted: #64748b;
+  --navy-dark: #0f1524;
+  --navy-card: #151b2b;
+  --canvas: #fefcfa;
+  --canvas-card: #ffffff;
+  --canvas-border: #e1e5ea;
+
+  --chart-1: #f97316;
+  --chart-2: #3b82f6;
+  --chart-3: #10b981;
+  --chart-4: #a855f7;
+  --chart-5: #eab308;
+
+  --sidebar: #faf9f6;
+  --sidebar-foreground: #1b2a4a;
+  --sidebar-primary: #f97316;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fff1e2;
+  --sidebar-accent-foreground: #71320e;
+  --sidebar-border: #e1e5ea;
+  --sidebar-ring: #fe8f28;
+}
+
+/* NativeWind v5 drives dark: utilities from Appearance / prefers-color-scheme. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --background: #0f1524;
+    --foreground: #e8edf5;
+    --card: #131c2a;
+    --card-foreground: #f1f4f8;
+    --popover: #192230;
+    --popover-foreground: #f1f4f8;
+
+    --primary: #ff9f4c;
+    --primary-dark: #ffac53;
+    --primary-text: #ff9f4c;
+    --primary-foreground: #ffffff;
+    --primary-soft: #30241d;
+
+    --secondary: #232c3a;
+    --secondary-foreground: #e8edf5;
+    --muted: #18202b;
+    --muted-foreground: #b0bac8;
+    --placeholder: #b0bac8;
+    --accent: #30241d;
+    --accent-foreground: #ffe0c2;
+    --destructive: #fb7185;
+
+    --border: #343b49;
+    --input: #343b49;
+    --ring: #ff9f4c;
+
+    --navy: #e8edf5;
+    --navy-light: #cbd5e1;
+    --navy-muted: #94a3b8;
+    --navy-dark: #0f1524;
+    --navy-card: #151b2b;
+    --canvas: #0f1524;
+    --canvas-card: #151b2b;
+    --canvas-border: #343b49;
+
+    --chart-1: #ff9f4c;
+    --chart-2: #60a5fa;
+    --chart-3: #34d399;
+    --chart-4: #c084fc;
+    --chart-5: #facc15;
+
+    --sidebar: #0c1421;
+    --sidebar-foreground: #e8edf5;
+    --sidebar-primary: #ff9f4c;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #30241d;
+    --sidebar-accent-foreground: #ffe0c2;
+    --sidebar-border: #343b49;
+    --sidebar-ring: #ff9f4c;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-text: var(--primary-text);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-placeholder: var(--placeholder);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-navy: var(--navy);
+  --color-navy-light: var(--navy-light);
+  --color-navy-muted: var(--navy-muted);
+  --color-navy-dark: var(--navy-dark);
+  --color-navy-card: var(--navy-card);
+  --color-canvas: var(--canvas);
+  --color-canvas-card: var(--canvas-card);
+  --color-canvas-border: var(--canvas-border);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}

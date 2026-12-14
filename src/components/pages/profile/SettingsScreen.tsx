@@ -1,0 +1,78 @@
+import { useTranslation } from 'react-i18next';
+import React from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ArrowLeft, KeyRound, LogOut, MoonStar, ShieldCheck } from 'lucide-react-native';
+import { AppCard } from '@/components/ui/AppCard';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useThemeStore } from '@/stores/useThemeStore';
+import { PORTAL_COLORS } from '@/theme/tokens';
+import { Switch } from '@/components/ui/switch';
+import { changeAppLanguage, type AppLanguage } from '@/i18n';
+
+export default function SettingsScreen({ onBack }: { onBack: () => void }) {
+  const { t, i18n } = useTranslation();
+  const isDark = useThemeStore((state) => state.isDark);
+  const toggleTheme = useThemeStore((state) => state.toggleTheme);
+  const signOut = useAuthStore((state) => state.signOut);
+  const { openModal } = useLayoutStore();
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+      <ScreenHeader
+        title="Settings"
+        subtitle="Account and app preferences"
+        rightSlot={
+          <Pressable onPress={onBack} accessibilityLabel={t('Back to profile')} className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark">
+            <ArrowLeft size={18} color={PORTAL_COLORS.primary} />
+          </Pressable>
+        }
+      />
+      <ScrollView className="flex-1 px-5 pt-5" contentContainerStyle={{ paddingBottom: 28, gap: 18 }}>
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t("Appearance")}</Text>
+          <AppCard className="flex-row items-center gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10"><MoonStar size={19} color={PORTAL_COLORS.primary} /></View>
+            <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Dark theme")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Use the comfortable navy appearance")}</Text></View>
+            <Switch checked={isDark} onCheckedChange={toggleTheme} accessibilityLabel={t('Dark theme')} />
+          </AppCard>
+        </View>
+
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t('Language')}</Text>
+          <AppCard className="gap-3">
+            <View>
+              <Text className="text-sm font-semibold text-navy dark:text-slate-100">{t('App language')}</Text>
+              <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t('Choose the language used throughout the app.')}</Text>
+            </View>
+            <View className="flex-row gap-2">
+              {([['bn', 'বাংলা'], ['en', 'English']] as Array<[AppLanguage, string]>).map(([language, label]) => {
+                const active = i18n.language.startsWith(language);
+                return <Pressable key={language} accessibilityRole="radio" accessibilityState={{ selected: active }} onPress={() => void changeAppLanguage(language)} className={`flex-1 items-center rounded-xl border py-3 ${active ? 'border-primary bg-primary-soft dark:bg-white/10' : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'}`}><Text className={`text-sm font-semibold ${active ? 'text-primary' : 'text-navy-muted dark:text-slate-300'}`}>{label}</Text></Pressable>;
+              })}
+            </View>
+          </AppCard>
+        </View>
+
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t("Security")}</Text>
+          <Pressable onPress={() => openModal({ modalType: 'change-password' })} className="flex-row items-center gap-3 rounded-2xl border border-canvas-border bg-white p-4 dark:border-white/10 dark:bg-navy-card">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10"><KeyRound size={18} color={PORTAL_COLORS.primary} /></View>
+            <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Change password")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Verify your current password first")}</Text></View>
+            <ArrowLeft size={17} color={PORTAL_COLORS.navyMuted} style={{ transform: [{ rotate: '180deg' }] }} />
+          </Pressable>
+          <AppCard className="flex-row items-center gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10"><ShieldCheck size={18} color="#10b981" /></View>
+            <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Protected session")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Your account uses a secure school sign-in")}</Text></View>
+          </AppCard>
+        </View>
+
+        <Pressable onPress={() => void signOut()} className="mt-1 flex-row items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 py-4 active:opacity-80">
+          <LogOut size={17} color="#e11d48" />
+          <Text className="text-sm font-semibold text-rose-600 dark:text-rose-400">{t("Sign out")}</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
