@@ -9,6 +9,7 @@ import {
   setOnSessionExpired,
 } from '../lib/apiClient';
 import { apiEndpoint } from '../lib/constants/apiEndpoint';
+import { registerPushToken } from '../lib/pushRegistration';
 import type { MobileUser } from '../types/portal';
 
 interface AuthTokensResponse {
@@ -135,6 +136,7 @@ export const useAuthStore = create<AuthState>((set) => {
       user,
       selectedStudentId: defaultStudentId(user),
     });
+    void registerPushToken();
   },
 
   signInTeacher: async (identifier, password) => {
@@ -151,7 +153,27 @@ export const useAuthStore = create<AuthState>((set) => {
       firstName: string;
       lastName?: string | null;
       employeeIDCard: string;
+      isTeacher?: boolean;
+      teacherProfile?: { id: string; status: string } | null;
     }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
+    // Only employees with an active teacher profile may enter the teacher
+    // workspace; other staff (accountant, librarian, ...) must use the portal.
+    const isTeacherAccount =
+      emp.teacherProfile?.status === 'ACTIVE' || emp.isTeacher === true;
+    if (!isTeacherAccount) {
+      try {
+        await apiRequest(
+          apiEndpoint.employeeAuth.logout,
+          { method: 'POST', body: JSON.stringify({ refreshToken: res.refreshToken }) },
+          false,
+        );
+      } catch {
+        // Clear the local session even if the logout request cannot complete.
+      } finally {
+        await clearTokens();
+      }
+      throw new Error('This staff account has no active teacher profile. Please sign in on the web portal.');
+    }
     set({
       status: 'authenticated',
       user: {
@@ -166,6 +188,7 @@ export const useAuthStore = create<AuthState>((set) => {
       },
       selectedStudentId: null,
     });
+    void registerPushToken();
   },
 
   requestOtp: async (phone) => {
@@ -191,6 +214,7 @@ export const useAuthStore = create<AuthState>((set) => {
       user,
       selectedStudentId: defaultStudentId(user),
     });
+    void registerPushToken();
   },
 
   requestRegisterOtp: async (phone, password) => {
@@ -224,6 +248,7 @@ export const useAuthStore = create<AuthState>((set) => {
       user,
       selectedStudentId: defaultStudentId(user),
     });
+    void registerPushToken();
   },
 
   selectStudent: (studentId) => set({ selectedStudentId: studentId }),

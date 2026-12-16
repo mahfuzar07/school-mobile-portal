@@ -31,6 +31,7 @@ export const apiEndpoint = {
     profile: '/portal/me/profile',
     attendance: '/portal/me/attendance',
     results: '/portal/me/results',
+    certificates: '/portal/me/certificates',
     fees: '/portal/me/fees',
     feeGateways: '/portal/me/fee-gateways',
     payFee: (invoiceId: string) => `/portal/me/fees/${encodeURIComponent(invoiceId)}/pay`,

@@ -70,7 +70,7 @@ async function refreshAccessToken(): Promise<string | null> {
       const json = await res.json();
       const data = json?.payload ?? json;
       if (data?.accessToken && data?.refreshToken) {
-        await saveTokens(data.accessToken, data.refreshToken);
+        await saveTokens(data.accessToken, data.refreshToken, scope);
         return data.accessToken as string;
       }
       return null;

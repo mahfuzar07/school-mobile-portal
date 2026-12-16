@@ -19,6 +19,16 @@ import type {
 } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
+interface PortalCertificate {
+  id: string;
+  type: string;
+  certificateNumber: string;
+  verificationCode: string;
+  issuedAt: string;
+  examination?: { id: string; name: string } | null;
+  academicSession?: { id: string; name: string } | null;
+}
+
 export default function AcademicScreen() {
   const { t } = useTranslation();
   const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
@@ -71,9 +81,19 @@ export default function AcademicScreen() {
     responseType: 'array',
   });
 
+  const certificatesQuery = useAppData<PortalCertificate, 'array'>({
+    key: ['portal-certificates', selectedStudentId],
+    api: apiEndpoint.portal.certificates,
+    queryParams,
+    responseType: 'array',
+  });
+
   const results = resultsQuery.data ?? [];
   const homework = homeworkQuery.data ?? [];
   const attendance = attendanceQuery.data ?? [];
+  const certificates = certificatesQuery.data ?? [];
+  const submittedHomework = homework.filter((item) => item.submissions?.[0]).length;
+  const homeworkPct = homework.length ? Math.round((submittedHomework / homework.length) * 100) : 0;
 
   const isLoading =
     resultsQuery.isLoading || homeworkQuery.isLoading || attendanceQuery.isLoading;
@@ -86,6 +106,7 @@ export default function AcademicScreen() {
       resultsQuery.refetch(),
       homeworkQuery.refetch(),
       attendanceQuery.refetch(),
+      certificatesQuery.refetch(),
     ]);
   };
 
@@ -152,7 +173,28 @@ export default function AcademicScreen() {
 						</View>
 
 						<View className="gap-2.5">
+							<Text className="text-sm font-bold text-navy dark:text-slate-100">{t('Certificates & Admit Cards')}</Text>
+							{certificates.length ? (
+								certificates.map((cert) => (
+									<AppCard key={cert.id} className="gap-1.5">
+										<View className="flex-row items-center justify-between">
+											<StatusBadge label={cert.type.replaceAll('_', ' ')} tone={cert.type === 'ADMIT_CARD' ? 'info' : 'success'} />
+											<Text className="text-[11px] text-navy-muted dark:text-slate-400">{new Date(cert.issuedAt).toLocaleDateString(getAppLocale())}</Text>
+										</View>
+										<Text className="text-sm font-semibold text-navy dark:text-slate-100">{cert.examination?.name ?? cert.academicSession?.name ?? cert.type}</Text>
+										<Text className="text-xs text-navy-muted dark:text-slate-400">{cert.certificateNumber} · {t('Code')} {cert.verificationCode}</Text>
+									</AppCard>
+								))
+							) : (
+								<EmptyState emptyText={t('No certificates or admit cards issued yet.')} />
+							)}
+						</View>
+
+						<View className="gap-2.5">
 							<Text className="text-sm font-bold text-navy dark:text-slate-100">{t('Homework & Assignments')}</Text>
+							{homework.length > 0 && (
+								<ProgressBar label={t('Homework Completion')} valueText={`${submittedHomework}/${homework.length} · ${homeworkPct}%`} percent={homeworkPct} />
+							)}
 							{homework.length ? (
 								homework.map((hw) => {
 									const sub = hw.submissions?.[0];

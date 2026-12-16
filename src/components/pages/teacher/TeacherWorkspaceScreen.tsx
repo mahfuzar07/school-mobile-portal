@@ -10,6 +10,7 @@ import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
+import TeacherAttendancePanel from './TeacherAttendancePanel';
 
 interface TeacherSlot {
   id: string;
@@ -135,6 +136,8 @@ export default function TeacherWorkspaceScreen() {
         ) : (
           <EmptyState emptyText="No timetable periods found for this day." />
         )}
+
+        <TeacherAttendancePanel slots={slots} />
 
         <View className="gap-2 pt-2">
           <View className="flex-row items-center gap-1.5">
