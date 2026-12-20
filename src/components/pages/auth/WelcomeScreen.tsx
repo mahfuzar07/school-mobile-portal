@@ -14,7 +14,7 @@ export default function WelcomeScreen({ onContinue }: { onContinue: () => void }
           <View className="flex-row items-center gap-2.5">
             <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary"><GraduationCap size={22} color="#ffffff" /></View>
             <View>
-              <Text className="text-base font-bold tracking-tight text-navy dark:text-slate-100">{t("EduCore")}</Text>
+              <Text className="text-base font-bold tracking-tight text-navy dark:text-slate-100">{t("Projuktik School")}</Text>
               <Text className="text-[10px] font-medium uppercase tracking-[0.15em] text-navy-muted dark:text-slate-400">{t("School portal")}</Text>
             </View>
             <View className="ml-auto flex-row items-center gap-1 rounded-full border border-canvas-border bg-white px-3 py-2 dark:border-white/10 dark:bg-navy-card">

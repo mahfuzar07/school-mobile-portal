@@ -1,6 +1,7 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, View } from 'react-native';
+import { BackHandler, Pressable, Text, View } from 'react-native';
+import { Lock } from 'lucide-react-native';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
@@ -13,6 +14,7 @@ import {
 } from '@/components/navigation/BottomTabBar';
 import AcademicScreen from '@/components/pages/academic/AcademicScreen';
 import LoginScreen from '@/components/pages/auth/LoginScreen';
+import SchoolSelectScreen from '@/components/pages/auth/SchoolSelectScreen';
 import WelcomeScreen from '@/components/pages/auth/WelcomeScreen';
 import RoleSelectScreen from '@/components/pages/auth/RoleSelectScreen';
 import ForgotPasswordScreen from '@/components/pages/auth/ForgotPasswordScreen';
@@ -24,24 +26,33 @@ import NoticesScreen from '@/components/pages/notices/NoticesScreen';
 import NotificationsScreen from '@/components/pages/notices/NotificationsScreen';
 import ProfileScreen from '@/components/pages/profile/ProfileScreen';
 import SettingsScreen from '@/components/pages/profile/SettingsScreen';
+import { AppCard } from '@/components/ui/AppCard';
 import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
+import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { PORTAL_COLORS } from '@/theme/tokens';
 import type { AuthRole } from '@/types/auth';
 import { initializeAppLanguage } from '@/i18n';
+import { useTranslation } from 'react-i18next';
 
-type AuthFlow = 'welcome' | 'role-select' | 'login' | 'forgot';
+type AuthFlow = 'welcome' | 'school-select' | 'role-select' | 'login' | 'forgot';
 const ONBOARDING_KEY = 'educore-onboarding-complete';
 const AUTH_ROLE_KEY = 'educore-auth-role';
 const isAuthRole = (value: string | null): value is AuthRole =>
   value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
 
 function RootShell() {
+  const { t } = useTranslation();
   const { status, user, bootstrap } = useAuthStore();
+  const tenant = useTenantStore((s) => s.tenant);
+  const hydrateTenant = useTenantStore((s) => s.hydrate);
+  const { snapshot: entitlements, isTabEnabled } = useMobileEntitlements();
   const isDark = useThemeStore((s) => s.isDark);
   const hydrateTheme = useThemeStore((s) => s.hydrate);
   const activeTab = useMobileNavigationStore((s) => s.activeTab);
@@ -56,17 +67,24 @@ function RootShell() {
     void bootstrap();
     void hydrateTheme();
     void Promise.all([
+      hydrateTenant(),
       SecureStore.getItemAsync(ONBOARDING_KEY),
       SecureStore.getItemAsync(AUTH_ROLE_KEY),
-    ]).then(([complete, savedRole]) => {
-      if (complete === 'true' && isAuthRole(savedRole)) {
+    ]).then(([savedTenant, complete, savedRole]) => {
+      if (savedTenant && complete === 'true' && isAuthRole(savedRole)) {
         setAuthRole(savedRole);
         setAuthFlow('login');
+      } else if (savedTenant) {
+        setAuthFlow('role-select');
+      } else if (complete === 'true') {
+        setAuthFlow('school-select');
+      } else {
+        setAuthFlow('welcome');
       }
     }).catch(() => {
       setAuthFlow('welcome');
     }).finally(() => setAuthFlowReady(true));
-  }, [bootstrap, hydrateTheme]);
+  }, [bootstrap, hydrateTenant, hydrateTheme]);
 
   const handleHardwareBack = useCallback(() => {
     const layout = useLayoutStore.getState();
@@ -84,7 +102,8 @@ function RootShell() {
     if (status !== 'authenticated' && authFlowReady) {
       if (authFlow === 'forgot') setAuthFlow('login');
       else if (authFlow === 'login') setAuthFlow('role-select');
-      else if (authFlow === 'role-select') setAuthFlow('welcome');
+      else if (authFlow === 'role-select') setAuthFlow('school-select');
+      else if (authFlow === 'school-select') setAuthFlow('welcome');
       else return false;
       return true;
     }
@@ -97,7 +116,7 @@ function RootShell() {
       return true;
     }
     return false;
-  }, [activeTab, authFlow, authFlowReady, status]);
+  }, [activeTab, authFlow, authFlowReady, setActiveTab, status]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', handleHardwareBack);
@@ -133,10 +152,16 @@ function RootShell() {
         authFlowReady ? (
           <Animated.View key={authFlow} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
             {authFlow === 'welcome' ? (
-              <WelcomeScreen onContinue={() => setAuthFlow('role-select')} />
+              <WelcomeScreen onContinue={() => setAuthFlow(tenant ? 'role-select' : 'school-select')} />
+            ) : authFlow === 'school-select' ? (
+              <SchoolSelectScreen
+                onBack={() => setAuthFlow('welcome')}
+                onContinue={() => setAuthFlow('role-select')}
+              />
             ) : authFlow === 'role-select' ? (
               <RoleSelectScreen
-                onBack={() => setAuthFlow('welcome')}
+                onBack={() => setAuthFlow('school-select')}
+                onChangeSchool={() => setAuthFlow('school-select')}
                 onContinue={(role) => {
                   setAuthRole(role);
                   void Promise.all([
@@ -151,31 +176,66 @@ function RootShell() {
             ) : authFlow === 'forgot' ? (
               <ForgotPasswordScreen role={authRole} onBack={() => setAuthFlow('login')} />
             ) : (
-              <LoginScreen role={authRole} onBack={() => setAuthFlow('role-select')} onForgot={() => setAuthFlow('forgot')} />
+              <LoginScreen
+                role={authRole}
+                onBack={() => setAuthFlow('role-select')}
+                onForgot={() => setAuthFlow('forgot')}
+                onChangeSchool={() => setAuthFlow('school-select')}
+              />
             )}
           </Animated.View>
         ) : <ScreenSkeleton />
       ) : (
         <View className="flex-1">
           <Animated.View key={activeTab} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
-            {activeTab === 'home' &&
-              (user.type === 'TEACHER' ? (
-                <TeacherWorkspaceScreen />
-              ) : (
-                <HomeScreen onNavigate={(tab) => setActiveTab(tab)} />
-              ))}
-            {activeTab === 'message' && <MessagesScreen />}
-            {activeTab === 'calendar' && <CalendarScreen />}
-            {activeTab === 'academic' && <AcademicScreen />}
-            {activeTab === 'fees' && <FeesScreen />}
-            {activeTab === 'notices' && <NoticesScreen />}
-            {activeTab === 'notifications' && <NotificationsScreen onBack={() => setActiveTab('home')} />}
-            {activeTab === 'profile' && <ProfileScreen />}
-            {activeTab === 'settings' && <SettingsScreen onBack={() => setActiveTab('profile')} />}
+            {!isTabEnabled(activeTab) ? (
+              <View className="flex-1 items-center justify-center bg-canvas px-6 dark:bg-navy-dark">
+                <AppCard className="w-full items-center gap-3 p-6">
+                  <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10">
+                    <Lock size={22} color={PORTAL_COLORS.primary} />
+                  </View>
+                  <Text className="text-center text-base font-bold text-navy dark:text-slate-100">
+                    {t('Module unavailable')}
+                  </Text>
+                  <Text className="text-center text-xs leading-5 text-navy-muted dark:text-slate-400">
+                    {t("This module is not included in your school's current subscription plan.")}
+                  </Text>
+                  <Pressable
+                    onPress={() => setActiveTab('home')}
+                    className="mt-2 rounded-xl bg-primary px-5 py-2.5 active:bg-primary-dark"
+                  >
+                    <Text className="text-xs font-semibold text-white">{t('Back to Home')}</Text>
+                  </Pressable>
+                </AppCard>
+              </View>
+            ) : (
+              <>
+                {activeTab === 'home' &&
+                  (user.type === 'TEACHER' ? (
+                    <TeacherWorkspaceScreen />
+                  ) : (
+                    <HomeScreen onNavigate={(tab) => setActiveTab(tab)} />
+                  ))}
+                {activeTab === 'message' && <MessagesScreen />}
+                {activeTab === 'calendar' && <CalendarScreen />}
+                {activeTab === 'academic' && <AcademicScreen />}
+                {activeTab === 'fees' && <FeesScreen />}
+                {activeTab === 'notices' && <NoticesScreen />}
+                {activeTab === 'notifications' && <NotificationsScreen onBack={() => setActiveTab('home')} />}
+                {activeTab === 'profile' && <ProfileScreen />}
+                {activeTab === 'settings' && (
+                  <SettingsScreen
+                    onBack={() => setActiveTab('profile')}
+                    onSwitchedSchool={() => setAuthFlow('school-select')}
+                  />
+                )}
+              </>
+            )}
           </Animated.View>
           <BottomTabBar
             activeTab={activeTab === 'settings' ? 'profile' : activeTab === 'notifications' ? 'home' : activeTab}
             userType={user.type}
+            entitlements={entitlements}
             onSelect={(tab) => setActiveTab(tab)}
           />
         </View>

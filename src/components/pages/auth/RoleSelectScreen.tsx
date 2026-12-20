@@ -1,8 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { GraduationCap, Users, UserRound, ArrowRight } from 'lucide-react-native';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { GraduationCap, Users, UserRound, ArrowRight, Building2 } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
+import { getSchoolInitials } from '@/lib/tenant-helpers';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { AuthRole } from '@/types/auth';
 
@@ -15,21 +17,56 @@ const roles: Array<{ key: AuthRole; title: string; description: string; Icon: ty
 export default function RoleSelectScreen({
   onBack,
   onContinue,
+  onChangeSchool,
 }: {
   onBack: () => void;
   onContinue: (role: AuthRole) => void;
+  onChangeSchool?: () => void;
 }) {
   const { t } = useTranslation();
+  const tenant = useTenantStore((s) => s.tenant);
   const [selected, setSelected] = useState<AuthRole | null>(null);
 
   return (
     <View className="flex-1 bg-canvas px-5 pb-6 pt-12 dark:bg-navy-dark">
       <AuthBackButton onPress={onBack} />
       <ScrollView className="mt-5 flex-1" contentContainerStyle={{ flexGrow: 1, paddingBottom: 10 }} showsVerticalScrollIndicator={false}>
+        {tenant ? (
+          <View className="mb-4 flex-row items-center gap-2.5 rounded-2xl border border-canvas-border bg-white px-3 py-2.5 dark:border-white/10 dark:bg-navy-card">
+            {tenant.branding?.logoUrl ? (
+              <Image
+                source={{ uri: tenant.branding.logoUrl }}
+                className="h-9 w-9 rounded-xl bg-primary-soft"
+                resizeMode="cover"
+              />
+            ) : (
+              <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+                <Text className="text-xs font-bold text-primary">{getSchoolInitials(tenant.name)}</Text>
+              </View>
+            )}
+            <View className="flex-1">
+              <Text numberOfLines={1} className="text-xs font-bold text-navy dark:text-slate-100">{tenant.name}</Text>
+              <View className="flex-row items-center gap-1">
+                <Building2 size={10} color={PORTAL_COLORS.navyMuted} />
+                <Text className="text-[11px] text-navy-muted dark:text-slate-400">{tenant.code}</Text>
+              </View>
+            </View>
+            {onChangeSchool ? (
+              <Pressable onPress={onChangeSchool} className="px-2 py-1">
+                <Text className="text-xs font-semibold text-primary">{t('Change')}</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
         <View className="mt-2 items-center">
           <View className="mb-3 h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10"><GraduationCap size={25} color={PORTAL_COLORS.primary} /></View>
           <Text className="text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">{t("Tell us about yourself")}</Text>
-          <Text className="mt-2 max-w-[300px] text-center text-sm leading-5 text-navy-muted dark:text-slate-400">{t("Choose how you use EduCore to continue to your school sign-in.")}</Text>
+          <Text className="mt-2 max-w-[300px] text-center text-sm leading-5 text-navy-muted dark:text-slate-400">
+            {tenant
+              ? t('Choose your role to sign in to {{school}}.', { school: tenant.name })
+              : t('Choose how you use Projuktik School to continue to your school sign-in.')}
+          </Text>
         </View>
 
         <View className="mt-7 flex-row flex-wrap justify-between gap-y-3">

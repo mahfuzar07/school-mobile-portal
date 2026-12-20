@@ -26,8 +26,13 @@ export const apiEndpoint = {
     forgotPassword: '/employee-auth/forgot-password',
     resetPassword: '/employee-auth/reset-password',
   },
+  saas: {
+    resolveTenant: '/saas/tenants/resolve',
+    entitlementsMe: '/entitlements/me',
+  },
   portal: {
     overview: '/portal/me/overview',
+    notices: '/school-notices/published',
     profile: '/portal/me/profile',
     attendance: '/portal/me/attendance',
     results: '/portal/me/results',

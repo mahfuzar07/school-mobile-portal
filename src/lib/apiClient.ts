@@ -1,6 +1,34 @@
 import * as SecureStore from 'expo-secure-store';
 import { API_BASE_URL } from '../config/env';
 import { apiEndpoint } from './constants/apiEndpoint';
+import { parseEntitlementApiError } from './entitlement-helpers';
+
+export class ApiRequestError extends Error {
+  status: number;
+  code?: string;
+  featureKey?: string;
+  requiredPlan?: string;
+  isEntitlementError: boolean;
+
+  constructor(
+    message: string,
+    opts: {
+      status: number;
+      code?: string;
+      featureKey?: string;
+      requiredPlan?: string;
+      isEntitlementError?: boolean;
+    },
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = opts.status;
+    this.code = opts.code;
+    this.featureKey = opts.featureKey;
+    this.requiredPlan = opts.requiredPlan;
+    this.isEntitlementError = Boolean(opts.isEntitlementError);
+  }
+}
 
 const ACCESS_KEY = 'educore_access_token';
 const REFRESH_KEY = 'educore_refresh_token';
@@ -108,10 +136,21 @@ export async function apiRequest<T>(
 
   const json = await res.json().catch(() => null);
   if (!res.ok) {
-    const message =
+    const parsed = parseEntitlementApiError(res.status, json);
+    const fallbackMessage =
       (Array.isArray(json?.message) ? json.message[0] : json?.message) ||
       `Request failed (${res.status})`;
-    throw new Error(message);
+    const message =
+      parsed.isEntitlementError && parsed.requiredPlan
+        ? `${parsed.message ?? fallbackMessage} (Required plan: ${parsed.requiredPlan})`
+        : (parsed.message ?? fallbackMessage);
+    throw new ApiRequestError(message, {
+      status: res.status,
+      code: parsed.code,
+      featureKey: parsed.featureKey,
+      requiredPlan: parsed.requiredPlan,
+      isEntitlementError: parsed.isEntitlementError,
+    });
   }
   return (json?.payload ?? json) as T;
 }

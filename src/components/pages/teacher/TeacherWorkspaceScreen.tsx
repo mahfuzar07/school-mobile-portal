@@ -41,8 +41,8 @@ export default function TeacherWorkspaceScreen() {
   });
 
   const noticesQuery = useAppData<NoticeRow, 'array'>({
-    key: 'public-notices',
-    api: apiEndpoint.public.notices,
+    key: 'portal-published-notices',
+    api: apiEndpoint.portal.notices,
     responseType: 'array',
   });
 

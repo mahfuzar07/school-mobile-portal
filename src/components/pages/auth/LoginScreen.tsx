@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,10 +10,12 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Eye, EyeOff, GraduationCap, UserRound, Users } from 'lucide-react-native';
+import { Building2, Eye, EyeOff, GraduationCap, UserRound, Users } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
 import { Input } from '@/components/ui/input';
+import { getSchoolInitials } from '@/lib/tenant-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { AuthRole } from '@/types/auth';
 
@@ -26,13 +29,16 @@ export default function LoginScreen({
   role,
   onBack,
   onForgot,
+  onChangeSchool,
 }: {
   role: AuthRole;
   onBack: () => void;
   onForgot: () => void;
+  onChangeSchool?: () => void;
 }) {
   const { t } = useTranslation();
   const { signIn, signInTeacher } = useAuthStore();
+  const tenant = useTenantStore((s) => s.tenant);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -62,12 +68,43 @@ export default function LoginScreen({
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View className="mb-5 self-start"><AuthBackButton onPress={onBack} /></View>
         <View className="items-center">
-          <View className="h-[62px] w-[62px] items-center justify-center rounded-[22px] bg-primary shadow-sm"><content.Icon size={31} color="#ffffff" /></View>
-          <Text className="mt-5 text-[27px] font-bold tracking-tight text-navy dark:text-slate-100">{t("Welcome back")}</Text>
+          {tenant?.branding?.logoUrl ? (
+            <Image
+              source={{ uri: tenant.branding.logoUrl }}
+              className="h-[62px] w-[62px] rounded-[22px] bg-primary-soft"
+              resizeMode="cover"
+              accessibilityLabel={tenant.name}
+            />
+          ) : (
+            <View className="h-[62px] w-[62px] items-center justify-center rounded-[22px] bg-primary shadow-sm">
+              {tenant ? (
+                <Text className="text-xl font-bold text-white">{getSchoolInitials(tenant.name)}</Text>
+              ) : (
+                <content.Icon size={31} color="#ffffff" />
+              )}
+            </View>
+          )}
+          <Text className="mt-5 text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">
+            {tenant?.name ?? t('Welcome back')}
+          </Text>
           <Text className="mt-1 text-center text-sm text-navy-muted dark:text-slate-400">{t('Sign in to your {{role}} account.', { role: t(content.label).toLowerCase() })}</Text>
         </View>
 
         <View className="mt-7 rounded-3xl border border-canvas-border bg-white p-5 dark:border-white/10 dark:bg-navy-card">
+          {tenant ? (
+            <View className="mb-2.5 flex-row items-center gap-2 rounded-xl border border-canvas-border bg-canvas px-3 py-2 dark:border-white/10 dark:bg-navy-dark">
+              <Building2 size={14} color={PORTAL_COLORS.primary} />
+              <Text numberOfLines={1} className="flex-1 text-xs font-medium text-navy dark:text-slate-200">
+                {tenant.code}
+              </Text>
+              {onChangeSchool ? (
+                <Pressable onPress={onChangeSchool}>
+                  <Text className="text-xs font-semibold text-primary">{t('Change school')}</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+
           <View className="mb-4 flex-row items-center gap-2 rounded-xl bg-primary-soft px-3 py-2.5 dark:bg-navy-dark">
             <content.Icon size={16} color={PORTAL_COLORS.primary} />
             <Text className="text-xs font-semibold text-navy dark:text-slate-200">{t(content.label)} {t("sign in")}</Text>

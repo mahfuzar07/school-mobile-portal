@@ -58,8 +58,8 @@ export default function MessagesScreen() {
   });
 
   const noticesQuery = useAppData<PublicSchoolNotice, 'array'>({
-    key: 'public-notices',
-    api: apiEndpoint.public.notices,
+    key: 'portal-published-notices',
+    api: apiEndpoint.portal.notices,
     responseType: 'array',
   });
 

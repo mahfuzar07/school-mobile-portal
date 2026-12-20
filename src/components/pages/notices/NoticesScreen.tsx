@@ -22,8 +22,8 @@ export default function NoticesScreen() {
     error,
     refetch,
   } = useAppData<PublicSchoolNotice, 'array'>({
-    key: 'public-notices',
-    api: apiEndpoint.public.notices,
+    key: 'portal-published-notices',
+    api: apiEndpoint.portal.notices,
     responseType: 'array',
   });
 

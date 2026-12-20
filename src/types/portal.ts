@@ -12,6 +12,7 @@ export interface LinkedStudent {
 
 export interface MobileUser {
   id: string;
+  tenantId?: string;
   phone: string | null;
   email: string | null;
   firstName?: string;

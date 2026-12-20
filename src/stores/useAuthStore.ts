@@ -10,7 +10,18 @@ import {
 } from '../lib/apiClient';
 import { apiEndpoint } from '../lib/constants/apiEndpoint';
 import { registerPushToken } from '../lib/pushRegistration';
+import { disconnectSchoolChatSocket } from '../lib/socketClient';
+import { doesSessionMatchTenant } from '../lib/tenant-helpers';
+import { clearMobileQueryCache } from '../providers/QueryProvider';
+import { useMobileNavigationStore } from './useMobileNavigationStore';
+import { useTenantStore } from './useTenantStore';
 import type { MobileUser } from '../types/portal';
+
+function resetClientSessionState() {
+  disconnectSchoolChatSocket();
+  clearMobileQueryCache();
+  useMobileNavigationStore.getState().setActiveTab('home');
+}
 
 interface AuthTokensResponse {
   accessToken: string;
@@ -36,6 +47,7 @@ interface AuthState {
   resetEmployeePassword: (officialEmail: string, code: string, newPassword: string) => Promise<void>;
   selectStudent: (studentId: string) => void;
   signOut: () => Promise<void>;
+  switchSchool: () => Promise<void>;
 }
 
 function defaultStudentId(user: MobileUser): string | null {
@@ -43,8 +55,9 @@ function defaultStudentId(user: MobileUser): string | null {
   return user.parentProfile?.students?.[0]?.student.id ?? null;
 }
 
-export const useAuthStore = create<AuthState>((set) => {
+export const useAuthStore = create<AuthState>((set, get) => {
   setOnSessionExpired(() => {
+    resetClientSessionState();
     set({
       status: 'unauthenticated',
       user: null,
@@ -68,16 +81,22 @@ export const useAuthStore = create<AuthState>((set) => {
       if (scope === 'staff') {
         const emp = await apiRequest<{
           id: string;
+          tenantId?: string;
           officialEmail: string;
           officialPhone: string;
           firstName: string;
           lastName?: string | null;
           employeeIDCard: string;
         }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
+        const selectedTenant = useTenantStore.getState().tenant;
+        if (selectedTenant && !doesSessionMatchTenant(emp.tenantId, selectedTenant.id)) {
+          void useTenantStore.getState().clearTenant();
+        }
         set({
           status: 'authenticated',
           user: {
             id: emp.id,
+            tenantId: emp.tenantId,
             email: emp.officialEmail,
             phone: emp.officialPhone,
             firstName: emp.firstName,
@@ -93,6 +112,10 @@ export const useAuthStore = create<AuthState>((set) => {
       const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
         method: 'GET',
       });
+      const selectedTenant = useTenantStore.getState().tenant;
+      if (selectedTenant && !doesSessionMatchTenant(user.tenantId, selectedTenant.id)) {
+        void useTenantStore.getState().clearTenant();
+      }
       set({
         status: 'authenticated',
         user,
@@ -109,15 +132,29 @@ export const useAuthStore = create<AuthState>((set) => {
   },
 
   signIn: async (identifier, password, expectedType) => {
+    const tenantSlug = useTenantStore.getState().tenant?.slug;
     const res = await apiRequest<AuthTokensResponse>(
       apiEndpoint.auth.signIn,
-      { method: 'POST', body: JSON.stringify({ identifier, password }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          identifier,
+          password,
+          ...(tenantSlug ? { tenantSlug } : {}),
+        }),
+      },
       false,
     );
     await saveTokens(res.accessToken, res.refreshToken, 'portal');
-    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
-      method: 'GET',
-    });
+    let user: MobileUser;
+    try {
+      user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
+        method: 'GET',
+      });
+    } catch (err) {
+      await clearTokens();
+      throw err;
+    }
     if (expectedType && user.type !== expectedType) {
       try {
         await apiRequest(apiEndpoint.auth.logout, {
@@ -131,6 +168,7 @@ export const useAuthStore = create<AuthState>((set) => {
       }
       throw new Error(`This account is registered as ${user.type.toLowerCase()}. Please choose the matching role.`);
     }
+    clearMobileQueryCache();
     set({
       status: 'authenticated',
       user,
@@ -140,14 +178,23 @@ export const useAuthStore = create<AuthState>((set) => {
   },
 
   signInTeacher: async (identifier, password) => {
+    const tenantSlug = useTenantStore.getState().tenant?.slug;
     const res = await apiRequest<AuthTokensResponse>(
       apiEndpoint.employeeAuth.signIn,
-      { method: 'POST', body: JSON.stringify({ identifier, password }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          officialEmail: identifier,
+          password,
+          ...(tenantSlug ? { tenantSlug } : {}),
+        }),
+      },
       false,
     );
     await saveTokens(res.accessToken, res.refreshToken, 'staff');
-    const emp = await apiRequest<{
+    let emp: {
       id: string;
+      tenantId?: string;
       officialEmail: string;
       officialPhone: string;
       firstName: string;
@@ -155,7 +202,13 @@ export const useAuthStore = create<AuthState>((set) => {
       employeeIDCard: string;
       isTeacher?: boolean;
       teacherProfile?: { id: string; status: string } | null;
-    }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
+    };
+    try {
+      emp = await apiRequest(apiEndpoint.employeeAuth.me, { method: 'GET' });
+    } catch (err) {
+      await clearTokens();
+      throw err;
+    }
     // Only employees with an active teacher profile may enter the teacher
     // workspace; other staff (accountant, librarian, ...) must use the portal.
     const isTeacherAccount =
@@ -174,10 +227,12 @@ export const useAuthStore = create<AuthState>((set) => {
       }
       throw new Error('This staff account has no active teacher profile. Please sign in on the web portal.');
     }
+    clearMobileQueryCache();
     set({
       status: 'authenticated',
       user: {
         id: emp.id,
+        tenantId: emp.tenantId,
         email: emp.officialEmail,
         phone: emp.officialPhone,
         firstName: emp.firstName,
@@ -301,14 +356,32 @@ export const useAuthStore = create<AuthState>((set) => {
         { method: 'POST', body: JSON.stringify({ refreshToken }) },
         false,
       );
+    } catch {
+      // Proceed with full local cleanup even if server logout fails offline.
     } finally {
       await clearTokens();
+      resetClientSessionState();
       set({
         status: 'unauthenticated',
         user: null,
         selectedStudentId: null,
       });
     }
+  },
+
+  switchSchool: async () => {
+    if (get().status === 'authenticated') {
+      await get().signOut();
+    } else {
+      await clearTokens();
+      resetClientSessionState();
+      set({
+        status: 'unauthenticated',
+        user: null,
+        selectedStudentId: null,
+      });
+    }
+    await useTenantStore.getState().clearTenant();
   },
 };
 });

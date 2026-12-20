@@ -1,0 +1,202 @@
+import { useTranslation } from 'react-i18next';
+import React, { useState } from 'react';
+import {
+  ActivityIndicator,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import {
+  ArrowRight,
+  Building2,
+  CheckCircle2,
+  Globe,
+  Search,
+} from 'lucide-react-native';
+import { AuthBackButton } from './AuthBackButton';
+import { Input } from '@/components/ui/input';
+import { getSchoolInitials } from '@/lib/tenant-helpers';
+import { useTenantStore } from '@/stores/useTenantStore';
+import { PORTAL_COLORS } from '@/theme/tokens';
+import type { ResolvedTenantWorkspace } from '@/types/saas';
+
+export default function SchoolSelectScreen({
+  onBack,
+  onContinue,
+}: {
+  onBack: () => void;
+  onContinue: (tenant: ResolvedTenantWorkspace) => void;
+}) {
+  const { t } = useTranslation();
+  const { tenant, resolving, error, resolveSchool, clearError } = useTenantStore();
+  const [schoolInput, setSchoolInput] = useState(tenant?.code ?? tenant?.slug ?? '');
+
+  async function handleLookup() {
+    if (!schoolInput.trim()) return;
+    try {
+      await resolveSchool(schoolInput.trim());
+    } catch {
+      // Error message is stored in `useTenantStore` and rendered inline below.
+    }
+  }
+
+  return (
+    <KeyboardAvoidingView
+      className="flex-1 bg-canvas dark:bg-navy-dark"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 48, paddingBottom: 24 }}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="mb-5 self-start">
+          <AuthBackButton onPress={onBack} />
+        </View>
+
+        <View className="items-center">
+          <View className="mb-3 h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10">
+            <Building2 size={24} color={PORTAL_COLORS.primary} />
+          </View>
+          <Text className="text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">
+            {t('Find your school')}
+          </Text>
+          <Text className="mt-2 max-w-[300px] text-center text-sm leading-5 text-navy-muted dark:text-slate-400">
+            {t('Enter your school code, short slug, or website domain to connect.')}
+          </Text>
+        </View>
+
+        <View className="mt-7 gap-3 rounded-3xl border border-canvas-border bg-white p-5 dark:border-white/10 dark:bg-navy-card">
+          <View className="gap-1.5">
+            <Text className="text-xs font-semibold text-navy dark:text-slate-200">
+              {t('School code, slug, or domain')}
+            </Text>
+            <Input
+              className="h-12 rounded-2xl border-canvas-border px-4 text-sm dark:border-white/10"
+              placeholder={t('e.g. SCH-1001 or greenfield')}
+              autoCapitalize="none"
+              autoCorrect={false}
+              value={schoolInput}
+              onChangeText={(value) => {
+                setSchoolInput(value);
+                if (error) clearError();
+              }}
+              onSubmitEditing={() => void handleLookup()}
+              returnKeyType="search"
+            />
+          </View>
+
+          {error ? (
+            <View className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-3.5 py-2.5">
+              <Text className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                {t(error)}
+              </Text>
+            </View>
+          ) : null}
+
+          <Pressable
+            accessibilityRole="button"
+            disabled={resolving || !schoolInput.trim()}
+            onPress={() => void handleLookup()}
+            className={`min-h-12 flex-row items-center justify-center gap-2 rounded-2xl ${
+              schoolInput.trim() && !resolving
+                ? 'bg-primary-soft active:opacity-80 dark:bg-white/10'
+                : 'bg-muted'
+            }`}
+          >
+            {resolving ? (
+              <ActivityIndicator color={PORTAL_COLORS.primary} />
+            ) : (
+              <>
+                <Search
+                  size={16}
+                  color={schoolInput.trim() ? PORTAL_COLORS.primary : PORTAL_COLORS.navyMuted}
+                />
+                <Text
+                  className={`text-sm font-semibold ${
+                    schoolInput.trim() ? 'text-primary' : 'text-muted-foreground'
+                  }`}
+                >
+                  {t('Find school')}
+                </Text>
+              </>
+            )}
+          </Pressable>
+        </View>
+
+        {tenant ? (
+          <View className="mt-5 rounded-3xl border border-emerald-500/30 bg-white p-5 dark:border-emerald-400/25 dark:bg-navy-card">
+            <View className="flex-row items-center gap-3">
+              {tenant.branding?.logoUrl ? (
+                <Image
+                  source={{ uri: tenant.branding.logoUrl }}
+                  className="h-14 w-14 rounded-2xl bg-primary-soft"
+                  resizeMode="cover"
+                  accessibilityLabel={tenant.name}
+                />
+              ) : (
+                <View className="h-14 w-14 items-center justify-center rounded-2xl bg-primary">
+                  <Text className="text-lg font-bold text-white">
+                    {getSchoolInitials(tenant.name)}
+                  </Text>
+                </View>
+              )}
+
+              <View className="flex-1">
+                <View className="flex-row items-center gap-1.5">
+                  <CheckCircle2 size={14} color="#10b981" />
+                  <Text className="text-[11px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                    {t('Verified school workspace')}
+                  </Text>
+                </View>
+                <Text numberOfLines={2} className="mt-0.5 text-base font-bold text-navy dark:text-slate-100">
+                  {tenant.name}
+                </Text>
+                {tenant.branding?.motto ? (
+                  <Text numberOfLines={1} className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
+                    {tenant.branding.motto}
+                  </Text>
+                ) : null}
+              </View>
+            </View>
+
+            <View className="mt-4 flex-row flex-wrap gap-2">
+              <View className="rounded-full bg-primary-soft px-3 py-1 dark:bg-white/10">
+                <Text className="text-[11px] font-semibold text-primary">
+                  {tenant.code}
+                </Text>
+              </View>
+              {tenant.primaryDomain ? (
+                <View className="flex-row items-center gap-1 rounded-full bg-canvas px-3 py-1 dark:bg-navy-dark">
+                  <Globe size={11} color={PORTAL_COLORS.navyMuted} />
+                  <Text className="text-[11px] font-medium text-navy-muted dark:text-slate-300">
+                    {tenant.primaryDomain}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onContinue(tenant)}
+              className="mt-5 min-h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary active:bg-primary-dark"
+            >
+              <Text className="text-sm font-semibold text-white">
+                {t('Continue to sign in')}
+              </Text>
+              <ArrowRight size={17} color="#ffffff" />
+            </Pressable>
+          </View>
+        ) : null}
+
+        <Text className="mt-auto px-4 pt-6 text-center text-[11px] leading-5 text-navy-muted dark:text-slate-500">
+          {t('Ask your school administrator if you do not know your school code.')}
+        </Text>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+}

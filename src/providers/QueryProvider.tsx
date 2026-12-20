@@ -1,7 +1,7 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const queryClient = new QueryClient({
+export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       retry: 1,
@@ -9,6 +9,10 @@ const queryClient = new QueryClient({
     },
   },
 });
+
+export function clearMobileQueryCache() {
+  queryClient.clear();
+}
 
 export function QueryProvider({ children }: { children: React.ReactNode }) {
   return (

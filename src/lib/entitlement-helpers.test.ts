@@ -1,0 +1,81 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import type { MobileEntitlementSnapshot } from '../types/saas.ts';
+import {
+  filterTabsByEntitlements,
+  isFeatureAllowed,
+  isTabEnabledByEntitlements,
+  parseEntitlementApiError,
+} from './entitlement-helpers.ts';
+
+const snapshot: MobileEntitlementSnapshot = {
+  tenantId: 'tenant_a',
+  subscriptionStatus: 'ACTIVE',
+  planCode: 'starter',
+  planName: 'Starter',
+  isReadOnly: false,
+  features: {
+    live_chat: false,
+    finance: true,
+    notices: false,
+    school_calendar: true,
+  },
+  limits: { MAX_STUDENTS: 500 },
+  usage: { MAX_STUDENTS: 120 },
+};
+
+describe('entitlement-helpers', () => {
+  it('defaults to allowed when snapshot is not yet loaded', () => {
+    assert.equal(isFeatureAllowed(null, 'live_chat'), true);
+    assert.equal(isTabEnabledByEntitlements('message', undefined), true);
+  });
+
+  it('enforces false feature flags while preserving core tabs', () => {
+    assert.equal(isFeatureAllowed(snapshot, 'live_chat'), false);
+    assert.equal(isFeatureAllowed(snapshot, 'finance'), true);
+    assert.equal(isTabEnabledByEntitlements('message', snapshot), false);
+    assert.equal(isTabEnabledByEntitlements('notices', snapshot), false);
+    assert.equal(isTabEnabledByEntitlements('calendar', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('home', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('academic', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('profile', snapshot), true);
+  });
+
+  it('filters bottom tabs based on entitlement snapshot', () => {
+    const tabs = [
+      { key: 'home' },
+      { key: 'message' },
+      { key: 'calendar' },
+      { key: 'notices' },
+      { key: 'profile' },
+    ];
+    assert.deepEqual(filterTabsByEntitlements(tabs, snapshot), [
+      { key: 'home' },
+      { key: 'calendar' },
+      { key: 'profile' },
+    ]);
+  });
+
+  it('parses 402 and 403 entitlement errors accurately', () => {
+    const parsed403 = parseEntitlementApiError(403, {
+      code: 'FEATURE_NOT_ENTITLED',
+      featureKey: 'live_chat',
+      requiredPlan: 'Professional',
+      message: 'Upgrade required.',
+    });
+    assert.equal(parsed403.isEntitlementError, true);
+    assert.equal(parsed403.code, 'FEATURE_NOT_ENTITLED');
+    assert.equal(parsed403.requiredPlan, 'Professional');
+
+    const parsed402 = parseEntitlementApiError(402, {
+      message: 'Payment required.',
+    });
+    assert.equal(parsed402.isEntitlementError, true);
+
+    const normal403 = parseEntitlementApiError(403, {
+      code: 'FORBIDDEN_ROLE',
+      message: 'Permission denied.',
+    });
+    assert.equal(normal403.isEntitlementError, false);
+  });
+});

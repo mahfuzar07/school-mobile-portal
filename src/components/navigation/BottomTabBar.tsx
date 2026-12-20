@@ -9,9 +9,11 @@ import {
   MessageSquare,
   User,
 } from 'lucide-react-native';
+import { filterTabsByEntitlements } from '@/lib/entitlement-helpers';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { useThemeStore } from '@/stores/useThemeStore';
 import type { PortalUserType } from '@/types/portal';
+import type { MobileEntitlementSnapshot } from '@/types/saas';
 
 export type MobileTabKey =
   | 'home'
@@ -42,13 +44,15 @@ const TEACHER_TABS: Array<{ key: MobileTabKey; label: string; Icon: typeof Home 
 interface BottomTabBarProps {
   activeTab: MobileTabKey;
   userType?: PortalUserType;
+  entitlements?: MobileEntitlementSnapshot | null;
   onSelect: (tab: MobileTabKey) => void;
 }
 
-export function BottomTabBar({ activeTab, userType, onSelect }: BottomTabBarProps) {
+export function BottomTabBar({ activeTab, userType, entitlements, onSelect }: BottomTabBarProps) {
   const { t } = useTranslation();
   const isDark = useThemeStore((s) => s.isDark);
-  const tabs = userType === 'TEACHER' ? TEACHER_TABS : STUDENT_TABS;
+  const baseTabs = userType === 'TEACHER' ? TEACHER_TABS : STUDENT_TABS;
+  const tabs = filterTabsByEntitlements(baseTabs, entitlements);
 
   return (
     <View

@@ -15,9 +15,11 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { MobileTabKey } from '@/components/navigation/BottomTabBar';
 import { useAppData } from '@/hooks/use-appdata';
+import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalOverview } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
@@ -29,6 +31,8 @@ interface HomeScreenProps {
 export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const { t } = useTranslation();
   const { user, selectedStudentId } = useAuthStore();
+  const tenant = useTenantStore((s) => s.tenant);
+  const { isFeatureEnabled } = useMobileEntitlements();
   const { openDrawer, openModal } = useLayoutStore();
 
   const {
@@ -52,7 +56,19 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
     ? `${overview.activeEnrollment.schoolClass.name} · ${overview.activeEnrollment.classSection.name}`
     : overview?.student?.admissionNumber
       ? `ID-${overview.student.admissionNumber}`
-      : 'EduCore Portal';
+      : tenant?.name ?? 'Projuktik School';
+
+  const headerSubtitle =
+    tenant?.name && classLabel !== tenant.name
+      ? `${tenant.name} · ${classLabel}`
+      : classLabel;
+
+  const quickAccessItems = [
+    { label: 'Homework', tab: 'academic' as const, Icon: BookOpen, feature: null },
+    { label: 'Schedule', tab: 'calendar' as const, Icon: CalendarCheck, feature: 'school_calendar' },
+    { label: 'Result', tab: 'academic' as const, Icon: Award, feature: null },
+    { label: 'Fees', tab: 'fees' as const, Icon: CreditCard, feature: 'finance' },
+  ].filter((item) => isFeatureEnabled(item.feature));
 
   const totalDays =
     overview?.attendanceSummary.reduce((sum, item) => sum + item.count, 0) ?? 0;
@@ -67,7 +83,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title={t('Hello, {{name}}', { name: studentName })}
-        subtitle={classLabel}
+        subtitle={headerSubtitle}
         avatarName={studentName}
         avatarUrl={overview?.student?.photoUrl}
         rightSlot={
@@ -126,12 +142,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
             <Pressable onPress={() => onNavigate('academic')}><Text className="text-xs font-semibold text-primary">{t("See all")}</Text></Pressable>
           </View>
           <View className="flex-row gap-2.5">
-            {[
-              { label: 'Homework', tab: 'academic' as const, Icon: BookOpen },
-              { label: 'Schedule', tab: 'calendar' as const, Icon: CalendarCheck },
-              { label: 'Result', tab: 'academic' as const, Icon: Award },
-              { label: 'Fees', tab: 'fees' as const, Icon: CreditCard },
-            ].map(({ label, tab, Icon }) => (
+            {quickAccessItems.map(({ label, tab, Icon }) => (
               <Pressable
                 key={label}
                 onPress={() => onNavigate(tab)}
@@ -141,7 +152,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                   <Icon size={18} color={PORTAL_COLORS.primary} />
                 </View>
                 <Text className="text-[11px] font-semibold text-navy dark:text-slate-200">
-                  {label}
+                  {t(label)}
                 </Text>
               </Pressable>
             ))}
@@ -169,16 +180,17 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
               />
             </AppCard>
 
-            <View className="gap-2.5">
-              <View className="flex-row items-center justify-between">
-                <Text className="text-sm font-bold text-navy dark:text-slate-100">
-                  {t("Latest Notices")}</Text>
-                <Pressable onPress={() => onNavigate('notices')}>
-                  <Text className="text-xs font-semibold text-primary">{t("See all")}</Text>
-                </Pressable>
-              </View>
+            {isFeatureEnabled('notices') ? (
+              <View className="gap-2.5">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {t("Latest Notices")}</Text>
+                  <Pressable onPress={() => onNavigate('notices')}>
+                    <Text className="text-xs font-semibold text-primary">{t("See all")}</Text>
+                  </Pressable>
+                </View>
 
-              {overview?.latestNotices.length ? (
+                {overview?.latestNotices.length ? (
                 overview.latestNotices.map((notice) => (
                   <Pressable
                     key={notice.id}
@@ -211,6 +223,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                 <EmptyState emptyText="No published notices yet." />
               )}
             </View>
+            ) : null}
           </>
         )}
       </ScrollView>

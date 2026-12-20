@@ -1,22 +1,39 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { ArrowLeft, KeyRound, LogOut, MoonStar, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, Building2, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { Switch } from '@/components/ui/switch';
 import { changeAppLanguage, type AppLanguage } from '@/i18n';
 
-export default function SettingsScreen({ onBack }: { onBack: () => void }) {
+export default function SettingsScreen({
+  onBack,
+  onSwitchedSchool,
+}: {
+  onBack: () => void;
+  onSwitchedSchool?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const isDark = useThemeStore((state) => state.isDark);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const signOut = useAuthStore((state) => state.signOut);
+  const switchSchool = useAuthStore((state) => state.switchSchool);
+  const tenant = useTenantStore((state) => state.tenant);
+  const { planName, subscriptionStatus } = useMobileEntitlements();
   const { openModal } = useLayoutStore();
+
+  async function handleSwitchSchool() {
+    await switchSchool();
+    onSwitchedSchool?.();
+  }
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
@@ -30,6 +47,38 @@ export default function SettingsScreen({ onBack }: { onBack: () => void }) {
         }
       />
       <ScrollView className="flex-1 px-5 pt-5" contentContainerStyle={{ paddingBottom: 28, gap: 18 }}>
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t('School workspace')}</Text>
+          <AppCard className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+                <Building2 size={19} color={PORTAL_COLORS.primary} />
+              </View>
+              <View className="flex-1">
+                <Text numberOfLines={1} className="text-sm font-semibold text-navy dark:text-slate-100">
+                  {tenant?.name ?? t('Default school')}
+                </Text>
+                <Text numberOfLines={1} className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
+                  {tenant?.primaryDomain ?? tenant?.code ?? tenant?.slug ?? t('Projuktik School workspace')}
+                </Text>
+              </View>
+              {planName ? (
+                <StatusBadge
+                  label={planName}
+                  tone={subscriptionStatus === 'ACTIVE' || subscriptionStatus === 'TRIALING' ? 'success' : 'info'}
+                />
+              ) : null}
+            </View>
+            <Pressable
+              onPress={() => void handleSwitchSchool()}
+              className="flex-row items-center justify-center gap-2 rounded-xl border border-canvas-border bg-canvas py-2.5 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
+            >
+              <RefreshCw size={14} color={PORTAL_COLORS.primary} />
+              <Text className="text-xs font-semibold text-primary">{t('Switch school')}</Text>
+            </Pressable>
+          </AppCard>
+        </View>
+
         <View className="gap-2">
           <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t("Appearance")}</Text>
           <AppCard className="flex-row items-center gap-3">
