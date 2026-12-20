@@ -7,15 +7,6 @@ export const apiEndpoint = {
     changePassword: '/auth/change-password',
     forgotPassword: '/auth/forgot-password',
     resetPassword: '/auth/reset-password',
-    otp: {
-      request: '/auth/otp/request',
-      verify: '/auth/otp/verify',
-    },
-    register: {
-      requestOtp: '/auth/register/request-otp',
-      resendOtp: '/auth/register/resend-otp',
-      verifyOtp: '/auth/register/verify-otp',
-    },
   },
   employeeAuth: {
     signIn: '/employee-auth/sign-in',

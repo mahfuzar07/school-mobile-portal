@@ -35,11 +35,6 @@ interface AuthState {
   bootstrap: () => Promise<void>;
   signIn: (identifier: string, password: string, expectedType?: 'STUDENT' | 'PARENT') => Promise<void>;
   signInTeacher: (identifier: string, password: string) => Promise<void>;
-  requestOtp: (phone: string) => Promise<void>;
-  signInWithOtp: (phone: string, code: string) => Promise<void>;
-  requestRegisterOtp: (phone: string, password: string) => Promise<void>;
-  resendRegisterOtp: (phone: string) => Promise<void>;
-  verifyRegisterOtp: (phone: string, code: string) => Promise<void>;
   forgotPassword: (phone: string) => Promise<void>;
   resetPassword: (phone: string, code: string, newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -242,66 +237,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
         isVerified: true,
       },
       selectedStudentId: null,
-    });
-    void registerPushToken();
-  },
-
-  requestOtp: async (phone) => {
-    await apiRequest(
-      apiEndpoint.auth.otp.request,
-      { method: 'POST', body: JSON.stringify({ phone }) },
-      false,
-    );
-  },
-
-  signInWithOtp: async (phone, code) => {
-    const res = await apiRequest<AuthTokensResponse>(
-      apiEndpoint.auth.otp.verify,
-      { method: 'POST', body: JSON.stringify({ phone, code }) },
-      false,
-    );
-    await saveTokens(res.accessToken, res.refreshToken);
-    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
-      method: 'GET',
-    });
-    set({
-      status: 'authenticated',
-      user,
-      selectedStudentId: defaultStudentId(user),
-    });
-    void registerPushToken();
-  },
-
-  requestRegisterOtp: async (phone, password) => {
-    await apiRequest(
-      apiEndpoint.auth.register.requestOtp,
-      { method: 'POST', body: JSON.stringify({ phone, password }) },
-      false,
-    );
-  },
-
-  resendRegisterOtp: async (phone) => {
-    await apiRequest(
-      apiEndpoint.auth.register.resendOtp,
-      { method: 'POST', body: JSON.stringify({ phone }) },
-      false,
-    );
-  },
-
-  verifyRegisterOtp: async (phone, code) => {
-    const res = await apiRequest<AuthTokensResponse>(
-      apiEndpoint.auth.register.verifyOtp,
-      { method: 'POST', body: JSON.stringify({ phone, code }) },
-      false,
-    );
-    await saveTokens(res.accessToken, res.refreshToken);
-    const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
-      method: 'GET',
-    });
-    set({
-      status: 'authenticated',
-      user,
-      selectedStudentId: defaultStudentId(user),
     });
     void registerPushToken();
   },
