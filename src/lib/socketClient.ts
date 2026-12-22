@@ -1,14 +1,14 @@
 import { io, type Socket } from 'socket.io-client';
-import { API_BASE_URL } from '@/config/env';
+import { FULL_BASE_API_URL } from '@/config/config';
 import { getAccessToken } from '@/lib/apiClient';
 
 let activeSocket: Socket | null = null;
 
 function resolveSocketOrigin() {
   try {
-    return new URL(API_BASE_URL).origin;
+    return new URL(FULL_BASE_API_URL).origin;
   } catch {
-    return API_BASE_URL.replace(/\/api(\/v\d+)?$/i, '');
+    return FULL_BASE_API_URL.replace(/\/api(\/v\d+)?$/i, '');
   }
 }
 

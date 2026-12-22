@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { API_BASE_URL } from '../config/env';
+import { FULL_BASE_API_URL } from '../config/config';
 import { apiEndpoint } from './constants/apiEndpoint';
 import { parseEntitlementApiError } from './entitlement-helpers';
 
@@ -82,7 +82,7 @@ async function refreshAccessToken(): Promise<string | null> {
       if (!refreshToken) return null;
       const refreshPath =
         scope === 'staff' ? apiEndpoint.employeeAuth.refresh : apiEndpoint.auth.refresh;
-      const res = await fetch(`${API_BASE_URL}${refreshPath}`, {
+      const res = await fetch(`${FULL_BASE_API_URL}${refreshPath}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -117,7 +117,7 @@ export async function apiRequest<T>(
   retryOnAuth = true,
 ): Promise<T> {
   const token = await getAccessToken();
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await fetch(`${FULL_BASE_API_URL}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
