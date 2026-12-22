@@ -19,6 +19,8 @@ export const apiEndpoint = {
   },
   saas: {
     resolveTenant: '/saas/tenants/resolve',
+    searchTenants: '/saas/tenants/search',
+    currentTenant: '/saas/tenants/current',
     entitlementsMe: '/entitlements/me',
   },
   portal: {

@@ -3,6 +3,7 @@
     "name": "EduCore",
     "slug": "educore-mobile",
     "version": "0.1.0",
+    "scheme": "projuktik",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "platforms": ["ios", "android"],

@@ -18,10 +18,12 @@ export default function RoleSelectScreen({
   onBack,
   onContinue,
   onChangeSchool,
+  onFindSchool,
 }: {
   onBack: () => void;
   onContinue: (role: AuthRole) => void;
   onChangeSchool?: () => void;
+  onFindSchool?: () => void;
 }) {
   const { t } = useTranslation();
   const tenant = useTenantStore((s) => s.tenant);
@@ -57,6 +59,25 @@ export default function RoleSelectScreen({
               </Pressable>
             ) : null}
           </View>
+        ) : onFindSchool ? (
+          <Pressable
+            onPress={onFindSchool}
+            accessibilityRole="button"
+            className="mb-4 flex-row items-center gap-2.5 rounded-2xl border border-dashed border-canvas-border bg-white px-3 py-3 active:opacity-80 dark:border-white/10 dark:bg-navy-card"
+          >
+            <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+              <Building2 size={17} color={PORTAL_COLORS.primary} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-xs font-bold text-navy dark:text-slate-100">
+                {t('Find or select your school')}
+              </Text>
+              <Text className="mt-0.5 text-[11px] leading-4 text-navy-muted dark:text-slate-400">
+                {t('Optional — you can sign in directly and we will find your school.')}
+              </Text>
+            </View>
+            <ArrowRight size={15} color={PORTAL_COLORS.navyMuted} />
+          </Pressable>
         ) : null}
 
         <View className="mt-2 items-center">

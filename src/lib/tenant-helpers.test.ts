@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   buildTenantResolveFallbackPath,
   buildTenantResolvePath,
+  buildTenantSearchPath,
   doesSessionMatchTenant,
+  extractSchoolFromDeepLink,
   getSchoolInitials,
   parseSchoolLookupInput,
 } from './tenant-helpers.ts';
@@ -54,6 +56,35 @@ describe('tenant-helpers', () => {
       '/saas/tenants/resolve?host=school.example.edu',
     );
     assert.equal(buildTenantResolveFallbackPath('school.example.edu'), null);
+  });
+
+  it('builds public school search paths only for meaningful queries', () => {
+    assert.equal(buildTenantSearchPath('a'), null);
+    assert.equal(buildTenantSearchPath('   '), null);
+    assert.equal(
+      buildTenantSearchPath(' Greenfield High '),
+      '/saas/tenants/search?q=Greenfield%20High',
+    );
+  });
+
+  it('extracts school lookup hints from onboarding deep links', () => {
+    assert.equal(
+      extractSchoolFromDeepLink('projuktik://join?school=greenfield-high'),
+      'greenfield-high',
+    );
+    assert.equal(
+      extractSchoolFromDeepLink('https://app.projuktik-school.com/join?code=SCH-1001'),
+      'SCH-1001',
+    );
+    assert.equal(
+      extractSchoolFromDeepLink('https://greenfield.projuktik-school.com/app'),
+      'greenfield',
+    );
+    assert.equal(
+      extractSchoolFromDeepLink('https://admin.projuktik-school.com/schools'),
+      null,
+    );
+    assert.equal(extractSchoolFromDeepLink(null), null);
   });
 
   it('formats school initials cleanly', () => {

@@ -1,6 +1,6 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Pressable, Text, View } from 'react-native';
+import { BackHandler, Linking, Pressable, Text, View } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -37,11 +37,13 @@ import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
+import { extractSchoolFromDeepLink } from '@/lib/tenant-helpers';
 import type { AuthRole } from '@/types/auth';
 import { initializeAppLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 
 type AuthFlow = 'welcome' | 'school-select' | 'role-select' | 'login' | 'forgot';
+type SchoolSelectReturn = 'role-select' | 'login';
 const ONBOARDING_KEY = 'educore-onboarding-complete';
 const AUTH_ROLE_KEY = 'educore-auth-role';
 const isAuthRole = (value: string | null): value is AuthRole =>
@@ -50,7 +52,6 @@ const isAuthRole = (value: string | null): value is AuthRole =>
 function RootShell() {
   const { t } = useTranslation();
   const { status, user, bootstrap } = useAuthStore();
-  const tenant = useTenantStore((s) => s.tenant);
   const hydrateTenant = useTenantStore((s) => s.hydrate);
   const { snapshot: entitlements, isTabEnabled } = useMobileEntitlements();
   const isDark = useThemeStore((s) => s.isDark);
@@ -59,32 +60,69 @@ function RootShell() {
   const setActiveTab = useMobileNavigationStore((s) => s.setActiveTab);
   const [authFlow, setAuthFlow] = useState<AuthFlow>('welcome');
   const [authRole, setAuthRole] = useState<AuthRole>('STUDENT');
+  const [schoolSelectReturn, setSchoolSelectReturn] = useState<SchoolSelectReturn>('role-select');
   const [authFlowReady, setAuthFlowReady] = useState(false);
   const [languageReady, setLanguageReady] = useState(false);
+
+  const openSchoolSelect = useCallback((returnTo: SchoolSelectReturn) => {
+    setSchoolSelectReturn(returnTo);
+    setAuthFlow('school-select');
+  }, []);
 
   useEffect(() => {
     void initializeAppLanguage().finally(() => setLanguageReady(true));
     void bootstrap();
     void hydrateTheme();
+    let cancelled = false;
     void Promise.all([
       hydrateTenant(),
       SecureStore.getItemAsync(ONBOARDING_KEY),
       SecureStore.getItemAsync(AUTH_ROLE_KEY),
-    ]).then(([savedTenant, complete, savedRole]) => {
-      if (savedTenant && complete === 'true' && isAuthRole(savedRole)) {
+      Linking.getInitialURL().catch(() => null),
+    ]).then(async ([savedTenant, complete, savedRole, initialUrl]) => {
+      let hasTenant = Boolean(savedTenant);
+      const deepLinkSchool = extractSchoolFromDeepLink(initialUrl);
+      if (deepLinkSchool && complete !== 'true') {
+        const linked = await useTenantStore
+          .getState()
+          .resolveSchool(deepLinkSchool)
+          .catch(() => null);
+        if (linked) hasTenant = true;
+      }
+      if (cancelled) return;
+      if (complete === 'true' && isAuthRole(savedRole)) {
         setAuthRole(savedRole);
         setAuthFlow('login');
-      } else if (savedTenant) {
+      } else if (hasTenant || complete === 'true') {
         setAuthFlow('role-select');
-      } else if (complete === 'true') {
-        setAuthFlow('school-select');
       } else {
         setAuthFlow('welcome');
       }
     }).catch(() => {
-      setAuthFlow('welcome');
-    }).finally(() => setAuthFlowReady(true));
+      if (!cancelled) setAuthFlow('welcome');
+    }).finally(() => {
+      if (!cancelled) setAuthFlowReady(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [bootstrap, hydrateTenant, hydrateTheme]);
+
+  useEffect(() => {
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      const linkSchool = extractSchoolFromDeepLink(url);
+      if (!linkSchool) return;
+      if (useAuthStore.getState().status === 'authenticated') return;
+      void useTenantStore
+        .getState()
+        .resolveSchool(linkSchool)
+        .then(
+          () => setAuthFlow('role-select'),
+          () => undefined,
+        );
+    });
+    return () => subscription.remove();
+  }, []);
 
   const handleHardwareBack = useCallback(() => {
     const layout = useLayoutStore.getState();
@@ -102,8 +140,8 @@ function RootShell() {
     if (status !== 'authenticated' && authFlowReady) {
       if (authFlow === 'forgot') setAuthFlow('login');
       else if (authFlow === 'login') setAuthFlow('role-select');
-      else if (authFlow === 'role-select') setAuthFlow('school-select');
-      else if (authFlow === 'school-select') setAuthFlow('welcome');
+      else if (authFlow === 'role-select') setAuthFlow('welcome');
+      else if (authFlow === 'school-select') setAuthFlow(schoolSelectReturn);
       else return false;
       return true;
     }
@@ -116,7 +154,7 @@ function RootShell() {
       return true;
     }
     return false;
-  }, [activeTab, authFlow, authFlowReady, setActiveTab, status]);
+  }, [activeTab, authFlow, authFlowReady, schoolSelectReturn, setActiveTab, status]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', handleHardwareBack);
@@ -152,16 +190,17 @@ function RootShell() {
         authFlowReady ? (
           <Animated.View key={authFlow} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
             {authFlow === 'welcome' ? (
-              <WelcomeScreen onContinue={() => setAuthFlow(tenant ? 'role-select' : 'school-select')} />
+              <WelcomeScreen onContinue={() => setAuthFlow('role-select')} />
             ) : authFlow === 'school-select' ? (
               <SchoolSelectScreen
-                onBack={() => setAuthFlow('welcome')}
-                onContinue={() => setAuthFlow('role-select')}
+                onBack={() => setAuthFlow(schoolSelectReturn)}
+                onContinue={() => setAuthFlow(schoolSelectReturn)}
               />
             ) : authFlow === 'role-select' ? (
               <RoleSelectScreen
-                onBack={() => setAuthFlow('school-select')}
-                onChangeSchool={() => setAuthFlow('school-select')}
+                onBack={() => setAuthFlow('welcome')}
+                onChangeSchool={() => openSchoolSelect('role-select')}
+                onFindSchool={() => openSchoolSelect('role-select')}
                 onContinue={(role) => {
                   setAuthRole(role);
                   void Promise.all([
@@ -180,7 +219,7 @@ function RootShell() {
                 role={authRole}
                 onBack={() => setAuthFlow('role-select')}
                 onForgot={() => setAuthFlow('forgot')}
-                onChangeSchool={() => setAuthFlow('school-select')}
+                onChangeSchool={() => openSchoolSelect('login')}
               />
             )}
           </Animated.View>
@@ -226,7 +265,7 @@ function RootShell() {
                 {activeTab === 'settings' && (
                   <SettingsScreen
                     onBack={() => setActiveTab('profile')}
-                    onSwitchedSchool={() => setAuthFlow('school-select')}
+                    onSwitchedSchool={() => openSchoolSelect('role-select')}
                   />
                 )}
               </>

@@ -58,6 +58,70 @@ export function buildTenantResolveFallbackPath(raw: string): string | null {
   return `/saas/tenants/resolve?code=${encodeURIComponent(parsed.value.toUpperCase())}`;
 }
 
+export function buildTenantSearchPath(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length < 2) return null;
+  return `/saas/tenants/search?q=${encodeURIComponent(trimmed)}`;
+}
+
+const PLATFORM_ROOT_DOMAIN = 'projuktik-school.com';
+const RESERVED_SUBDOMAINS = new Set(['www', 'admin', 'app', 'api']);
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * Extracts a school lookup token from onboarding links such as
+ * `projuktik://join?school=greenfield`, `https://app.projuktik-school.com/join?code=SCH-1001`,
+ * or `https://greenfield.projuktik-school.com/app`.
+ */
+export function extractSchoolFromDeepLink(url?: string | null): string | null {
+  const raw = url?.trim();
+  if (!raw) return null;
+
+  const queryStart = raw.indexOf('?');
+  if (queryStart >= 0) {
+    const query = raw.slice(queryStart + 1).split('#')[0] ?? '';
+    const params = new Map<string, string>();
+    for (const pair of query.split('&')) {
+      const [rawKey, ...rest] = pair.split('=');
+      if (!rawKey) continue;
+      params.set(safeDecode(rawKey).toLowerCase(), safeDecode(rest.join('=')).trim());
+    }
+    const explicit =
+      params.get('school') ||
+      params.get('tenant') ||
+      params.get('slug') ||
+      params.get('code') ||
+      params.get('host');
+    if (explicit) return explicit;
+  }
+
+  const hostMatch = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]+)/i.exec(raw);
+  if (!hostMatch) return null;
+  const host = hostMatch[1].split(':')[0]?.toLowerCase().replace(/\.$/, '');
+  if (!host) return null;
+
+  if (host.startsWith('admin.') || host.startsWith('app.') || host.startsWith('api.')) {
+    const rest = host.slice(host.indexOf('.') + 1);
+    if (rest === PLATFORM_ROOT_DOMAIN) return null;
+  }
+
+  if (host.endsWith(`.${PLATFORM_ROOT_DOMAIN}`)) {
+    const slug = host.slice(0, -`.${PLATFORM_ROOT_DOMAIN}`.length);
+    if (slug && !slug.includes('.') && !RESERVED_SUBDOMAINS.has(slug)) {
+      return slug;
+    }
+  }
+
+  return null;
+}
+
 export function getSchoolInitials(name?: string | null): string {
   const parts = (name ?? '')
     .trim()

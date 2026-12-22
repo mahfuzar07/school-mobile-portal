@@ -12,20 +12,37 @@ import { apiEndpoint } from '../lib/constants/apiEndpoint';
 import { registerPushToken } from '../lib/pushRegistration';
 import { disconnectSchoolChatSocket } from '../lib/socketClient';
 import { doesSessionMatchTenant } from '../lib/tenant-helpers';
+import {
+  extractSessionTokens,
+  type SignInResponsePayload,
+} from '../lib/school-selection';
 import { clearMobileQueryCache } from '../providers/QueryProvider';
 import { useMobileNavigationStore } from './useMobileNavigationStore';
 import { useTenantStore } from './useTenantStore';
 import type { MobileUser } from '../types/portal';
+import type { ResolvedTenantWorkspace } from '../types/saas';
+
+async function rememberTenantForSession(userTenantId?: string | null) {
+  if (!userTenantId) return;
+  const tenantStore = useTenantStore.getState();
+  if (tenantStore.tenant?.id === userTenantId) return;
+  try {
+    const workspace = await apiRequest<ResolvedTenantWorkspace>(
+      apiEndpoint.saas.currentTenant,
+      { method: 'GET' },
+    );
+    if (workspace?.id) {
+      await tenantStore.setTenant(workspace);
+    }
+  } catch {
+    // School branding is helpful context, never a reason to fail a valid login.
+  }
+}
 
 function resetClientSessionState() {
   disconnectSchoolChatSocket();
   clearMobileQueryCache();
   useMobileNavigationStore.getState().setActiveTab('home');
-}
-
-interface AuthTokensResponse {
-  accessToken: string;
-  refreshToken: string;
 }
 
 interface AuthState {
@@ -85,8 +102,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
         const selectedTenant = useTenantStore.getState().tenant;
         if (selectedTenant && !doesSessionMatchTenant(emp.tenantId, selectedTenant.id)) {
-          void useTenantStore.getState().clearTenant();
+          await useTenantStore.getState().clearTenant();
         }
+        await rememberTenantForSession(emp.tenantId);
         set({
           status: 'authenticated',
           user: {
@@ -109,8 +127,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
       });
       const selectedTenant = useTenantStore.getState().tenant;
       if (selectedTenant && !doesSessionMatchTenant(user.tenantId, selectedTenant.id)) {
-        void useTenantStore.getState().clearTenant();
+        await useTenantStore.getState().clearTenant();
       }
+      await rememberTenantForSession(user.tenantId);
       set({
         status: 'authenticated',
         user,
@@ -128,7 +147,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
   signIn: async (identifier, password, expectedType) => {
     const tenantSlug = useTenantStore.getState().tenant?.slug;
-    const res = await apiRequest<AuthTokensResponse>(
+    const response = await apiRequest<SignInResponsePayload>(
       apiEndpoint.auth.signIn,
       {
         method: 'POST',
@@ -140,6 +159,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       },
       false,
     );
+    const res = extractSessionTokens(response);
     await saveTokens(res.accessToken, res.refreshToken, 'portal');
     let user: MobileUser;
     try {
@@ -163,6 +183,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
       throw new Error(`This account is registered as ${user.type.toLowerCase()}. Please choose the matching role.`);
     }
+    await rememberTenantForSession(user.tenantId);
     clearMobileQueryCache();
     set({
       status: 'authenticated',
@@ -174,7 +195,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
   signInTeacher: async (identifier, password) => {
     const tenantSlug = useTenantStore.getState().tenant?.slug;
-    const res = await apiRequest<AuthTokensResponse>(
+    const response = await apiRequest<SignInResponsePayload>(
       apiEndpoint.employeeAuth.signIn,
       {
         method: 'POST',
@@ -186,6 +207,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       },
       false,
     );
+    const res = extractSessionTokens(response);
     await saveTokens(res.accessToken, res.refreshToken, 'staff');
     let emp: {
       id: string;
@@ -222,6 +244,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       }
       throw new Error('This staff account has no active teacher profile. Please sign in on the web portal.');
     }
+    await rememberTenantForSession(emp.tenantId);
     clearMobileQueryCache();
     set({
       status: 'authenticated',

@@ -13,6 +13,7 @@ export interface ResolvedTenantWorkspace {
   code: string;
   name: string;
   status: string;
+  area?: string | null;
   primaryDomain: string | null;
   branding: ResolvedTenantBranding;
 }
