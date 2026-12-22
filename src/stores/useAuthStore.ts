@@ -50,8 +50,17 @@ interface AuthState {
   user: MobileUser | null;
   selectedStudentId: string | null;
   bootstrap: () => Promise<void>;
-  signIn: (identifier: string, password: string, expectedType?: 'STUDENT' | 'PARENT') => Promise<void>;
-  signInTeacher: (identifier: string, password: string) => Promise<void>;
+  signIn: (
+    identifier: string,
+    password: string,
+    expectedType?: 'STUDENT' | 'PARENT',
+    tenantSlug?: string,
+  ) => Promise<void>;
+  signInTeacher: (
+    identifier: string,
+    password: string,
+    tenantSlug?: string,
+  ) => Promise<void>;
   forgotPassword: (phone: string) => Promise<void>;
   resetPassword: (phone: string, code: string, newPassword: string) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
@@ -145,8 +154,11 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
   },
 
-  signIn: async (identifier, password, expectedType) => {
-    const tenantSlug = useTenantStore.getState().tenant?.slug;
+  signIn: async (identifier, password, expectedType, selectedTenantSlug) => {
+    // Only send a school slug the user explicitly chose for this sign-in. A
+    // previously remembered school must never block another student/guardian
+    // account from signing in with valid credentials.
+    const tenantSlug = selectedTenantSlug?.trim() || undefined;
     const response = await apiRequest<SignInResponsePayload>(
       apiEndpoint.auth.signIn,
       {
@@ -193,8 +205,10 @@ export const useAuthStore = create<AuthState>((set, get) => {
     void registerPushToken();
   },
 
-  signInTeacher: async (identifier, password) => {
-    const tenantSlug = useTenantStore.getState().tenant?.slug;
+  signInTeacher: async (identifier, password, selectedTenantSlug) => {
+    // Official staff emails are unique; do not constrain sign-in by a school
+    // remembered from an earlier session on this device.
+    const tenantSlug = selectedTenantSlug?.trim() || undefined;
     const response = await apiRequest<SignInResponsePayload>(
       apiEndpoint.employeeAuth.signIn,
       {

@@ -77,11 +77,14 @@ export default function LoginScreen({
   const [pendingSchools, setPendingSchools] = useState<ResolvedTenantWorkspace[] | null>(null);
   const content = roleContent[role];
 
-  async function performSignIn() {
+  async function performSignIn(selectedTenantSlug?: string) {
     setPending(true);
     try {
-      if (role === 'TEACHER') await signInTeacher(identifier.trim(), password);
-      else await signIn(identifier.trim(), password, role);
+      if (role === 'TEACHER') {
+        await signInTeacher(identifier.trim(), password, selectedTenantSlug);
+      } else {
+        await signIn(identifier.trim(), password, role, selectedTenantSlug);
+      }
       setPendingSchools(null);
     } catch (err) {
       if (err instanceof SchoolSelectionRequiredError) {
@@ -119,7 +122,7 @@ export default function LoginScreen({
       return;
     }
     setPendingSchools(null);
-    await performSignIn();
+    await performSignIn(school.slug);
   }
 
   return (
