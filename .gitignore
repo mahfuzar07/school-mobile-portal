@@ -20,6 +20,9 @@
 # production
 /build
 
+# Expo local state
+.expo/
+
 # misc
 .DS_Store
 *.pem

@@ -6,18 +6,30 @@
     "scheme": "projuktik",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "plugins": [
       "expo-notifications"
     ],
     "ios": {
       "supportsTablet": true,
-      "supportsRTL": true,
       "bundleIdentifier": "com.educore.mobile"
     },
     "android": {
-      "package": "com.educore.mobile",
-      "supportsRTL": true
+      "package": "com.educore.mobile"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1716bbc1-1631-429a-bcf7-82fda6ebd1b9"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/1716bbc1-1631-429a-bcf7-82fda6ebd1b9"
     }
   }
 }
