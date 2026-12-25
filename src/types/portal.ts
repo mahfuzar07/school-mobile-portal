@@ -141,6 +141,73 @@ export interface PortalAttendanceRecord {
   note: string | null;
 }
 
+export interface PortalTimetableSlot {
+  id: string;
+  dayOfWeek:
+    | 'SATURDAY'
+    | 'SUNDAY'
+    | 'MONDAY'
+    | 'TUESDAY'
+    | 'WEDNESDAY'
+    | 'THURSDAY'
+    | 'FRIDAY';
+  startTime: string;
+  endTime: string;
+  schoolSubject: { id: string; name: string; code: string };
+  teacher: {
+    id: string;
+    firstName: string;
+    lastName: string | null;
+    teacherCode: string;
+  } | null;
+  schoolRoom: { id: string; name: string; code: string | null } | null;
+}
+
+export interface PortalCertificate {
+  id: string;
+  certificateNumber: string;
+  verificationCode: string;
+  type: string;
+  issuedAt: string;
+  payloadSnapshot?: unknown;
+  academicSession: { id: string; name: string } | null;
+  examination: { id: string; name: string; examType?: string } | null;
+}
+
+export interface PortalQuizQuestionItem {
+  id: string;
+  questionText: string;
+  questionType: string;
+  optionsJson: unknown;
+  marks: number;
+}
+
+export interface PortalQuizQuestion {
+  id: string;
+  questionBankItemId?: string;
+  sortOrder: number;
+  marksOverride: number | null;
+  questionItem: PortalQuizQuestionItem;
+}
+
+export interface PortalQuizAttempt {
+  id: string;
+  scoreObtained: string | number;
+  maxScore: string | number;
+  submittedAt: string | null;
+}
+
+export interface PortalQuiz {
+  id: string;
+  title: string;
+  instructions: string | null;
+  durationMinutes: number;
+  isPublished: boolean;
+  schoolSubject: { id: string; name: string };
+  questions: PortalQuizQuestion[];
+  attempts: PortalQuizAttempt[];
+}
+
 export interface PortalExamResult {
   id: string;
   totalMarksObtained: string | number;

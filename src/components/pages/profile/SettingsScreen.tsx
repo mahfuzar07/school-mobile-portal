@@ -12,7 +12,8 @@ import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { Switch } from '@/components/ui/switch';
-import { changeAppLanguage, type AppLanguage } from '@/i18n';
+import { changeAppLanguage, getAppLocale, type AppLanguage } from '@/i18n';
+import { useSessionInfo } from '@/hooks/use-session-info';
 
 export default function SettingsScreen({
   onBack,
@@ -29,6 +30,20 @@ export default function SettingsScreen({
   const tenant = useTenantStore((state) => state.tenant);
   const { planName, subscriptionStatus } = useMobileEntitlements();
   const { openModal } = useLayoutStore();
+  const session = useSessionInfo();
+
+  function formatSessionDate(value: string | null | undefined) {
+    if (!value) return null;
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString(getAppLocale(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    });
+  }
+
+  const sessionStarted = formatSessionDate(session?.startedAt);
+  const sessionExpires = formatSessionDate(session?.expiresAt);
 
   async function handleSwitchSchool() {
     await switchSchool();
@@ -111,9 +126,28 @@ export default function SettingsScreen({
             <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Change password")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Verify your current password first")}</Text></View>
             <ArrowLeft size={17} color={PORTAL_COLORS.navyMuted} style={{ transform: [{ rotate: '180deg' }] }} />
           </Pressable>
-          <AppCard className="flex-row items-center gap-3">
-            <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10"><ShieldCheck size={18} color="#10b981" /></View>
-            <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Protected session")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Your account uses a secure school sign-in")}</Text></View>
+          <AppCard className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10"><ShieldCheck size={18} color="#10b981" /></View>
+              <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Protected session")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("You stay signed in across app restarts unless you sign out.")}</Text></View>
+            </View>
+            <View className="gap-2 rounded-2xl bg-canvas p-3 dark:bg-white/5">
+              {sessionStarted ? (
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-400">{t("Signed in")}</Text>
+                  <Text className="text-[11px] font-semibold text-navy dark:text-slate-200">{sessionStarted}</Text>
+                </View>
+              ) : null}
+              {sessionExpires ? (
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-400">{t("Session valid until")}</Text>
+                  <Text className="text-[11px] font-semibold text-navy dark:text-slate-200">{sessionExpires}</Text>
+                </View>
+              ) : null}
+              <Text className="text-[10.5px] leading-4 text-navy-muted dark:text-slate-400">
+                {t("Access refreshes automatically when you open the app, so you only need to sign in again after you sign out or the session expires.")}
+              </Text>
+            </View>
           </AppCard>
         </View>
 

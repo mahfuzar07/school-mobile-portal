@@ -28,6 +28,7 @@ export const apiEndpoint = {
     notices: '/school-notices/published',
     profile: '/portal/me/profile',
     attendance: '/portal/me/attendance',
+    timetable: '/portal/me/timetable',
     results: '/portal/me/results',
     certificates: '/portal/me/certificates',
     fees: '/portal/me/fees',

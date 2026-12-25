@@ -1,7 +1,21 @@
 import { create } from 'zustand';
-import type { MobileTabKey } from '@/components/navigation/BottomTabBar';
 
-export type AppRoute = MobileTabKey | 'settings';
+export type AppRoute =
+  | 'home'
+  | 'message'
+  | 'calendar'
+  | 'academic'
+  | 'fees'
+  | 'notices'
+  | 'profile'
+  | 'notifications'
+  | 'settings'
+  | 'attendance'
+  | 'timetable'
+  | 'results'
+  | 'homework'
+  | 'quizzes'
+  | 'certificates';
 
 interface MobileNavigationState {
   activeTab: AppRoute;

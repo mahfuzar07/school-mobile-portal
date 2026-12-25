@@ -8,7 +8,7 @@ interface AppCardProps extends ViewProps {
 export function AppCard({ className = '', children, ...props }: AppCardProps) {
   return (
     <View
-      className={`rounded-2xl border border-canvas-border bg-canvas-card p-4 dark:border-white/10 dark:bg-navy-card ${className}`}
+      className={`rounded-3xl border border-canvas-border bg-canvas-card p-4 shadow-sm shadow-black/5 dark:border-white/10 dark:bg-navy-card ${className}`}
       {...props}
     >
       {children}

@@ -33,6 +33,8 @@ export class ApiRequestError extends Error {
 const ACCESS_KEY = 'educore_access_token';
 const REFRESH_KEY = 'educore_refresh_token';
 const AUTH_SCOPE_KEY = 'educore_auth_scope';
+const SESSION_STARTED_KEY = 'educore_session_started';
+const SESSION_REFRESH_SKEW_MS = 60_000;
 
 let refreshPromise: Promise<string | null> | null = null;
 let sessionExpiredHandler: (() => void) | null = null;
@@ -63,7 +65,64 @@ export async function clearTokens() {
     SecureStore.deleteItemAsync(ACCESS_KEY),
     SecureStore.deleteItemAsync(REFRESH_KEY),
     SecureStore.deleteItemAsync(AUTH_SCOPE_KEY),
+    SecureStore.deleteItemAsync(SESSION_STARTED_KEY),
   ]);
+}
+
+/** Records when this device session began; survives token rotation until sign-out. */
+export async function beginSession() {
+  await SecureStore.setItemAsync(SESSION_STARTED_KEY, new Date().toISOString());
+}
+
+export async function getSessionStartedAt(): Promise<string | null> {
+  return SecureStore.getItemAsync(SESSION_STARTED_KEY).catch(() => null);
+}
+
+function decodeBase64(input: string): string | null {
+  try {
+    const normalized = input.replace(/-/g, '+').replace(/_/g, '/');
+    const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+    const decoder = (globalThis as { atob?: (value: string) => string }).atob;
+    return decoder ? decoder(padded) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the `exp` claim without trusting it for authorization. */
+export function readTokenExpiry(token: string | null | undefined): Date | null {
+  if (!token) return null;
+  const parts = token.split('.');
+  if (parts.length !== 3) return null;
+  const decoded = decodeBase64(parts[1]);
+  if (!decoded) return null;
+  try {
+    const payload = JSON.parse(decoded) as { exp?: unknown };
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+      return null;
+    }
+    return new Date(payload.exp * 1000);
+  } catch {
+    return null;
+  }
+}
+
+export interface PersistedSessionInfo {
+  startedAt: string | null;
+  expiresAt: string | null;
+}
+
+/** Session metadata for the Settings screen (read from SecureStore). */
+export async function getSessionInfo(): Promise<PersistedSessionInfo> {
+  const [startedAt, refreshToken] = await Promise.all([
+    getSessionStartedAt(),
+    getRefreshToken(),
+  ]);
+  const expiresAt = readTokenExpiry(refreshToken);
+  return {
+    startedAt,
+    expiresAt: expiresAt ? expiresAt.toISOString() : null,
+  };
 }
 
 export async function getAccessToken() {
@@ -91,8 +150,12 @@ async function refreshAccessToken(): Promise<string | null> {
         body: JSON.stringify({ refreshToken }),
       });
       if (!res.ok) {
-        await clearTokens();
-        sessionExpiredHandler?.();
+        // Only a rejected refresh token ends the local session. Server or
+        // network problems must not sign a user out of a still-valid session.
+        if (res.status === 401 || res.status === 403) {
+          await clearTokens();
+          sessionExpiredHandler?.();
+        }
         return null;
       }
       const json = await res.json();
@@ -109,6 +172,26 @@ async function refreshAccessToken(): Promise<string | null> {
     }
   })();
   return refreshPromise;
+}
+
+export async function refreshSession(): Promise<string | null> {
+  return refreshAccessToken();
+}
+
+/**
+ * Refreshes the access token when it is expired or about to expire. Called
+ * when the app returns to the foreground so a long-lived session stays warm.
+ */
+export async function ensureFreshAccessToken(): Promise<string | null> {
+  const token = await getAccessToken();
+  if (!token) {
+    const refreshToken = await getRefreshToken();
+    return refreshToken ? refreshAccessToken() : null;
+  }
+  const expiresAt = readTokenExpiry(token);
+  if (!expiresAt) return token;
+  if (expiresAt.getTime() - Date.now() > SESSION_REFRESH_SKEW_MS) return token;
+  return refreshAccessToken();
 }
 
 export async function apiRequest<T>(

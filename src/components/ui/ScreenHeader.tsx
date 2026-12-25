@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { ArrowLeft, Bell, Settings2 } from 'lucide-react-native';
+import { ArrowLeft, Bell, Menu, Settings2 } from 'lucide-react-native';
 import { Avatar } from './Avatar';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { useThemeStore } from '@/stores/useThemeStore';
@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 
 interface ScreenHeaderProps {
 	title: string;
@@ -26,16 +27,18 @@ export function ScreenHeader({ title, subtitle, avatarName, avatarUrl, headerMet
 	const { t } = useTranslation();
 	const isDark = useThemeStore((s) => s.isDark);
 	const navigate = useMobileNavigationStore((s) => s.setActiveTab);
+	const openDrawer = useLayoutStore((s) => s.openDrawer);
 	const unreadNotifications = useQuery({
 		queryKey: ['notifications-unread-count'],
 		queryFn: () => apiRequest<number>(apiEndpoint.notifications.unreadCount),
 		refetchInterval: 30_000,
 	});
 	const notificationCount = unreadCount ?? unreadNotifications.data ?? 0;
+	const iconColor = isDark ? '#e8edf5' : PORTAL_COLORS.navy;
 
 	return (
-		<View className="relative overflow-hidden bg-radial-[at_20%_25%] from-primary/60 via-primary/20 to-primary/5 to-90% px-5 pb-12 pt-20">
-			<View className="flex-row items-center justify-between gap-3">
+		<View className="relative overflow-hidden rounded-b-[28px] bg-radial-[at_20%_25%] from-primary/60 via-primary/20 to-primary/5 to-90% px-5 pb-10 pt-16">
+			<View className="flex-row items-center justify-between gap-2.5">
 				{onBackPress ? (
 					<Pressable
 						onPress={onBackPress}
@@ -43,33 +46,26 @@ export function ScreenHeader({ title, subtitle, avatarName, avatarUrl, headerMet
 						accessibilityLabel={t('Go back')}
 						className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark"
 					>
-						<ArrowLeft size={18} color={isDark ? '#e8edf5' : PORTAL_COLORS.navy} />
+						<ArrowLeft size={18} color={iconColor} />
 					</Pressable>
-				) : null}
-				{avatarName ? (
+				) : (
 					<Pressable
-						onPress={() => navigate('profile')}
+						onPress={() => openDrawer({ drawerType: 'app-menu' })}
 						accessibilityRole="button"
-						accessibilityLabel={t('Open profile')}
-						style={{
-							shadowColor: PORTAL_COLORS.navy,
-							shadowOpacity: 0.10,
-							shadowRadius: 2,
-							shadowOffset: { width: 0, height: 5 },
-							elevation: 4,
-							borderRadius: 40,
-						}}
+						accessibilityLabel={t('Open navigation menu')}
+						className="h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-navy-dark"
+						style={{ shadowColor: PORTAL_COLORS.navy, shadowOpacity: 0.1, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}
 					>
-						<Avatar name={avatarName} imageUrl={avatarUrl} size="header" online bordered={false} />
+						<Menu size={19} color={iconColor} />
 					</Pressable>
-				) : null}
+				)}
 
 				<View className="flex-1">
-					<Text numberOfLines={1} className="text-xl font-bold tracking-tight text-foreground">
+					<Text numberOfLines={1} className="text-lg font-extrabold tracking-tight text-foreground">
 						{t(title)}
 					</Text>
 					{subtitle ? (
-						<Text numberOfLines={1} className="mt-1 text-sm font-medium text-foreground/80">
+						<Text numberOfLines={1} className="mt-0.5 text-[11.5px] font-medium text-foreground/75">
 							{t(subtitle)}
 						</Text>
 					) : null}
@@ -77,6 +73,23 @@ export function ScreenHeader({ title, subtitle, avatarName, avatarUrl, headerMet
 
 				<View className="flex-row items-center gap-2">
 					{rightSlot}
+					{avatarName ? (
+						<Pressable
+							onPress={() => navigate('profile')}
+							accessibilityRole="button"
+							accessibilityLabel={t('Open profile')}
+							style={{
+								shadowColor: PORTAL_COLORS.navy,
+								shadowOpacity: 0.10,
+								shadowRadius: 2,
+								shadowOffset: { width: 0, height: 5 },
+								elevation: 4,
+								borderRadius: 40,
+							}}
+						>
+							<Avatar name={avatarName} imageUrl={avatarUrl} size="md" online bordered={false} />
+						</Pressable>
+					) : null}
 					<Pressable
 						onPress={onBellPress ?? (() => navigate('notifications'))}
 						accessibilityRole="button"
@@ -91,15 +104,17 @@ export function ScreenHeader({ title, subtitle, avatarName, avatarUrl, headerMet
 							</View>
 						) : null}
 					</Pressable>
-					<Pressable
-						onPress={() => navigate('settings')}
-						accessibilityRole="button"
-						accessibilityLabel={t('Open settings')}
-						className="h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-navy-dark"
-						style={{ shadowColor: PORTAL_COLORS.navy, shadowOpacity: 0.1, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}
-					>
-						<Settings2 size={18} color={PORTAL_COLORS.primary} />
-					</Pressable>
+					{!avatarName ? (
+						<Pressable
+							onPress={() => navigate('settings')}
+							accessibilityRole="button"
+							accessibilityLabel={t('Open settings')}
+							className="h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-navy-dark"
+							style={{ shadowColor: PORTAL_COLORS.navy, shadowOpacity: 0.1, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 3 }}
+						>
+							<Settings2 size={18} color={PORTAL_COLORS.primary} />
+						</Pressable>
+					) : null}
 				</View>
 			</View>
 			{headerMeta ? (

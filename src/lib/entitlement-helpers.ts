@@ -10,6 +10,12 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
   fees: 'finance',
   notices: 'notices',
   calendar: 'school_calendar',
+  attendance: null,
+  timetable: null,
+  results: null,
+  homework: null,
+  quizzes: null,
+  certificates: null,
 };
 
 export const ENTITLEMENT_ERROR_CODES = new Set([

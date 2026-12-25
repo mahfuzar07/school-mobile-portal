@@ -1,6 +1,6 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, Linking, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
 import { Lock } from 'lucide-react-native';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -13,6 +13,12 @@ import {
   BottomTabBar,
 } from '@/components/navigation/BottomTabBar';
 import AcademicScreen from '@/components/pages/academic/AcademicScreen';
+import AttendanceScreen from '@/components/pages/attendance/AttendanceScreen';
+import CertificatesScreen from '@/components/pages/certificates/CertificatesScreen';
+import HomeworkScreen from '@/components/pages/homework/HomeworkScreen';
+import QuizzesScreen from '@/components/pages/quizzes/QuizzesScreen';
+import ResultsScreen from '@/components/pages/results/ResultsScreen';
+import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
 import LoginScreen from '@/components/pages/auth/LoginScreen';
 import SchoolSelectScreen from '@/components/pages/auth/SchoolSelectScreen';
 import WelcomeScreen from '@/components/pages/auth/WelcomeScreen';
@@ -32,12 +38,13 @@ import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceS
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
+import { useMobileNavigationStore, type AppRoute } from '@/stores/useMobileNavigationStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { extractSchoolFromDeepLink } from '@/lib/tenant-helpers';
+import { ensureFreshAccessToken } from '@/lib/apiClient';
 import type { AuthRole } from '@/types/auth';
 import { initializeAppLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
@@ -150,16 +157,57 @@ function RootShell() {
       return true;
     }
     if (activeTab !== 'home') {
-      setActiveTab('home');
+      const isAcademicModule = [
+        'attendance',
+        'timetable',
+        'results',
+        'homework',
+        'quizzes',
+        'certificates',
+      ].includes(activeTab);
+      setActiveTab(
+        isAcademicModule && user?.type !== 'TEACHER' ? 'academic' : 'home',
+      );
       return true;
     }
     return false;
-  }, [activeTab, authFlow, authFlowReady, schoolSelectReturn, setActiveTab, status]);
+  }, [activeTab, authFlow, authFlowReady, schoolSelectReturn, setActiveTab, status, user?.type]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', handleHardwareBack);
     return () => subscription.remove();
   }, [handleHardwareBack]);
+
+  // Keep the long-lived mobile session warm whenever the app returns to the
+  // foreground. A failed/offline refresh leaves stored tokens untouched.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') return;
+      if (useAuthStore.getState().status === 'authenticated') {
+        void ensureFreshAccessToken();
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
+  const academicModuleTabs: AppRoute[] = [
+    'attendance',
+    'timetable',
+    'results',
+    'homework',
+    'quizzes',
+    'certificates',
+  ];
+  const bottomActiveTab: AppRoute =
+    activeTab === 'settings'
+      ? 'profile'
+      : activeTab === 'notifications'
+        ? 'home'
+        : academicModuleTabs.includes(activeTab)
+          ? user?.type === 'TEACHER'
+            ? 'home'
+            : 'academic'
+          : activeTab;
 
   const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-canvas';
 
@@ -257,7 +305,15 @@ function RootShell() {
                   ))}
                 {activeTab === 'message' && <MessagesScreen />}
                 {activeTab === 'calendar' && <CalendarScreen />}
-                {activeTab === 'academic' && <AcademicScreen />}
+                {activeTab === 'academic' && (
+                  <AcademicScreen onNavigate={(tab) => setActiveTab(tab)} />
+                )}
+                {activeTab === 'attendance' && <AttendanceScreen />}
+                {activeTab === 'timetable' && <TimetableScreen />}
+                {activeTab === 'results' && <ResultsScreen />}
+                {activeTab === 'homework' && <HomeworkScreen />}
+                {activeTab === 'quizzes' && <QuizzesScreen />}
+                {activeTab === 'certificates' && <CertificatesScreen />}
                 {activeTab === 'fees' && <FeesScreen />}
                 {activeTab === 'notices' && <NoticesScreen />}
                 {activeTab === 'notifications' && <NotificationsScreen onBack={() => setActiveTab('home')} />}
@@ -272,7 +328,7 @@ function RootShell() {
             )}
           </Animated.View>
           <BottomTabBar
-            activeTab={activeTab === 'settings' ? 'profile' : activeTab === 'notifications' ? 'home' : activeTab}
+            activeTab={bottomActiveTab}
             userType={user.type}
             entitlements={entitlements}
             onSelect={(tab) => setActiveTab(tab)}

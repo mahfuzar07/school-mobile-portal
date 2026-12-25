@@ -1,10 +1,15 @@
 import { create } from 'zustand';
+import * as SecureStore from 'expo-secure-store';
 import {
+  ApiRequestError,
   apiRequest,
+  beginSession,
   clearTokens,
   getAccessToken,
   getAuthScope,
   getRefreshToken,
+  getSessionStartedAt,
+  refreshSession,
   saveTokens,
   setOnSessionExpired,
 } from '../lib/apiClient';
@@ -39,10 +44,64 @@ async function rememberTenantForSession(userTenantId?: string | null) {
   }
 }
 
+const CACHED_SESSION_KEY = 'educore_cached_session';
+
+interface CachedSession {
+  user: MobileUser;
+  selectedStudentId: string | null;
+}
+
 function resetClientSessionState() {
   disconnectSchoolChatSocket();
   clearMobileQueryCache();
   useMobileNavigationStore.getState().setActiveTab('home');
+  void SecureStore.deleteItemAsync(CACHED_SESSION_KEY).catch(() => {});
+}
+
+async function saveCachedSession(user: MobileUser, selectedStudentId: string | null) {
+  try {
+    await SecureStore.setItemAsync(
+      CACHED_SESSION_KEY,
+      JSON.stringify({ user, selectedStudentId } satisfies CachedSession),
+    );
+  } catch {
+    // The cached copy only supports offline/transient-failure restores.
+  }
+}
+
+function parseCachedSession(raw: string | null): CachedSession | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<CachedSession>;
+    const user = parsed.user;
+    if (
+      !user ||
+      typeof user !== 'object' ||
+      typeof user.id !== 'string' ||
+      (user.type !== 'STUDENT' && user.type !== 'PARENT' && user.type !== 'TEACHER')
+    ) {
+      return null;
+    }
+    return {
+      user,
+      selectedStudentId:
+        typeof parsed.selectedStudentId === 'string' ? parsed.selectedStudentId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function loadCachedSession(): Promise<CachedSession | null> {
+  try {
+    return parseCachedSession(await SecureStore.getItemAsync(CACHED_SESSION_KEY));
+  } catch {
+    return null;
+  }
+}
+
+async function clearCachedSession() {
+  await SecureStore.deleteItemAsync(CACHED_SESSION_KEY).catch(() => {});
 }
 
 interface AuthState {
@@ -76,6 +135,11 @@ function defaultStudentId(user: MobileUser): string | null {
   return user.parentProfile?.students?.[0]?.student.id ?? null;
 }
 
+async function ensureSessionStarted() {
+  const existing = await getSessionStartedAt();
+  if (!existing) await beginSession();
+}
+
 export const useAuthStore = create<AuthState>((set, get) => {
   setOnSessionExpired(() => {
     resetClientSessionState();
@@ -93,11 +157,42 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
   bootstrap: async () => {
     try {
-      const token = await getAccessToken();
-      if (!token) {
+      const [accessToken, refreshToken] = await Promise.all([
+        getAccessToken(),
+        getRefreshToken(),
+      ]);
+      if (!accessToken && !refreshToken) {
         set({ status: 'unauthenticated', user: null, selectedStudentId: null });
         return;
       }
+
+      if (!accessToken && refreshToken) {
+        const nextToken = await refreshSession();
+        if (!nextToken) {
+          // A rejected refresh token was cleared by the API client. If it is
+          // still stored, the failure was transient (offline/5xx) so a cached
+          // session can stay open instead of forcing a fresh login.
+          const stillHasRefresh = await getRefreshToken();
+          if (!stillHasRefresh) {
+            await clearCachedSession();
+            set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+            return;
+          }
+          const cached = await loadCachedSession();
+          if (cached) {
+            set({
+              status: 'authenticated',
+              user: cached.user,
+              selectedStudentId:
+                cached.selectedStudentId ?? defaultStudentId(cached.user),
+            });
+            return;
+          }
+          set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+          return;
+        }
+      }
+
       const scope = await getAuthScope();
       if (scope === 'staff') {
         const emp = await apiRequest<{
@@ -114,19 +209,22 @@ export const useAuthStore = create<AuthState>((set, get) => {
           await useTenantStore.getState().clearTenant();
         }
         await rememberTenantForSession(emp.tenantId);
+        const teacher: MobileUser = {
+          id: emp.id,
+          tenantId: emp.tenantId,
+          email: emp.officialEmail,
+          phone: emp.officialPhone,
+          firstName: emp.firstName,
+          lastName: emp.lastName,
+          employeeIDCard: emp.employeeIDCard,
+          type: 'TEACHER',
+          isVerified: true,
+        };
+        await saveCachedSession(teacher, null);
+        await ensureSessionStarted();
         set({
           status: 'authenticated',
-          user: {
-            id: emp.id,
-            tenantId: emp.tenantId,
-            email: emp.officialEmail,
-            phone: emp.officialPhone,
-            firstName: emp.firstName,
-            lastName: emp.lastName,
-            employeeIDCard: emp.employeeIDCard,
-            type: 'TEACHER',
-            isVerified: true,
-          },
+          user: teacher,
           selectedStudentId: null,
         });
         return;
@@ -139,16 +237,61 @@ export const useAuthStore = create<AuthState>((set, get) => {
         await useTenantStore.getState().clearTenant();
       }
       await rememberTenantForSession(user.tenantId);
+      const studentId = defaultStudentId(user);
+      await saveCachedSession(user, studentId);
+      await ensureSessionStarted();
       set({
         status: 'authenticated',
         user,
-        selectedStudentId: defaultStudentId(user),
+        selectedStudentId: studentId,
       });
-    } catch {
-      try {
-        await clearTokens();
-      } catch {
-        // A storage failure must not leave the app stuck on the boot skeleton.
+    } catch (err) {
+      const status = err instanceof ApiRequestError ? err.status : null;
+      if (status === 403) {
+        try {
+          await clearTokens();
+        } catch {
+          // Storage cleanup is best-effort; still leave the signed-out state.
+        }
+        await clearCachedSession();
+        set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+        return;
+      }
+      if (status === 401) {
+        // refreshSession() clears tokens when the server rejects a refresh. If a
+        // refresh token survives, the 401 came from a transient refresh failure
+        // (or an unreachable server) rather than a revoked session.
+        const refreshStillStored = await getRefreshToken();
+        const cached = refreshStillStored ? await loadCachedSession() : null;
+        if (cached) {
+          set({
+            status: 'authenticated',
+            user: cached.user,
+            selectedStudentId:
+              cached.selectedStudentId ?? defaultStudentId(cached.user),
+          });
+          return;
+        }
+        try {
+          await clearTokens();
+        } catch {
+          // See above.
+        }
+        await clearCachedSession();
+        set({ status: 'unauthenticated', user: null, selectedStudentId: null });
+        return;
+      }
+      // Offline or server unavailable: keep the stored tokens and restore the
+      // last signed-in user so closing/reopening the app never forces a login.
+      const cached = await loadCachedSession();
+      if (cached) {
+        set({
+          status: 'authenticated',
+          user: cached.user,
+          selectedStudentId:
+            cached.selectedStudentId ?? defaultStudentId(cached.user),
+        });
+        return;
       }
       set({ status: 'unauthenticated', user: null, selectedStudentId: null });
     }
@@ -173,6 +316,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     );
     const res = extractSessionTokens(response);
     await saveTokens(res.accessToken, res.refreshToken, 'portal');
+    await beginSession();
     let user: MobileUser;
     try {
       user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
@@ -197,10 +341,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
     await rememberTenantForSession(user.tenantId);
     clearMobileQueryCache();
+    const studentId = defaultStudentId(user);
+    await saveCachedSession(user, studentId);
     set({
       status: 'authenticated',
       user,
-      selectedStudentId: defaultStudentId(user),
+      selectedStudentId: studentId,
     });
     void registerPushToken();
   },
@@ -223,6 +369,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     );
     const res = extractSessionTokens(response);
     await saveTokens(res.accessToken, res.refreshToken, 'staff');
+    await beginSession();
     let emp: {
       id: string;
       tenantId?: string;
@@ -260,25 +407,31 @@ export const useAuthStore = create<AuthState>((set, get) => {
     }
     await rememberTenantForSession(emp.tenantId);
     clearMobileQueryCache();
+    const teacher: MobileUser = {
+      id: emp.id,
+      tenantId: emp.tenantId,
+      email: emp.officialEmail,
+      phone: emp.officialPhone,
+      firstName: emp.firstName,
+      lastName: emp.lastName,
+      employeeIDCard: emp.employeeIDCard,
+      type: 'TEACHER',
+      isVerified: true,
+    };
+    await saveCachedSession(teacher, null);
     set({
       status: 'authenticated',
-      user: {
-        id: emp.id,
-        tenantId: emp.tenantId,
-        email: emp.officialEmail,
-        phone: emp.officialPhone,
-        firstName: emp.firstName,
-        lastName: emp.lastName,
-        employeeIDCard: emp.employeeIDCard,
-        type: 'TEACHER',
-        isVerified: true,
-      },
+      user: teacher,
       selectedStudentId: null,
     });
     void registerPushToken();
   },
 
-  selectStudent: (studentId) => set({ selectedStudentId: studentId }),
+  selectStudent: (studentId) => {
+    set({ selectedStudentId: studentId });
+    const user = get().user;
+    if (user) void saveCachedSession(user, studentId);
+  },
 
   forgotPassword: async (phone) => {
     await apiRequest(
@@ -347,6 +500,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     } else {
       await clearTokens();
       resetClientSessionState();
+      await clearCachedSession();
       set({
         status: 'unauthenticated',
         user: null,
