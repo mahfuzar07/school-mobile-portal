@@ -36,6 +36,13 @@ export interface CommunicationActorSummary {
   avatarUrl: string | null;
 }
 
+export interface CommunicationChatTarget {
+  id: string;
+  other: CommunicationActorSummary;
+  capabilities: CommunicationCapabilities;
+  online?: boolean;
+}
+
 export interface CommunicationMe {
   actor: CommunicationActorSummary;
   linkedStudentIds: string[];

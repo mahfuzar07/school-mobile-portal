@@ -16,6 +16,7 @@ import {
 import { apiEndpoint } from '../lib/constants/apiEndpoint';
 import { registerPushToken } from '../lib/pushRegistration';
 import { disconnectSchoolChatSocket } from '../lib/socketClient';
+import { resetCommunicationClient } from '../lib/communicationRealtime';
 import { doesSessionMatchTenant } from '../lib/tenant-helpers';
 import {
   extractSessionTokens,
@@ -53,6 +54,7 @@ interface CachedSession {
 
 function resetClientSessionState() {
   disconnectSchoolChatSocket();
+  resetCommunicationClient();
   clearMobileQueryCache();
   useMobileNavigationStore.getState().setActiveTab('home');
   void SecureStore.deleteItemAsync(CACHED_SESSION_KEY).catch(() => {});

@@ -1,10 +1,29 @@
 import {
   emitCommunicationAck,
   emitCommunicationFireAndForget,
+  type CommunicationSocketAck,
 } from './communicationSocket';
 import { communicationErrorKey } from './communication-helpers';
 import {
+  activateCallMediaId,
+  beginCallMedia,
+  cleanupCallMedia,
+  getWebrtcModuleOrNull,
+  handleIncomingMediaSignal,
+  setLocalCameraEnabled,
+  setLocalMuted,
+  setSpeakerAudio,
+  startIncomingRingtone,
+  startOutgoingRingback,
+  stopRingback,
+  stopRingtone,
+  switchLocalCamera,
+  WEBRTC_UNAVAILABLE,
+  type CommunicationSignalData,
+} from './communicationCallMedia';
+import {
   useCommunicationCallStore,
+  type CommunicationCallUiState,
   type CommunicationCallUiStatus,
 } from '@/stores/useCommunicationCallStore';
 import type {
@@ -13,28 +32,10 @@ import type {
   CommunicationIceServer,
 } from '@/types/communication';
 
-declare const require: (id: string) => unknown;
+export { getWebrtcModuleOrNull };
 
-type WebrtcModule = typeof import('react-native-webrtc');
-type MediaStreamInstance = import('react-native-webrtc').MediaStream;
-type PeerConnectionInstance = import('react-native-webrtc').RTCPeerConnection;
-type InCallManagerInstance =
-  typeof import('react-native-incall-manager').default;
-
-const WEBRTC_UNAVAILABLE = 'WEBRTC_UNAVAILABLE';
-const RING_FALLBACK_MS = 50_000;
 export const COMMUNICATION_RING_TIMEOUT_MS = 45_000;
-
-export interface SerializedIceCandidate {
-  candidate: string;
-  sdpMLineIndex?: number | null;
-  sdpMid?: string | null;
-}
-
-export type CommunicationSignalData =
-  | { type: 'offer'; sdp: string }
-  | { type: 'answer'; sdp: string }
-  | { type: 'candidate'; candidate: SerializedIceCandidate };
+const RING_FALLBACK_MS = 50_000;
 
 interface CallEventPayload {
   call?: CommunicationCallView;
@@ -57,65 +58,10 @@ interface RemoteCallStatePayload {
   cameraOn?: boolean;
 }
 
-let webrtcModule: WebrtcModule | null = null;
-let webrtcFailed = false;
-let inCallLoaded = false;
-let inCallManager: InCallManagerInstance | null = null;
-
-function loadWebrtc(): WebrtcModule {
-  if (webrtcModule) return webrtcModule;
-  if (webrtcFailed) throw new Error(WEBRTC_UNAVAILABLE);
-  try {
-    webrtcModule = require('react-native-webrtc') as WebrtcModule;
-    return webrtcModule;
-  } catch {
-    webrtcFailed = true;
-    throw new Error(WEBRTC_UNAVAILABLE);
-  }
-}
-
-/** Used by the call UI to render RTCView only when the native module exists. */
-export function getWebrtcModuleOrNull(): WebrtcModule | null {
-  try {
-    return loadWebrtc();
-  } catch {
-    return null;
-  }
-}
-
-function getInCall(): InCallManagerInstance | null {
-  if (inCallLoaded) return inCallManager;
-  inCallLoaded = true;
-  try {
-    const loaded = require('react-native-incall-manager') as
-      | { default?: InCallManagerInstance }
-      | InCallManagerInstance;
-    inCallManager =
-      (loaded as { default?: InCallManagerInstance }).default ??
-      (loaded as InCallManagerInstance);
-  } catch {
-    inCallManager = null;
-  }
-  return inCallManager;
-}
-
-let peerConnection: PeerConnectionInstance | null = null;
-let localStream: MediaStreamInstance | null = null;
-let remoteStream: MediaStreamInstance | null = null;
-let isInitiator = false;
-let remoteDescriptionSet = false;
-let pendingSignals: CommunicationSignalData[] = [];
-let pendingCandidates: SerializedIceCandidate[] = [];
-let negotiatingCallId: string | null = null;
-let callGeneration = 0;
 let ringTimer: ReturnType<typeof setTimeout> | null = null;
-let signalChain: Promise<void> = Promise.resolve();
+let negotiatingCallId: string | null = null;
 
-function setState(
-  partial: Parameters<
-    typeof useCommunicationCallStore.setState
-  >[0],
-): void {
+function setState(partial: Partial<CommunicationCallUiState>): void {
   useCommunicationCallStore.setState(partial);
 }
 
@@ -128,6 +74,18 @@ function clearRingTimer(): void {
     clearTimeout(ringTimer);
     ringTimer = null;
   }
+}
+
+function resetCallState(extra?: {
+  notice?: string | null;
+  error?: string | null;
+}): void {
+  clearRingTimer();
+  negotiatingCallId = null;
+  cleanupCallMedia();
+  useCommunicationCallStore.getState().reset();
+  if (extra?.notice) setState({ notice: extra.notice });
+  if (extra?.error) setState({ error: extra.error });
 }
 
 function armRingFallback(
@@ -147,393 +105,21 @@ function armRingFallback(
   }, RING_FALLBACK_MS);
 }
 
-function stopRingtone(): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.stopRingtone();
-  } catch {
-    // Native audio module may be unavailable in Expo Go.
-  }
-}
-
-function stopRingback(): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.stopRingback();
-  } catch {
-    // Native audio module may be unavailable in Expo Go.
-  }
-}
-
-function startIncomingRingtone(): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.startRingtone('_DEFAULT_', [0, 800, 800], 'default', 45);
-  } catch {
-    // Native audio module may be unavailable in Expo Go.
-  }
-}
-
-function startOutgoingRingback(): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.startRingback('_DEFAULT_');
-  } catch {
-    // Native audio module may be unavailable in Expo Go.
-  }
-}
-
-function startCallAudio(kind: CommunicationCallKind): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.start({
-      media: kind === 'VIDEO' ? 'video' : 'audio',
-      auto: true,
-    });
-    inCall.setKeepScreenOn(true);
-    inCall.setSpeakerphoneOn(kind === 'VIDEO');
-  } catch {
-    // Native audio module may be unavailable in Expo Go.
-  }
-}
-
-function stopCallAudio(): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.stopRingtone();
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-  try {
-    inCall.stopRingback();
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-  try {
-    inCall.stopProximitySensor();
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-  try {
-    inCall.setKeepScreenOn(false);
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-  try {
-    inCall.stop();
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-  try {
-    inCall.turnScreenOn();
-  } catch {
-    // Ignore native audio cleanup failures.
-  }
-}
-
-function setSpeakerAudio(on: boolean): void {
-  const inCall = getInCall();
-  if (!inCall) return;
-  try {
-    inCall.setSpeakerphoneOn(on);
-  } catch {
-    try {
-      inCall.setForceSpeakerphoneOn(on);
-    } catch {
-      // Ignore native audio failures; UI state still reflects the toggle.
-    }
-  }
-}
-
-function cleanupMedia(): void {
-  callGeneration += 1;
-  clearRingTimer();
-  negotiatingCallId = null;
-  stopCallAudio();
-  if (peerConnection) {
-    const peer = peerConnection;
-    peerConnection = null;
-    try {
-      peer.onicecandidate = null;
-      peer.ontrack = null;
-      peer.onconnectionstatechange = null;
-      peer.close();
-    } catch {
-      // Ignore close errors after a dropped connection.
-    }
-  }
-  if (localStream) {
-    const stream = localStream;
-    localStream = null;
-    try {
-      stream.getTracks().forEach((track) => track.stop());
-    } catch {
-      // Ignore track cleanup errors.
-    }
-    try {
-      stream.release();
-    } catch {
-      // Ignore release errors.
-    }
-  }
-  remoteStream = null;
-  isInitiator = false;
-  remoteDescriptionSet = false;
-  pendingSignals = [];
-  pendingCandidates = [];
-  signalChain = Promise.resolve();
-}
-
-function resetCallState(extra?: {
-  notice?: string | null;
-  error?: string | null;
-}): void {
-  cleanupMedia();
-  useCommunicationCallStore.getState().reset();
-  if (extra?.notice) setState({ notice: extra.notice });
-  if (extra?.error) setState({ error: extra.error });
-}
-
-function mapIceServers(
-  servers: CommunicationIceServer[],
-): Array<{
-  urls: string | string[];
-  username?: string;
-  credential?: string;
-}> {
-  return servers.map((server) => ({
-    urls: server.urls,
-    ...(server.username ? { username: server.username } : {}),
-    ...(server.credential ? { credential: server.credential } : {}),
-  }));
-}
-
-function sendSignal(callId: string, data: CommunicationSignalData): void {
-  void emitCommunicationAck('call:signal', { callId, data }, 6000).catch(
-    () => undefined,
-  );
+function sendSignalFor(
+  callId: string,
+): (data: CommunicationSignalData) => void {
+  return (data) => {
+    void emitCommunicationAck('call:signal', { callId, data }, 6000).catch(
+      () => undefined,
+    );
+  };
 }
 
 function emitCallState(
   callId: string,
   flags: { muted?: boolean; cameraOn?: boolean },
 ): void {
-  emitCommunicationFireAndForget('call:state', {
-    callId,
-    ...flags,
-  });
-}
-
-function applyTrackFlags(
-  stream: MediaStreamInstance,
-  muted: boolean,
-  cameraOn: boolean,
-): void {
-  for (const track of stream.getAudioTracks()) {
-    track.enabled = !muted;
-  }
-  for (const track of stream.getVideoTracks()) {
-    track.enabled = cameraOn;
-  }
-}
-
-async function addRemoteCandidate(
-  candidate: SerializedIceCandidate,
-): Promise<void> {
-  const peer = peerConnection;
-  if (!peer) return;
-  const mod = loadWebrtc();
-  try {
-    await peer.addIceCandidate(
-      new mod.RTCIceCandidate({
-        candidate: candidate.candidate,
-        sdpMLineIndex: candidate.sdpMLineIndex ?? 0,
-        sdpMid: candidate.sdpMid ?? '0',
-      }),
-    );
-  } catch {
-    // An invalid/late ICE candidate should not tear down an active call.
-  }
-}
-
-async function flushPendingCandidates(): Promise<void> {
-  const queued = pendingCandidates.splice(0);
-  for (const candidate of queued) {
-    await addRemoteCandidate(candidate);
-  }
-}
-
-async function applySignal(
-  callId: string,
-  data: CommunicationSignalData,
-  generation: number,
-): Promise<void> {
-  const peer = peerConnection;
-  if (!peer || generation !== callGeneration) return;
-  if (currentState().call?.id !== callId) return;
-
-  if (data.type === 'candidate') {
-    if (!remoteDescriptionSet) {
-      pendingCandidates.push(data.candidate);
-      return;
-    }
-    await addRemoteCandidate(data.candidate);
-    return;
-  }
-
-  if (data.type === 'answer') {
-    if (!isInitiator || remoteDescriptionSet) return;
-    const mod = loadWebrtc();
-    await peer.setRemoteDescription(
-      new mod.RTCSessionDescription({ type: 'answer', sdp: data.sdp }),
-    );
-    remoteDescriptionSet = true;
-    await flushPendingCandidates();
-    return;
-  }
-
-  if (data.type === 'offer') {
-    if (isInitiator || remoteDescriptionSet) return;
-    const mod = loadWebrtc();
-    await peer.setRemoteDescription(
-      new mod.RTCSessionDescription({ type: 'offer', sdp: data.sdp }),
-    );
-    remoteDescriptionSet = true;
-    await flushPendingCandidates();
-    const answer = await peer.createAnswer();
-    await peer.setLocalDescription(answer);
-    const answerSdp =
-      (answer as { sdp?: string } | null)?.sdp ??
-      peer.localDescription?.sdp ??
-      '';
-    if (answerSdp) {
-      sendSignal(callId, { type: 'answer', sdp: answerSdp });
-    }
-  }
-}
-
-function enqueueSignal(
-  callId: string,
-  data: CommunicationSignalData,
-  generation: number,
-): void {
-  signalChain = signalChain
-    .then(() => applySignal(callId, data, generation))
-    .catch(() => undefined);
-}
-
-async function beginWebRtc(
-  call: CommunicationCallView,
-  iceServers: CommunicationIceServer[],
-): Promise<void> {
-  const generation = callGeneration;
-  const mod = loadWebrtc();
-  const store = currentState();
-  const stream = await mod.mediaDevices.getUserMedia({
-    audio: true,
-    video:
-      call.kind === 'VIDEO'
-        ? { facingMode: 'user', width: 640, height: 480, frameRate: 24 }
-        : false,
-  });
-  if (generation !== callGeneration || currentState().call?.id !== call.id) {
-    try {
-      stream.getTracks().forEach((track) => track.stop());
-      stream.release();
-    } catch {
-      // Ignore cleanup for a call that ended while media was opening.
-    }
-    return;
-  }
-
-  localStream = stream;
-  isInitiator = call.direction === 'OUTBOUND';
-  remoteDescriptionSet = false;
-  pendingCandidates = [];
-  applyTrackFlags(stream, store.muted, store.cameraOn);
-
-  const peer = new mod.RTCPeerConnection({
-    iceServers: mapIceServers(iceServers),
-  });
-  peerConnection = peer;
-  peer.onicecandidate = (event: {
-    candidate?: {
-      toJSON?: () => SerializedIceCandidate;
-      candidate?: string;
-      sdpMLineIndex?: number | null;
-      sdpMid?: string | null;
-    } | null;
-  }) => {
-    if (!event?.candidate) return;
-    const serialized =
-      typeof event.candidate.toJSON === 'function'
-        ? event.candidate.toJSON()
-        : (event.candidate as SerializedIceCandidate);
-    if (!serialized?.candidate) return;
-    sendSignal(call.id, {
-      type: 'candidate',
-      candidate: {
-        candidate: serialized.candidate,
-        sdpMLineIndex: serialized.sdpMLineIndex ?? null,
-        sdpMid: serialized.sdpMid ?? null,
-      },
-    });
-  };
-  peer.ontrack = (event: { streams?: MediaStreamInstance[] }) => {
-    const incoming = event?.streams?.[0];
-    if (!incoming || generation !== callGeneration) return;
-    remoteStream = incoming;
-    setState({ remoteStream: incoming });
-  };
-  peer.onconnectionstatechange = () => {
-    if (peerConnection !== peer || generation !== callGeneration) return;
-    if (peer.connectionState === 'failed') {
-      const activeCall = currentState().call;
-      if (!activeCall) return;
-      resetCallState({ error: 'Call connection failed. Please try again.' });
-      void emitCommunicationAck(
-        'call:end',
-        { callId: activeCall.id, reason: 'CONNECTION_FAILED' },
-        3000,
-      ).catch(() => undefined);
-    }
-  };
-
-  for (const track of stream.getTracks()) {
-    peer.addTrack(track, stream);
-  }
-
-  stopRingtone();
-  stopRingback();
-  startCallAudio(call.kind);
-  setState({
-    status: 'active',
-    localStream: stream,
-    remoteStream: null,
-  });
-
-  const queued = pendingSignals.splice(0);
-  for (const signal of queued) {
-    enqueueSignal(call.id, signal, generation);
-  }
-
-  if (isInitiator) {
-    const offer = await peer.createOffer();
-    await peer.setLocalDescription(offer);
-    const offerSdp =
-      (offer as { sdp?: string } | null)?.sdp ??
-      peer.localDescription?.sdp ??
-      '';
-    if (offerSdp) {
-      sendSignal(call.id, { type: 'offer', sdp: offerSdp });
-    }
-  }
+  emitCommunicationFireAndForget('call:state', { callId, ...flags });
 }
 
 function setupFailureKey(error: unknown): string {
@@ -547,10 +133,7 @@ function setupFailureKey(error: unknown): string {
   return communicationErrorKey(error);
 }
 
-function handleSetupFailure(
-  callId: string,
-  error: unknown,
-): void {
+function handleSetupFailure(callId: string, error: unknown): void {
   if (currentState().call?.id !== callId) return;
   resetCallState({ error: setupFailureKey(error) });
   void emitCommunicationAck(
@@ -575,6 +158,44 @@ function isSignalData(value: unknown): value is CommunicationSignalData {
     );
   }
   return false;
+}
+
+async function startMediaForCall(
+  call: CommunicationCallView,
+  iceServers: CommunicationIceServer[],
+): Promise<void> {
+  const state = currentState();
+  const generationCallId = call.id;
+  activateCallMediaId(generationCallId);
+  const result = await beginCallMedia({
+    callId: call.id,
+    kind: call.kind,
+    isInitiator: call.direction === 'OUTBOUND',
+    iceServers,
+    muted: state.muted,
+    cameraOn: state.cameraOn,
+    sendSignal: sendSignalFor(call.id),
+    onRemoteStream: (stream) => {
+      if (currentState().call?.id !== call.id) return;
+      setState({ remoteStream: stream });
+    },
+    onConnectionFailed: () => {
+      const activeCall = currentState().call;
+      if (!activeCall || activeCall.id !== call.id) return;
+      resetCallState({ error: 'Call connection failed. Please try again.' });
+      void emitCommunicationAck(
+        'call:end',
+        { callId: activeCall.id, reason: 'CONNECTION_FAILED' },
+        3000,
+      ).catch(() => undefined);
+    },
+  });
+  if (!result || currentState().call?.id !== call.id) return;
+  setState({
+    status: 'active',
+    localStream: result,
+    remoteStream: null,
+  });
 }
 
 export function handleIncomingCallEvent(payload: unknown): void {
@@ -608,7 +229,7 @@ export function handleIncomingCallEvent(payload: unknown): void {
   armRingFallback(call.id, 'incoming');
 }
 
-function handleAcceptedCallEvent(payload: unknown): void {
+export function handleAcceptedCallEvent(payload: unknown): void {
   const event = payload as CallEventPayload | null;
   const call = event?.call;
   if (!call?.id) return;
@@ -628,9 +249,8 @@ function handleAcceptedCallEvent(payload: unknown): void {
     connectedAt: Number.isFinite(answeredAt) ? answeredAt : Date.now(),
     error: null,
   });
-  const generation = callGeneration;
-  void beginWebRtc(call, state.iceServers).catch((error) => {
-    if (generation === callGeneration) {
+  void startMediaForCall(call, state.iceServers).catch((error) => {
+    if (currentState().call?.id === call.id) {
       handleSetupFailure(call.id, error);
     }
   });
@@ -682,11 +302,11 @@ export function handleCallSignalEvent(payload: unknown): void {
   ) {
     return;
   }
-  if (!peerConnection) {
-    if (pendingSignals.length < 50) pendingSignals.push(event.data);
-    return;
-  }
-  enqueueSignal(event.callId, event.data, callGeneration);
+  handleIncomingMediaSignal(
+    event.callId,
+    event.data,
+    sendSignalFor(event.callId),
+  );
 }
 
 export function handleRemoteCallStateEvent(payload: unknown): void {
@@ -717,10 +337,14 @@ export async function startOutgoingCall(
     return;
   }
   try {
-    const ack = await emitCommunicationAck<{
+    const ack = (await emitCommunicationAck(
+      'call:initiate',
+      { conversationId, kind },
+      12_000,
+    )) as CommunicationSocketAck & {
       call?: CommunicationCallView;
       iceServers?: CommunicationIceServer[];
-    }>('call:initiate', { conversationId, kind }, 12_000);
+    };
     if (!ack.ok || !ack.call) {
       setState({
         error: communicationErrorKey({
@@ -758,9 +382,11 @@ export async function acceptIncomingCall(): Promise<void> {
   const call = state.call;
   if (!call || state.status !== 'incoming') return;
   try {
-    const ack = await emitCommunicationAck<{
-      call?: CommunicationCallView;
-    }>('call:accept', { callId: call.id }, 10_000);
+    const ack = (await emitCommunicationAck(
+      'call:accept',
+      { callId: call.id },
+      10_000,
+    )) as CommunicationSocketAck & { call?: CommunicationCallView };
     if (!ack.ok || !ack.call) {
       resetCallState({
         error: communicationErrorKey({
@@ -817,11 +443,7 @@ export function toggleCallMute(): void {
   const state = currentState();
   if (!state.call || state.status !== 'active') return;
   const next = !state.muted;
-  if (localStream) {
-    for (const track of localStream.getAudioTracks()) {
-      track.enabled = !next;
-    }
-  }
+  setLocalMuted(next);
   setState({ muted: next });
   emitCallState(state.call.id, { muted: next });
 }
@@ -840,29 +462,15 @@ export function toggleCallCamera(): void {
     return;
   }
   const next = !state.cameraOn;
-  if (localStream) {
-    for (const track of localStream.getVideoTracks()) {
-      track.enabled = next;
-    }
-  }
+  setLocalCameraEnabled(next);
   setState({ cameraOn: next });
   emitCallState(state.call.id, { cameraOn: next });
 }
 
 export function switchCallCamera(): void {
   const state = currentState();
-  if (!state.call || state.call.kind !== 'VIDEO' || !localStream) return;
-  for (const track of localStream.getVideoTracks()) {
-    const switchFn = (track as unknown as { _switchCamera?: () => void })
-      ._switchCamera;
-    if (typeof switchFn === 'function') {
-      try {
-        switchFn.call(track);
-      } catch {
-        // Some cameras/devices do not support switching.
-      }
-    }
-  }
+  if (!state.call || state.call.kind !== 'VIDEO') return;
+  switchLocalCamera();
 }
 
 export function resetCommunicationCall(): void {

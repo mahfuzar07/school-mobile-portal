@@ -397,14 +397,15 @@ export async function beginCallMedia(
     iceServers: mapIceServers(params.iceServers),
   });
   peerConnection = peer;
-  peer.onicecandidate = (event: {
-    candidate?: {
-      toJSON?: () => SerializedIceCandidate;
-      candidate?: string;
-      sdpMLineIndex?: number | null;
-      sdpMid?: string | null;
+  peer.onicecandidate = (rawEvent: unknown) => {
+    const event = rawEvent as {
+      candidate?: {
+        toJSON?: () => SerializedIceCandidate;
+        candidate?: string;
+        sdpMLineIndex?: number | null;
+        sdpMid?: string | null;
+      } | null;
     } | null;
-  }) => {
     if (!event?.candidate) return;
     const serialized =
       typeof event.candidate.toJSON === 'function'
@@ -420,7 +421,8 @@ export async function beginCallMedia(
       },
     });
   };
-  peer.ontrack = (event: { streams?: MediaStreamInstance[] }) => {
+  peer.ontrack = (rawEvent: unknown) => {
+    const event = rawEvent as { streams?: MediaStreamInstance[] } | null;
     const incoming = event?.streams?.[0];
     if (!incoming || generation !== callGeneration) return;
     params.onRemoteStream(incoming);

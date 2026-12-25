@@ -16,10 +16,20 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.educore.mobile"
+      "bundleIdentifier": "com.educore.mobile",
+      "infoPlist": {
+        "NSCameraUsageDescription": "EduCore uses the camera for video calls and document photos with your school.",
+        "NSMicrophoneUsageDescription": "EduCore uses the microphone for voice and video calls with your school."
+      }
     },
     "android": {
-      "package": "com.educore.mobile"
+      "package": "com.educore.mobile",
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "MODIFY_AUDIO_SETTINGS",
+        "ACCESS_NETWORK_STATE"
+      ]
     },
     "extra": {
       "eas": {

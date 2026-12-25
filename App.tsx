@@ -28,6 +28,8 @@ import CalendarScreen from '@/components/pages/calendar/CalendarScreen';
 import FeesScreen from '@/components/pages/fees/FeesScreen';
 import HomeScreen from '@/components/pages/home/HomeScreen';
 import MessagesScreen from '@/components/pages/messages/MessagesScreen';
+import CommunicationCallOverlay from '@/components/pages/messages/CommunicationCallOverlay';
+import CommunicationRuntime from '@/components/pages/messages/CommunicationRuntime';
 import NoticesScreen from '@/components/pages/notices/NoticesScreen';
 import NotificationsScreen from '@/components/pages/notices/NotificationsScreen';
 import ProfileScreen from '@/components/pages/profile/ProfileScreen';
@@ -274,6 +276,7 @@ function RootShell() {
         ) : <ScreenSkeleton />
       ) : (
         <View className="flex-1">
+          <CommunicationRuntime />
           <Animated.View key={activeTab} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
             {!isTabEnabled(activeTab) ? (
               <View className="flex-1 items-center justify-center bg-canvas px-6 dark:bg-navy-dark">
@@ -338,6 +341,9 @@ function RootShell() {
 
       <ModalWrapper />
       <DrawerWrapper />
+      {status === 'authenticated' && user ? (
+        <CommunicationCallOverlay />
+      ) : null}
     </SafeAreaView>
   );
 }

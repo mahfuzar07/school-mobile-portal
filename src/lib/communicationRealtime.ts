@@ -53,10 +53,12 @@ export function startCommunicationRealtime(): void {
 
   socket.on('chat:message', (message: CommunicationMessageView) => {
     communicationEvents.emit('chat:message', message);
+    communicationEvents.emit('conversations:changed');
   });
 
   socket.on('chat:seen', (receipt: CommunicationSeenReceipt) => {
     communicationEvents.emit('chat:seen', receipt);
+    communicationEvents.emit('conversations:changed');
   });
 
   socket.on('presence:update', (payload: PresencePayload) => {
@@ -67,15 +69,19 @@ export function startCommunicationRealtime(): void {
 
   socket.on('call:incoming', (payload: unknown) => {
     handleIncomingCallEvent(payload);
+    communicationEvents.emit('call:update');
   });
   socket.on('call:accepted', (payload: unknown) => {
     handleAcceptedCallEvent(payload);
+    communicationEvents.emit('call:update');
   });
   socket.on('call:rejected', (payload: unknown) => {
     handleRejectedCallEvent(payload);
+    communicationEvents.emit('call:update');
   });
   socket.on('call:ended', (payload: unknown) => {
     handleEndedCallEvent(payload);
+    communicationEvents.emit('call:update');
   });
   socket.on('call:signal', (payload: unknown) => {
     handleCallSignalEvent(payload);

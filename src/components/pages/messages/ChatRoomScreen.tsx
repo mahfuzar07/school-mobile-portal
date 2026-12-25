@@ -1,5 +1,4 @@
-import { useTranslation } from 'react-i18next';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,248 +9,560 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { ChevronLeft, Send } from 'lucide-react-native';
-import type { Socket } from 'socket.io-client';
-import { Avatar } from '@/components/ui/Avatar';
-import { useAppData } from '@/hooks/use-appdata';
+import { useTranslation } from 'react-i18next';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import * as DocumentPicker from 'expo-document-picker';
+import { MessageSquare } from 'lucide-react-native';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
-import { connectSchoolChatSocket } from '@/lib/socketClient';
+import {
+  COMMUNICATION_ATTACHMENT_MIMES,
+  applyCommunicationSeenReceipt,
+  callFeatureForKind,
+  capabilityForFeature,
+  communicationErrorKey,
+  markOptimisticMessageFailed,
+  mergeCommunicationMessages,
+  policyDenialKey,
+  removeOptimisticMessage,
+  validateAttachmentSelection,
+} from '@/lib/communication-helpers';
+import { communicationEvents } from '@/lib/communicationEvents';
+import {
+  downloadCommunicationAttachment,
+  uploadCommunicationAttachment,
+} from '@/lib/communicationApi';
+import {
+  emitCommunicationAck,
+  isCommunicationSocketConnected,
+  type CommunicationSocketAck,
+} from '@/lib/communicationSocket';
+import { startOutgoingCall } from '@/lib/communicationCallManager';
+import { isCommunicationActorOnline, useCommunicationPresenceStore } from '@/stores/useCommunicationPresenceStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type { SchoolConversation, SchoolMessage } from '@/types/portal';
-import { getAppLocale } from '@/i18n';
+import type {
+  CommunicationAttachmentView,
+  CommunicationBlockView,
+  CommunicationCallKind,
+  CommunicationCapabilities,
+  CommunicationCapabilitiesView,
+  CommunicationChatTarget,
+  CommunicationMe,
+  CommunicationMessageView,
+  CommunicationMessagesResponse,
+  CommunicationSeenReceipt,
+} from '@/types/communication';
+import ChatComposer from './ChatComposer';
+import ChatMessageBubble from './ChatMessageBubble';
+import ChatRoomHeader from './ChatRoomHeader';
+import CommunicationConsentSheet from './CommunicationConsentSheet';
+import CommunicationSafetySheet from './CommunicationSafetySheet';
 
 interface ChatRoomScreenProps {
-  conversation: SchoolConversation;
+  conversation: CommunicationChatTarget;
+  me: CommunicationMe;
   onBack: () => void;
 }
 
+const BLOCKED_DECISION = { allowed: false, code: 'BLOCKED' as const };
+
 export default function ChatRoomScreen({
   conversation,
+  me,
   onBack,
 }: ChatRoomScreenProps) {
   const { t } = useTranslation();
-  const user = useAuthStore((s) => s.user);
+  const showToast = useLayoutStore((s) => s.showToast);
+  const queryClient = useQueryClient();
+  const authUser = useAuthStore((s) => s.user);
+  const presenceByKey = useCommunicationPresenceStore((s) => s.byKey);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView> | null>(null);
-  const socketRef = useRef<Socket | null>(null);
 
+  const [messages, setMessages] = useState<CommunicationMessageView[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [liveMessages, setLiveMessages] = useState<SchoolMessage[]>([]);
-  const [connected, setConnected] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [socketConnected, setSocketConnected] = useState(
+    isCommunicationSocketConnected(),
+  );
+  const [safetyOpen, setSafetyOpen] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
 
-  const {
-    data: initialMessages = [],
-    isLoading,
-  } = useAppData<SchoolMessage, 'array'>({
-    key: ['school-chat-messages', conversation.id],
-    api: apiEndpoint.chat.messages(conversation.id),
-    responseType: 'array',
+  const other = conversation.other;
+  const selfKey = me.actor.key;
+
+  const blocksQuery = useQuery({
+    queryKey: ['communication', 'blocks'],
+    queryFn: () =>
+      apiRequest<{ blocks: CommunicationBlockView[] }>(
+        apiEndpoint.communication.blocks,
+      ),
+    staleTime: 15_000,
+  });
+  const blocked = Boolean(
+    blocksQuery.data?.blocks.some((block) => block.targetKey === other.key),
+  );
+
+  const capabilitiesQuery = useQuery({
+    queryKey: ['communication', 'capabilities', other.role, other.id],
+    queryFn: () =>
+      apiRequest<CommunicationCapabilitiesView>(
+        apiEndpoint.communication.capabilities(other.role, other.id),
+      ),
+    staleTime: 15_000,
   });
 
-  useEffect(() => {
-    setLiveMessages(initialMessages);
-  }, [initialMessages]);
+  const effectiveCapabilities: CommunicationCapabilities = useMemo(() => {
+    if (blocked) {
+      return {
+        chat: BLOCKED_DECISION,
+        document: BLOCKED_DECISION,
+        voiceCall: BLOCKED_DECISION,
+        videoCall: BLOCKED_DECISION,
+      };
+    }
+    return capabilitiesQuery.data?.capabilities ?? conversation.capabilities;
+  }, [blocked, capabilitiesQuery.data?.capabilities, conversation.capabilities]);
+
+  const online = isCommunicationActorOnline(
+    presenceByKey,
+    other.key,
+    capabilitiesQuery.data?.online ?? conversation.online ?? false,
+  );
+
+  const canManageConsent = me.actor.role === 'PARENT' && other.role === 'TEACHER';
+  const linkedStudents = useMemo(() => {
+    if (me.actor.role !== 'PARENT') return [];
+    const profileStudents = authUser?.parentProfile?.students ?? [];
+    return me.linkedStudentIds.map((id) => {
+      const found = profileStudents.find((item) => item.student.id === id);
+      return {
+        id,
+        name: found
+          ? `${found.student.firstName} ${found.student.lastName}`.trim()
+          : t('Student'),
+      };
+    });
+  }, [authUser?.parentProfile?.students, me.actor.role, me.linkedStudentIds, t]);
+
+  const markSeen = useCallback(
+    (messageId?: string) => {
+      if (isCommunicationSocketConnected()) {
+        void emitCommunicationAck('chat:seen', {
+          conversationId: conversation.id,
+          ...(messageId ? { messageId } : {}),
+        }).catch(() => undefined);
+        return;
+      }
+      void apiRequest<CommunicationSeenReceipt>(
+        apiEndpoint.communication.read(conversation.id),
+        {
+          method: 'POST',
+          body: JSON.stringify(messageId ? { messageId } : {}),
+        },
+      )
+        .then((receipt) =>
+          setMessages((prev) =>
+            applyCommunicationSeenReceipt(prev, selfKey, receipt),
+          ),
+        )
+        .catch(() => undefined);
+    },
+    [conversation.id, selfKey],
+  );
 
   useEffect(() => {
     let active = true;
-    let socketInstance: Socket | null = null;
-
+    setLoading(true);
+    setLoadError(null);
+    setMessages([]);
+    setHasMore(false);
     void (async () => {
       try {
-        socketInstance = await connectSchoolChatSocket();
-        if (!active) {
-          socketInstance.disconnect();
-          return;
-        }
-        socketRef.current = socketInstance;
-
-        socketInstance.on('connect', () => {
-          setConnected(true);
-          socketInstance?.emit('joinConversation', {
-            conversationId: conversation.id,
-          });
-        });
-
-        socketInstance.on('disconnect', () => setConnected(false));
-
-        socketInstance.on('newMessage', (msg: SchoolMessage) => {
-          if (msg.conversationId !== conversation.id) return;
-          setLiveMessages((prev) =>
-            prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
-          );
-        });
-      } catch {
-        setConnected(false);
+        const res = await apiRequest<CommunicationMessagesResponse>(
+          apiEndpoint.communication.messages(conversation.id),
+        );
+        if (!active) return;
+        setMessages(res.messages);
+        setHasMore(res.hasMore);
+        const lastIncoming = [...res.messages]
+          .reverse()
+          .find((message) => message.senderKey !== selfKey);
+        if (lastIncoming) markSeen(lastIncoming.id);
+      } catch (error) {
+        if (active) setLoadError(communicationErrorKey(error));
+      } finally {
+        if (active) setLoading(false);
       }
     })();
-
     return () => {
       active = false;
-      socketInstance?.disconnect();
-      socketRef.current = null;
     };
-  }, [conversation.id]);
+  }, [conversation.id, markSeen, reloadToken, selfKey]);
 
   useEffect(() => {
-    scrollRef.current?.scrollToEnd({ animated: true });
-  }, [liveMessages.length]);
+    const handleConnect = () => {
+      setSocketConnected(true);
+      void emitCommunicationAck('chat:join', {
+        conversationId: conversation.id,
+      })
+        .then((ack) => {
+          if (ack.ok) return;
+          showToast({
+            message: t(
+              communicationErrorKey({
+                code: ack.errorCode,
+                errorParams: ack.errorParams,
+                message: ack.message,
+              }),
+            ),
+            type: 'error',
+          });
+        })
+        .catch(() => undefined);
+    };
+    const offConnected = communicationEvents.on('socket:connected', handleConnect);
+    const offDisconnected = communicationEvents.on('socket:disconnected', () =>
+      setSocketConnected(false),
+    );
+    const offMessage = communicationEvents.on(
+      'chat:message',
+      (message: CommunicationMessageView) => {
+        if (!message || message.conversationId !== conversation.id) return;
+        setMessages((prev) => mergeCommunicationMessages(prev, [message]));
+        if (message.senderKey !== selfKey) markSeen(message.id);
+      },
+    );
+    const offSeen = communicationEvents.on(
+      'chat:seen',
+      (receipt: CommunicationSeenReceipt) => {
+        if (!receipt || receipt.conversationId !== conversation.id) return;
+        setMessages((prev) =>
+          applyCommunicationSeenReceipt(prev, selfKey, receipt),
+        );
+      },
+    );
+    if (isCommunicationSocketConnected()) handleConnect();
+    else setSocketConnected(false);
+    return () => {
+      offConnected();
+      offDisconnected();
+      offMessage();
+      offSeen();
+    };
+  }, [conversation.id, markSeen, selfKey, showToast, t]);
+
+  const lastMessageId = messages.length
+    ? messages[messages.length - 1].id
+    : null;
+  useEffect(() => {
+    if (!loading && lastMessageId) {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }
+  }, [lastMessageId, loading]);
+
+  async function refreshSafetyState() {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['communication', 'blocks'] }),
+      queryClient.invalidateQueries({
+        queryKey: ['communication', 'capabilities', other.role, other.id],
+      }),
+      queryClient.invalidateQueries({ queryKey: ['communication', 'contacts'] }),
+      queryClient.invalidateQueries({
+        queryKey: ['communication', 'conversations'],
+      }),
+    ]);
+  }
+
+  async function handleLoadMore() {
+    if (!hasMore || loadingMore || !messages.length) return;
+    setLoadingMore(true);
+    try {
+      const res = await apiRequest<CommunicationMessagesResponse>(
+        `${apiEndpoint.communication.messages(conversation.id)}?before=${encodeURIComponent(messages[0].createdAt)}&limit=50`,
+      );
+      setMessages((prev) => mergeCommunicationMessages(res.messages, prev));
+      setHasMore(res.hasMore);
+    } catch (error) {
+      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
+    } finally {
+      setLoadingMore(false);
+    }
+  }
 
   async function handleSend() {
     const body = text.trim();
     if (!body || sending) return;
+    if (!effectiveCapabilities.chat.allowed) {
+      showToast({
+        message: t(policyDenialKey(effectiveCapabilities.chat)),
+        type: 'warning',
+      });
+      return;
+    }
     setSending(true);
     setText('');
-
+    const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const optimistic: CommunicationMessageView = {
+      id: tempId,
+      conversationId: conversation.id,
+      senderKey: selfKey,
+      senderRole: me.actor.role,
+      senderId: me.actor.id,
+      type: 'TEXT',
+      body,
+      clientTempId: tempId,
+      createdAt: new Date().toISOString(),
+      seen: false,
+      attachment: null,
+      pending: true,
+    };
+    setMessages((prev) => mergeCommunicationMessages(prev, [optimistic]));
     try {
-      const socket = socketRef.current;
-      if (socket?.connected) {
-        await new Promise<void>((resolve, reject) => {
-          socket.emit(
-            'sendMessage',
-            { conversationId: conversation.id, body },
-            (ack?: { ok?: boolean; message?: SchoolMessage }) => {
-              if (ack?.ok && ack.message) {
-                setLiveMessages((prev) =>
-                  prev.some((m) => m.id === ack.message!.id)
-                    ? prev
-                    : [...prev, ack.message!],
-                );
-                resolve();
-              } else {
-                reject(new Error('Socket send failed'));
-              }
-            },
-          );
-        });
+      let saved: CommunicationMessageView | null = null;
+      if (isCommunicationSocketConnected()) {
+        const ack = (await emitCommunicationAck(
+          'chat:send',
+          { conversationId: conversation.id, body, clientTempId: tempId },
+          10_000,
+        )) as CommunicationSocketAck & { message?: CommunicationMessageView };
+        if (!ack.ok || !ack.message) {
+          throw Object.assign(new Error(ack.message || 'Unable to send message.'), {
+            code: ack.errorCode,
+            errorParams: ack.errorParams,
+          });
+        }
+        saved = ack.message;
       } else {
-        const created = await apiRequest<SchoolMessage>(
-          apiEndpoint.chat.messages(conversation.id),
-          { method: 'POST', body: JSON.stringify({ body }) },
+        const res = await apiRequest<{ message: CommunicationMessageView }>(
+          apiEndpoint.communication.messages(conversation.id),
+          {
+            method: 'POST',
+            body: JSON.stringify({ body, clientTempId: tempId }),
+          },
         );
-        setLiveMessages((prev) =>
-          prev.some((m) => m.id === created.id) ? prev : [...prev, created],
+        saved = res.message;
+      }
+      const savedMessage = saved;
+      if (savedMessage) {
+        setMessages((prev) =>
+          mergeCommunicationMessages(prev, [savedMessage]),
         );
       }
-    } catch {
-      setText(body);
+    } catch (error) {
+      setMessages((prev) => markOptimisticMessageFailed(prev, tempId));
+      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
     } finally {
       setSending(false);
     }
   }
 
-  const teacherName = `${conversation.teacher.firstName} ${
-    conversation.teacher.lastName ?? ''
-  }`.trim();
+  function handleRetryFailed(message: CommunicationMessageView) {
+    if (message.pending) return;
+    setMessages((prev) => removeOptimisticMessage(prev, message.id));
+    if (message.type === 'TEXT' && message.body) setText(message.body);
+  }
+
+  async function handlePickDocument() {
+    if (uploading) return;
+    if (!effectiveCapabilities.document.allowed) {
+      showToast({
+        message: t(policyDenialKey(effectiveCapabilities.document)),
+        type: 'warning',
+      });
+      return;
+    }
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: COMMUNICATION_ATTACHMENT_MIMES,
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const asset = result.assets[0];
+      const validation = validateAttachmentSelection({
+        fileName: asset.name,
+        mimeType: asset.mimeType,
+        sizeBytes: asset.size,
+      });
+      if (!validation.ok) {
+        const key =
+          validation.reason === 'size'
+            ? 'File is too large (maximum 10 MB).'
+            : validation.reason === 'empty'
+              ? 'File is empty.'
+              : 'Only PDF, DOC, DOCX, XLSX, JPG, and PNG documents up to 10 MB are allowed.';
+        showToast({ message: t(key), type: 'warning' });
+        return;
+      }
+      setUploading(true);
+      const uploaded = await uploadCommunicationAttachment(conversation.id, {
+        uri: asset.uri,
+        name: asset.name,
+        mimeType: asset.mimeType,
+        size: asset.size,
+      });
+      setMessages((prev) => mergeCommunicationMessages(prev, [uploaded]));
+    } catch (error) {
+      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleDownload(attachment: CommunicationAttachmentView) {
+    if (downloadingId) return;
+    setDownloadingId(attachment.id);
+    try {
+      await downloadCommunicationAttachment(attachment);
+    } catch (error) {
+      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
+    } finally {
+      setDownloadingId(null);
+    }
+  }
+
+  function handleStartCall(kind: CommunicationCallKind) {
+    if (blocked) {
+      showToast({
+        message: t('Communication is blocked for this user.'),
+        type: 'warning',
+      });
+      return;
+    }
+    const decision = capabilityForFeature(
+      effectiveCapabilities,
+      callFeatureForKind(kind),
+    );
+    if (!decision.allowed) {
+      showToast({ message: t(policyDenialKey(decision)), type: 'warning' });
+      return;
+    }
+    void startOutgoingCall(conversation.id, kind);
+  }
+
+  const voiceDecision = effectiveCapabilities.voiceCall;
+  const callPolicyHint =
+    !voiceDecision.allowed &&
+    voiceDecision.code &&
+    voiceDecision.code !== 'NOT_ALLOWED' &&
+    voiceDecision.code !== 'BLOCKED'
+      ? t(policyDenialKey(voiceDecision))
+      : null;
+  const canVoiceCall = !blocked && effectiveCapabilities.voiceCall.allowed;
+  const canVideoCall = !blocked && effectiveCapabilities.videoCall.allowed;
 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-canvas dark:bg-navy-dark"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      {/* Chat Header matching reference screenshot */}
-      <View className="flex-row items-center gap-3 border-b border-canvas-border bg-primary-soft px-4 pb-4 pt-14 dark:border-white/10 dark:bg-navy-card">
-        <Pressable
-          onPress={onBack}
-          className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark"
-        >
-          <ChevronLeft size={20} color={PORTAL_COLORS.navy} />
-        </Pressable>
+      <ChatRoomHeader
+        other={other}
+        online={online}
+        blocked={blocked}
+        canVoiceCall={canVoiceCall}
+        canVideoCall={canVideoCall}
+        callPolicyHint={callPolicyHint}
+        socketConnected={socketConnected}
+        onBack={onBack}
+        onStartCall={handleStartCall}
+        onOpenOptions={() => setSafetyOpen(true)}
+        onUnblockPress={() => setSafetyOpen(true)}
+      />
 
-        <Avatar name={teacherName} size="md" online={connected} />
-
-        <View className="flex-1">
-          <Text
-            numberOfLines={1}
-            className="text-base font-bold text-navy dark:text-slate-100"
-          >
-            {teacherName}
-          </Text>
-          <Text className="text-xs text-emerald-600 dark:text-emerald-400">
-            {connected ? t('Live Chat Active') : conversation.teacher.department ?? t('Teacher')}
-          </Text>
-        </View>
-      </View>
-
-      {/* Messages List */}
       <ScrollView
         ref={scrollRef}
         className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 20, gap: 10 }}
+        contentContainerStyle={{ paddingBottom: 20, gap: 10, flexGrow: 1 }}
+        keyboardShouldPersistTaps="handled"
       >
-        {isLoading ? (
-          <View className="py-10">
+        {loading ? (
+          <View className="flex-1 items-center justify-center py-10">
             <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
           </View>
-        ) : liveMessages.length ? (
-          liveMessages.map((msg) => {
-            const isMine =
-              msg.senderId === user?.id ||
-              msg.senderType === 'STUDENT' ||
-              msg.senderType === 'PARENT';
-            return (
-              <View
-                key={msg.id}
-                className={`max-w-[82%] ${
-                  isMine ? 'self-end items-end' : 'self-start items-start'
-                }`}
+        ) : loadError && messages.length === 0 ? (
+          <EmptyState
+            error={t(loadError)}
+            onRetry={() => setReloadToken((value) => value + 1)}
+          />
+        ) : (
+          <>
+            {hasMore ? (
+              <Pressable
+                onPress={() => void handleLoadMore()}
+                disabled={loadingMore}
+                accessibilityRole="button"
+                className="mb-2 self-center rounded-full border border-canvas-border bg-white px-4 py-2 dark:border-white/10 dark:bg-navy-card"
               >
-                <View
-                  className={`rounded-2xl px-4 py-2.5 ${
-                    isMine
-                      ? 'rounded-br-sm bg-primary'
-                      : 'rounded-bl-sm border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
-                  }`}
-                >
-                  <Text
-                    className={`text-sm leading-5 ${
-                      isMine ? 'text-white' : 'text-navy dark:text-slate-100'
-                    }`}
-                  >
-                    {msg.body}
-                  </Text>
+                <Text className="text-[11px] font-semibold text-primary">
+                  {loadingMore ? t('Loading...') : t('Load older messages')}
+                </Text>
+              </Pressable>
+            ) : null}
+
+            {messages.length === 0 ? (
+              <View className="flex-1 items-center justify-center py-10">
+                <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10">
+                  <MessageSquare size={20} color={PORTAL_COLORS.primary} />
                 </View>
-                <Text className="mt-1 px-1 text-[10px] text-navy-muted dark:text-slate-400">
-                  {new Date(msg.createdAt).toLocaleTimeString(getAppLocale(), {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                  })}
+                <Text className="mt-3 text-xs font-medium text-navy-muted dark:text-slate-400">
+                  {t('Start a conversation with')} {other.displayName}
                 </Text>
               </View>
-            );
-          })
-        ) : (
-          <View className="items-center py-10">
-            <Text className="text-xs text-navy-muted dark:text-slate-400">
-              {t("Start a conversation with")}{' '}{teacherName}
-            </Text>
-          </View>
+            ) : (
+              messages.map((message) => (
+                <ChatMessageBubble
+                  key={message.id}
+                  message={message}
+                  isMine={message.senderKey === selfKey}
+                  downloading={downloadingId === message.attachment?.id}
+                  onDownload={(attachment) => void handleDownload(attachment)}
+                  onRetry={handleRetryFailed}
+                />
+              ))
+            )}
+          </>
         )}
       </ScrollView>
 
-      {/* Composer */}
-      <View className="flex-row items-center gap-2 border-t border-canvas-border bg-white px-4 pb-7 pt-3 dark:border-white/10 dark:bg-navy-card">
-        <TextInput
-          className="flex-1 rounded-2xl border border-canvas-border bg-canvas px-4 py-3 text-sm text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
-          placeholder={t('Type a message...')}
-          placeholderTextColor="#64748b"
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => void handleSend()}
-        />
-        <Pressable
-          onPress={() => void handleSend()}
-          disabled={sending || !text.trim()}
-          className="h-11 w-11 items-center justify-center rounded-full bg-primary"
-        >
-          {sending ? (
-            <ActivityIndicator size="small" color="#ffffff" />
-          ) : (
-            <Send size={18} color="#ffffff" />
-          )}
-        </Pressable>
-      </View>
+      <ChatComposer
+        text={text}
+        onChangeText={setText}
+        onSend={() => void handleSend()}
+        onAttach={() => void handlePickDocument()}
+        sending={sending}
+        uploading={uploading}
+        canAttach={effectiveCapabilities.document.allowed}
+        disabled={blocked}
+      />
+
+      <CommunicationSafetySheet
+        visible={safetyOpen}
+        onClose={() => setSafetyOpen(false)}
+        other={other}
+        conversationId={conversation.id}
+        blocked={blocked}
+        canManageConsent={canManageConsent}
+        onOpenConsent={() => setConsentOpen(true)}
+        onSafetyChanged={() => void refreshSafetyState()}
+      />
+      <CommunicationConsentSheet
+        visible={consentOpen}
+        onClose={() => setConsentOpen(false)}
+        teacher={other.role === 'TEACHER' ? other : null}
+        linkedStudents={linkedStudents}
+        onUpdated={() => void refreshSafetyState()}
+      />
     </KeyboardAvoidingView>
   );
 }
