@@ -1,0 +1,276 @@
+import type {
+  CommunicationCallKind,
+  CommunicationCallStatus,
+  CommunicationCapabilities,
+  CommunicationMessageView,
+  CommunicationPolicyCode,
+  CommunicationPolicyDecision,
+  CommunicationSeenReceipt,
+} from '../types/communication.ts';
+
+export const COMMUNICATION_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+
+export const COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION: Record<string, string> =
+  {
+    '.pdf': 'application/pdf',
+    '.doc': 'application/msword',
+    '.docx':
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xlsx':
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.png': 'image/png',
+  };
+
+export const COMMUNICATION_ATTACHMENT_MIMES = [
+  ...new Set(Object.values(COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION)),
+];
+
+const POLICY_DENIAL_KEYS: Record<CommunicationPolicyCode, string> = {
+  NOT_ALLOWED: 'This communication is not allowed.',
+  SELF: 'You cannot communicate with yourself.',
+  BLOCKED: 'Communication is blocked for this user.',
+  NOT_ASSIGNED_CLASS: 'This user is not in your assigned class.',
+  PARENT_CONSENT_REQUIRED: 'Parent consent is required for student calls.',
+  OUTSIDE_SCHOOL_HOURS: 'Calls are only allowed during school hours.',
+};
+
+export function policyDenialKey(
+  decision: CommunicationPolicyDecision,
+): string {
+  return decision.code
+    ? POLICY_DENIAL_KEYS[decision.code]
+    : 'This communication is not allowed.';
+}
+
+export function capabilityForFeature(
+  capabilities: CommunicationCapabilities,
+  feature: 'chat' | 'document' | 'voiceCall' | 'videoCall',
+): CommunicationPolicyDecision {
+  return capabilities[feature];
+}
+
+export function callFeatureForKind(
+  kind: CommunicationCallKind,
+): 'voiceCall' | 'videoCall' {
+  return kind === 'VOICE' ? 'voiceCall' : 'videoCall';
+}
+
+export function callKindLabelKey(kind: CommunicationCallKind): string {
+  return kind === 'VOICE' ? 'Voice call' : 'Video call';
+}
+
+export function callStatusLabelKey(status: CommunicationCallStatus): string {
+  switch (status) {
+    case 'RINGING':
+      return 'Calling...';
+    case 'ACCEPTED':
+      return 'Ongoing';
+    case 'REJECTED':
+      return 'Declined';
+    case 'MISSED':
+      return 'Missed';
+    case 'BUSY':
+      return 'Busy';
+    case 'CANCELLED':
+      return 'Cancelled';
+    default:
+      return 'Ended';
+  }
+}
+
+export function validateAttachmentSelection(input: {
+  fileName: string;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+}): { ok: true } | { ok: false; reason: 'type' | 'size' | 'empty' } {
+  const name = input.fileName.trim().toLowerCase();
+  const dot = name.lastIndexOf('.');
+  const extension = dot >= 0 ? name.slice(dot) : '';
+  const expectedMime = COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION[extension];
+  if (!expectedMime) return { ok: false, reason: 'type' };
+  const declared = input.mimeType?.trim().toLowerCase();
+  if (declared && declared !== expectedMime) {
+    if (
+      !(
+        (extension === '.jpg' || extension === '.jpeg') &&
+        declared === 'image/jpg'
+      )
+    ) {
+      return { ok: false, reason: 'type' };
+    }
+  }
+  const size = input.sizeBytes;
+  if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) {
+    return { ok: false, reason: 'empty' };
+  }
+  if (size > COMMUNICATION_ATTACHMENT_MAX_BYTES) {
+    return { ok: false, reason: 'size' };
+  }
+  return { ok: true };
+}
+
+export function formatCommunicationBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
+  if (bytes < 1024) return `${Math.round(bytes)} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function formatCallDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(Number.isFinite(totalSeconds) ? totalSeconds : 0));
+  const hours = Math.floor(safe / 3600);
+  const minutes = Math.floor((safe % 3600) / 60);
+  const seconds = safe % 60;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${pad(minutes)}:${pad(seconds)}`
+    : `${pad(minutes)}:${pad(seconds)}`;
+}
+
+function messageTimestamp(message: CommunicationMessageView): number {
+  const value = new Date(message.createdAt).getTime();
+  return Number.isFinite(value) ? value : 0;
+}
+
+/**
+ * Merge server or socket message snapshots without duplicating optimistic
+ * entries. A message with the same clientTempId replaces the local echo; a
+ * repeated id keeps the already-known seen flag rather than regressing it.
+ */
+export function mergeCommunicationMessages(
+  existing: CommunicationMessageView[],
+  incoming: CommunicationMessageView[],
+): CommunicationMessageView[] {
+  const byId = new Map<string, CommunicationMessageView>();
+  const tempToId = new Map<string, string>();
+  for (const message of existing) {
+    byId.set(message.id, message);
+    if (message.clientTempId) {
+      tempToId.set(message.clientTempId, message.id);
+    }
+  }
+  for (const message of incoming) {
+    const linkedId = message.clientTempId
+      ? tempToId.get(message.clientTempId)
+      : undefined;
+    if (linkedId && linkedId !== message.id) {
+      const optimistic = byId.get(linkedId);
+      byId.delete(linkedId);
+      const seen = Boolean(optimistic?.seen || message.seen);
+      byId.set(message.id, { ...message, seen });
+      if (message.clientTempId) {
+        tempToId.set(message.clientTempId, message.id);
+      }
+      continue;
+    }
+    const previous = byId.get(message.id);
+    const seen = Boolean(previous?.seen || message.seen);
+    byId.set(message.id, previous ? { ...message, seen } : message);
+    if (message.clientTempId) {
+      tempToId.set(message.clientTempId, message.id);
+    }
+  }
+  return [...byId.values()].sort((a, b) => {
+    const diff = messageTimestamp(a) - messageTimestamp(b);
+    if (diff !== 0) return diff;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function applyCommunicationSeenReceipt(
+  messages: CommunicationMessageView[],
+  selfKey: string | null | undefined,
+  receipt: CommunicationSeenReceipt,
+): CommunicationMessageView[] {
+  if (!selfKey || receipt.readerKey === selfKey) return messages;
+  const readAt = new Date(receipt.lastReadAt).getTime();
+  if (!Number.isFinite(readAt)) return messages;
+  let changed = false;
+  const next = messages.map((message) => {
+    if (
+      message.senderKey === selfKey &&
+      !message.seen &&
+      messageTimestamp(message) <= readAt
+    ) {
+      changed = true;
+      return { ...message, seen: true };
+    }
+    return message;
+  });
+  return changed ? next : messages;
+}
+
+export function removeOptimisticMessage(
+  messages: CommunicationMessageView[],
+  tempId: string,
+): CommunicationMessageView[] {
+  return messages.filter(
+    (message) => message.id !== tempId && message.clientTempId !== tempId,
+  );
+}
+
+export function markOptimisticMessageFailed(
+  messages: CommunicationMessageView[],
+  tempId: string,
+): CommunicationMessageView[] {
+  return messages.map((message) =>
+    message.id === tempId ? { ...message, failed: true } : message,
+  );
+}
+
+interface ErrorLike {
+  code?: unknown;
+  errorCode?: unknown;
+  errorParams?: unknown;
+  message?: unknown;
+}
+
+function policyReasonFromError(error: ErrorLike): string | undefined {
+  const params = error.errorParams;
+  if (!params || typeof params !== 'object') return undefined;
+  const reason = (params as Record<string, unknown>).reason;
+  return typeof reason === 'string' ? reason : undefined;
+}
+
+/**
+ * Maps API/socket failures to a translation key where one exists. Unknown
+ * failures fall back to the server-provided English message so i18next can
+ * display it without hiding diagnostics.
+ */
+export function communicationErrorKey(error: unknown): string {
+  if (!error || typeof error !== 'object') {
+    return error instanceof Error ? error.message : 'Request failed.';
+  }
+  const record = error as ErrorLike;
+  const rawCode =
+    typeof record.code === 'string'
+      ? record.code
+      : typeof record.errorCode === 'string'
+        ? record.errorCode
+        : '';
+  switch (rawCode) {
+    case 'COMMUNICATION_USER_OFFLINE':
+      return 'User is offline';
+    case 'COMMUNICATION_USER_BUSY':
+      return 'User is busy';
+    case 'COMMUNICATION_CALLER_BUSY':
+      return 'You are already in a call';
+    case 'COMMUNICATION_CALL_EXPIRED':
+    case 'COMMUNICATION_CALL_NOT_RINGING':
+    case 'COMMUNICATION_CALL_NOT_ACTIVE':
+      return 'Call is no longer available';
+    case 'COMMUNICATION_NOT_ALLOWED': {
+      const reason = policyReasonFromError(record);
+      if (reason && reason in POLICY_DENIAL_KEYS) {
+        return POLICY_DENIAL_KEYS[reason as CommunicationPolicyCode];
+      }
+      return 'This communication is not allowed.';
+    }
+    default:
+      return typeof record.message === 'string' && record.message.trim()
+        ? record.message
+        : 'Request failed.';
+  }
+}

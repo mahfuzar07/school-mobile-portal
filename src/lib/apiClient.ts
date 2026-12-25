@@ -8,6 +8,7 @@ export class ApiRequestError extends Error {
   code?: string;
   featureKey?: string;
   requiredPlan?: string;
+  errorParams?: Record<string, unknown>;
   isEntitlementError: boolean;
 
   constructor(
@@ -17,6 +18,7 @@ export class ApiRequestError extends Error {
       code?: string;
       featureKey?: string;
       requiredPlan?: string;
+      errorParams?: Record<string, unknown>;
       isEntitlementError?: boolean;
     },
   ) {
@@ -26,6 +28,7 @@ export class ApiRequestError extends Error {
     this.code = opts.code;
     this.featureKey = opts.featureKey;
     this.requiredPlan = opts.requiredPlan;
+    this.errorParams = opts.errorParams;
     this.isEntitlementError = Boolean(opts.isEntitlementError);
   }
 }
@@ -200,10 +203,12 @@ export async function apiRequest<T>(
   retryOnAuth = true,
 ): Promise<T> {
   const token = await getAccessToken();
+  const isFormData =
+    typeof FormData !== 'undefined' && options.body instanceof FormData;
   const res = await fetch(`${FULL_BASE_API_URL}${path}`, {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       'x-client-type': 'mobile',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {}),
@@ -227,11 +232,19 @@ export async function apiRequest<T>(
       parsed.isEntitlementError && parsed.requiredPlan
         ? `${parsed.message ?? fallbackMessage} (Required plan: ${parsed.requiredPlan})`
         : (parsed.message ?? fallbackMessage);
+    const explicitCode =
+      typeof json?.errorCode === 'string' ? json.errorCode : undefined;
+    const rawParams = json?.errorParams;
+    const errorParams =
+      rawParams && typeof rawParams === 'object' && !Array.isArray(rawParams)
+        ? (rawParams as Record<string, unknown>)
+        : undefined;
     throw new ApiRequestError(message, {
       status: res.status,
-      code: parsed.code,
+      code: parsed.code ?? explicitCode,
       featureKey: parsed.featureKey,
       requiredPlan: parsed.requiredPlan,
+      errorParams,
       isEntitlementError: parsed.isEntitlementError,
     });
   }

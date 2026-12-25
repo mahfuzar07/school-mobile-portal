@@ -63,4 +63,27 @@ export const apiEndpoint = {
     conversations: '/school-chat/conversations',
     messages: (id: string) => `/school-chat/conversations/${encodeURIComponent(id)}/messages`,
   },
+  communication: {
+    me: '/communication/me',
+    contacts: '/communication/contacts',
+    capabilities: (kind: string, id: string) =>
+      `/communication/capabilities/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`,
+    callConfig: '/communication/call-config',
+    calls: '/communication/calls',
+    call: (id: string) => `/communication/calls/${encodeURIComponent(id)}`,
+    conversations: '/communication/conversations',
+    messages: (id: string) =>
+      `/communication/conversations/${encodeURIComponent(id)}/messages`,
+    attachments: (id: string) =>
+      `/communication/conversations/${encodeURIComponent(id)}/attachments`,
+    read: (id: string) =>
+      `/communication/conversations/${encodeURIComponent(id)}/read`,
+    attachmentDownload: (id: string) =>
+      `/communication/attachments/${encodeURIComponent(id)}/download`,
+    consents: '/communication/consents',
+    blocks: '/communication/blocks',
+    block: (kind: string, id: string) =>
+      `/communication/blocks/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`,
+    reports: '/communication/reports',
+  },
 } as const;

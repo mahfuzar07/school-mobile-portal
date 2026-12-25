@@ -11,7 +11,8 @@
       "android"
     ],
     "plugins": [
-      "expo-notifications"
+      "expo-notifications",
+      "expo-sharing"
     ],
     "ios": {
       "supportsTablet": true,

@@ -1,0 +1,173 @@
+export type CommunicationActorKind = 'STUDENT' | 'PARENT' | 'TEACHER';
+
+export type CommunicationFeatureKey =
+  | 'chat'
+  | 'document'
+  | 'voiceCall'
+  | 'videoCall';
+
+export type CommunicationPolicyCode =
+  | 'NOT_ALLOWED'
+  | 'SELF'
+  | 'BLOCKED'
+  | 'NOT_ASSIGNED_CLASS'
+  | 'PARENT_CONSENT_REQUIRED'
+  | 'OUTSIDE_SCHOOL_HOURS';
+
+export interface CommunicationPolicyDecision {
+  allowed: boolean;
+  code?: CommunicationPolicyCode;
+  reason?: string;
+}
+
+export interface CommunicationCapabilities {
+  chat: CommunicationPolicyDecision;
+  document: CommunicationPolicyDecision;
+  voiceCall: CommunicationPolicyDecision;
+  videoCall: CommunicationPolicyDecision;
+}
+
+export interface CommunicationActorSummary {
+  key: string;
+  role: CommunicationActorKind;
+  id: string;
+  displayName: string;
+  subtitle: string | null;
+  avatarUrl: string | null;
+}
+
+export interface CommunicationMe {
+  actor: CommunicationActorSummary;
+  linkedStudentIds: string[];
+}
+
+export interface CommunicationAttachmentView {
+  id: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  downloadUrl: string;
+  createdAt: string;
+}
+
+export interface CommunicationMessageView {
+  id: string;
+  conversationId: string;
+  senderKey: string;
+  senderRole: CommunicationActorKind;
+  senderId: string;
+  type: 'TEXT' | 'DOCUMENT';
+  body: string | null;
+  clientTempId: string | null;
+  createdAt: string;
+  seen: boolean;
+  attachment: CommunicationAttachmentView | null;
+  /** Client-only optimistic state; never persisted or sent by the API. */
+  pending?: boolean;
+  failed?: boolean;
+}
+
+export interface CommunicationConversationView {
+  id: string;
+  pairKey: string;
+  other: CommunicationActorSummary;
+  lastMessagePreview: string | null;
+  lastMessageAt: string | null;
+  lastReadAt: string | null;
+  otherLastReadAt: string | null;
+  unreadCount: number;
+  online: boolean;
+  capabilities: CommunicationCapabilities;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatedConversationView {
+  id: string;
+  pairKey: string;
+  other: CommunicationActorSummary;
+  capabilities: CommunicationCapabilities;
+  createdAt: string;
+}
+
+export interface CommunicationContactView
+  extends CommunicationActorSummary {
+  capabilities: CommunicationCapabilities;
+  blocked: boolean;
+  online: boolean;
+}
+
+export interface CommunicationCapabilitiesView {
+  other: CommunicationActorSummary;
+  capabilities: CommunicationCapabilities;
+  online: boolean;
+}
+
+export interface CommunicationMessagesResponse {
+  messages: CommunicationMessageView[];
+  hasMore: boolean;
+  otherLastReadAt: string | null;
+}
+
+export interface CommunicationSeenReceipt {
+  conversationId: string;
+  readerKey: string;
+  lastReadAt: string;
+  messageId: string | null;
+}
+
+export type CommunicationCallKind = 'VOICE' | 'VIDEO';
+
+export type CommunicationCallStatus =
+  | 'RINGING'
+  | 'ACCEPTED'
+  | 'REJECTED'
+  | 'MISSED'
+  | 'BUSY'
+  | 'ENDED'
+  | 'CANCELLED';
+
+export interface CommunicationCallView {
+  id: string;
+  conversationId: string;
+  callerKey: string;
+  calleeKey: string;
+  kind: CommunicationCallKind;
+  status: CommunicationCallStatus;
+  direction: 'OUTBOUND' | 'INBOUND';
+  peer: CommunicationActorSummary | null;
+  createdAt: string;
+  answeredAt: string | null;
+  endedAt: string | null;
+  endedByKey: string | null;
+  endReason: string | null;
+  durationSeconds: number | null;
+}
+
+export interface CommunicationIceServer {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export interface CommunicationCallHistoryResponse {
+  calls: CommunicationCallView[];
+  hasMore: boolean;
+}
+
+export interface CommunicationConsentView {
+  studentId: string;
+  teacherId: string;
+  granted: boolean;
+  updatedAt: string;
+}
+
+export interface CommunicationBlockView {
+  targetKey: string;
+  target: CommunicationActorSummary | null;
+  createdAt: string;
+}
+
+export interface CommunicationReportCategory {
+  value: 'ABUSE' | 'HARASSMENT' | 'SPAM' | 'IMPERSONATION' | 'OTHER';
+}
