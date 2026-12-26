@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: node --experimental-strip-types --test src/lib/*.test.ts
+
+      - name: Check EN/BN locale key parity
+        run: |
+          node -e '
+            const fs = require("fs");
+            const en = JSON.parse(fs.readFileSync("src/i18n/locales/en.json", "utf8"));
+            const bn = JSON.parse(fs.readFileSync("src/i18n/locales/bn.json", "utf8"));
+            const flat = (obj, prefix = "") => Object.entries(obj).flatMap(([k, v]) =>
+              v && typeof v === "object" && !Array.isArray(v) ? flat(v, `${prefix}${k}.`) : [`${prefix}${k}`]
+            );
+            const enSet = new Set(flat(en));
+            const bnSet = new Set(flat(bn));
+            const missingInBn = [...enSet].filter((k) => !bnSet.has(k));
+            const missingInEn = [...bnSet].filter((k) => !enSet.has(k));
+            if (missingInBn.length || missingInEn.length) {
+              console.error({ missingInBn, missingInEn });
+              process.exit(1);
+            }
+            console.log(`Locale parity OK: ${enSet.size} keys`);
+          '
+
+      - name: Check circular imports
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const root = path.resolve("src");
+            const exts = [".ts", ".tsx", "/index.ts", "/index.tsx"];
+            const files = [];
+            const walk = (dir) => {
+              for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, ent.name);
+                if (ent.isDirectory()) walk(full);
+                else if (/\.(ts|tsx)$/.test(ent.name) && !ent.name.endsWith(".test.ts")) files.push(full);
+              }
+            };
+            walk(root);
+            const resolveImport = (from, spec) => {
+              if (!spec.startsWith(".")) return null;
+              const base = path.resolve(path.dirname(from), spec);
+              if (fs.existsSync(base) && fs.statSync(base).isFile()) return base;
+              for (const ext of exts) {
+                if (fs.existsSync(base + ext) && fs.statSync(base + ext).isFile()) return base + ext;
+              }
+              return null;
+            };
+            const graph = new Map();
+            const re = /(?:import|export)\s+(?!type\s)(?:[\s\S]*?\s+from\s+)?["'\''](\.[^"'\'']+)["'\'']/g;
+            for (const f of files) {
+              const src = fs.readFileSync(f, "utf8");
+              const deps = [];
+              let m;
+              while ((m = re.exec(src))) {
+                const target = resolveImport(f, m[1]);
+                if (target) deps.push(target);
+              }
+              graph.set(f, deps);
+            }
+            const state = new Map();
+            const stack = [];
+            const cycles = [];
+            const dfs = (u) => {
+              state.set(u, 1);
+              stack.push(u);
+              for (const v of graph.get(u) || []) {
+                const st = state.get(v) || 0;
+                if (st === 1) cycles.push(stack.slice(stack.indexOf(v)).concat(v).map((p) => path.relative(root, p)));
+                else if (st === 0) dfs(v);
+              }
+              stack.pop();
+              state.set(u, 2);
+            };
+            for (const f of files) if (!state.get(f)) dfs(f);
+            if (cycles.length) {
+              console.error("Circular imports detected:", cycles);
+              process.exit(1);
+            }
+            console.log(`Cycles: [] (${files.length} files scanned)`);
+          '
