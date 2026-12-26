@@ -6,6 +6,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  Bus,
   CalendarCheck,
   CalendarDays,
   ChevronRight,
@@ -16,6 +17,7 @@ import {
   Home,
   LogOut,
   MessageSquare,
+  NotebookPen,
   Settings2,
   Timer,
   User,
@@ -61,6 +63,7 @@ const STUDENT_SECTIONS: DrawerSection[] = [
       { route: 'results', label: 'Exam Results', Icon: Award },
       { route: 'homework', label: 'Homework', Icon: ClipboardList },
       { route: 'quizzes', label: 'Quizzes', Icon: Timer },
+      { route: 'learning', label: 'Study Materials & Syllabus', Icon: BookOpen, feature: 'academics_learning' },
       { route: 'certificates', label: 'Certificates', Icon: FileText },
     ],
   },
@@ -68,6 +71,8 @@ const STUDENT_SECTIONS: DrawerSection[] = [
     title: 'School',
     links: [
       { route: 'fees', label: 'Fees & Tuition', Icon: CreditCard, feature: 'finance' },
+      { route: 'leaves', label: 'Leave Requests', Icon: NotebookPen },
+      { route: 'campus', label: 'Campus Services', Icon: Bus },
       { route: 'calendar', label: 'Calendar', Icon: CalendarDays, feature: 'school_calendar' },
       { route: 'notices', label: 'Notices & Events', Icon: Bell, feature: 'notices' },
       { route: 'message', label: 'Messages', Icon: MessageSquare, feature: 'live_chat' },
@@ -87,6 +92,15 @@ const TEACHER_SECTIONS: DrawerSection[] = [
   {
     title: 'Overview',
     links: [{ route: 'home', label: 'Teacher Workspace', Icon: Home }],
+  },
+  {
+    title: 'Teaching',
+    links: [
+      { route: 'teacher-attendance', label: 'Take Attendance', Icon: CalendarCheck },
+      { route: 'teacher-homework', label: 'Homework & Grading', Icon: ClipboardList, feature: 'academics_learning' },
+      { route: 'teacher-exams', label: 'Exam Marks', Icon: Award, feature: 'academics_exams' },
+      { route: 'teacher-leaves', label: 'Leave Requests', Icon: NotebookPen },
+    ],
   },
   {
     title: 'School',
@@ -200,7 +214,7 @@ export default function AppMenuDrawer() {
             {t('School workspace')}
           </Text>
           <Text numberOfLines={1} className="mt-0.5 text-sm font-bold text-white">
-            {tenant?.name ?? t('Projukt School')}
+            {tenant?.name ?? t('Projuktik School')}
           </Text>
         </View>
 

@@ -1,0 +1,312 @@
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { CalendarDays, Plus, Send, X } from 'lucide-react-native';
+import { AppCard } from '@/components/ui/AppCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { MetricTile } from '@/components/ui/MetricTile';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { usePortalLeaves } from '@/hooks/use-portal-data';
+import { apiRequest } from '@/lib/apiClient';
+import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatYmd, isValidYmd, shiftYmd } from '@/lib/teacher-helpers';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { PORTAL_COLORS } from '@/theme/tokens';
+import { getAppLocale } from '@/i18n';
+
+const CATEGORIES = ['SICK', 'CASUAL', 'FAMILY', 'EMERGENCY', 'OTHER'] as const;
+
+function toneForLeave(status: string) {
+  if (status === 'APPROVED') return 'success' as const;
+  if (status === 'REJECTED') return 'danger' as const;
+  if (status === 'CANCELLED') return 'neutral' as const;
+  return 'warning' as const;
+}
+
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString(getAppLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+export default function LeavesScreen() {
+  const { t } = useTranslation();
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const showToast = useLayoutStore((s) => s.showToast);
+  const { data: leaves = [], isLoading, isFetching, error, refetch } = usePortalLeaves();
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('SICK');
+  const [startsOn, setStartsOn] = useState(() => formatYmd(new Date()));
+  const [endsOn, setEndsOn] = useState(() => formatYmd(new Date()));
+  const [reason, setReason] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  const counts = useMemo(
+    () => ({
+      total: leaves.length,
+      approved: leaves.filter((l) => l.status === 'APPROVED').length,
+      pending: leaves.filter((l) => l.status === 'PENDING').length,
+    }),
+    [leaves],
+  );
+
+  async function submitLeave() {
+    if (!isValidYmd(startsOn) || !isValidYmd(endsOn)) {
+      showToast({ message: t('Enter valid dates in YYYY-MM-DD format.'), type: 'error' });
+      return;
+    }
+    if (endsOn < startsOn) {
+      showToast({ message: t('End date cannot be before start date.'), type: 'error' });
+      return;
+    }
+    if (reason.trim().length < 3) {
+      showToast({ message: t('Please provide a reason for leave.'), type: 'error' });
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const qs = selectedStudentId
+        ? `?studentId=${encodeURIComponent(selectedStudentId)}`
+        : '';
+      await apiRequest(`${apiEndpoint.portal.leaves}${qs}`, {
+        method: 'POST',
+        body: JSON.stringify({ category, startsOn, endsOn, reason: reason.trim() }),
+      });
+      showToast({ message: t('Leave request submitted.'), type: 'success' });
+      setReason('');
+      setFormOpen(false);
+      await refetch();
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : t('Unable to submit leave request.'),
+        type: 'error',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+      <ScreenHeader
+        title="Leave Requests"
+        subtitle="Apply for leave and track school approval"
+        rightSlot={
+          <Pressable
+            onPress={() => setFormOpen((open) => !open)}
+            accessibilityRole="button"
+            accessibilityLabel={t(formOpen ? 'Close leave form' : 'Apply for leave')}
+            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
+          >
+            {formOpen ? <X size={18} color="#ffffff" /> : <Plus size={18} color="#ffffff" />}
+          </Pressable>
+        }
+      />
+
+      <ScrollView
+        className="flex-1 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 28, gap: 14 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={isFetching && !isLoading}
+            onRefresh={() => void refetch()}
+            tintColor={PORTAL_COLORS.primary}
+          />
+        }
+      >
+        <View className="flex-row gap-2">
+          <MetricTile compact label="Total" value={String(counts.total)} />
+          <MetricTile compact label="Approved" value={String(counts.approved)} tone="success" />
+          <MetricTile compact label="Pending" value={String(counts.pending)} tone="warning" />
+        </View>
+
+        {formOpen ? (
+          <AppCard className="gap-3">
+            <Text className="text-sm font-bold text-navy dark:text-slate-100">
+              {t('Apply for Leave')}
+            </Text>
+
+            <View className="gap-1.5">
+              <Text className="text-[11px] font-semibold text-navy-muted dark:text-slate-400">
+                {t('Category')}
+              </Text>
+              <View className="flex-row flex-wrap gap-1.5">
+                {CATEGORIES.map((cat) => {
+                  const active = category === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => setCategory(cat)}
+                      className={`rounded-full border px-3 py-1.5 ${
+                        active
+                          ? 'border-primary bg-primary'
+                          : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-semibold ${
+                          active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                        }`}
+                      >
+                        {t(cat)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            <View className="flex-row gap-2">
+              <View className="flex-1 gap-1">
+                <Text className="text-[11px] font-semibold text-navy-muted dark:text-slate-400">
+                  {t('From date')}
+                </Text>
+                <TextInput
+                  value={startsOn}
+                  onChangeText={setStartsOn}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  className="rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                />
+              </View>
+              <View className="flex-1 gap-1">
+                <Text className="text-[11px] font-semibold text-navy-muted dark:text-slate-400">
+                  {t('To date')}
+                </Text>
+                <TextInput
+                  value={endsOn}
+                  onChangeText={setEndsOn}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  className="rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                />
+              </View>
+            </View>
+
+            <View className="flex-row gap-2">
+              {[
+                { label: 'Today', start: formatYmd(new Date()), end: formatYmd(new Date()) },
+                {
+                  label: 'Tomorrow',
+                  start: shiftYmd(formatYmd(new Date()), 1),
+                  end: shiftYmd(formatYmd(new Date()), 1),
+                },
+                {
+                  label: '3 days',
+                  start: formatYmd(new Date()),
+                  end: shiftYmd(formatYmd(new Date()), 2),
+                },
+              ].map((preset) => (
+                <Pressable
+                  key={preset.label}
+                  onPress={() => {
+                    setStartsOn(preset.start);
+                    setEndsOn(preset.end);
+                  }}
+                  className="rounded-lg bg-primary-soft px-2.5 py-1 dark:bg-white/10"
+                >
+                  <Text className="text-[10.5px] font-semibold text-primary">
+                    {t(preset.label)}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View className="gap-1">
+              <Text className="text-[11px] font-semibold text-navy-muted dark:text-slate-400">
+                {t('Reason')}
+              </Text>
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                placeholder={t('Briefly explain the reason for leave...')}
+                placeholderTextColor="#94a3b8"
+                multiline
+                textAlignVertical="top"
+                className="min-h-[76px] rounded-2xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+              />
+            </View>
+
+            <Pressable
+              disabled={submitting}
+              onPress={() => void submitLeave()}
+              className="flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 active:opacity-85"
+            >
+              {submitting ? (
+                <ActivityIndicator color="#ffffff" />
+              ) : (
+                <>
+                  <Send size={14} color="#ffffff" />
+                  <Text className="text-xs font-bold text-white">
+                    {t('Submit Leave Request')}
+                  </Text>
+                </>
+              )}
+            </Pressable>
+          </AppCard>
+        ) : (
+          <Pressable
+            onPress={() => setFormOpen(true)}
+            className="flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3 active:opacity-85"
+          >
+            <Plus size={16} color="#ffffff" />
+            <Text className="text-xs font-bold text-white">{t('Apply for Leave')}</Text>
+          </Pressable>
+        )}
+
+        {isLoading || error ? (
+          <EmptyState
+            loading={isLoading}
+            error={error?.message ?? null}
+            onRetry={() => void refetch()}
+          />
+        ) : leaves.length ? (
+          leaves.map((item) => (
+            <AppCard key={item.id} className="gap-2">
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-row items-center gap-1.5">
+                  <CalendarDays size={14} color={PORTAL_COLORS.primary} />
+                  <Text className="text-xs font-bold text-navy dark:text-slate-100">
+                    {formatDate(item.startsOn)} – {formatDate(item.endsOn)}
+                  </Text>
+                </View>
+                <StatusBadge label={item.status} tone={toneForLeave(item.status)} />
+              </View>
+              <Text className="text-[11px] font-semibold text-primary">
+                {t(item.category)} · {item.totalDays} {t(item.totalDays === 1 ? 'day' : 'days')}
+              </Text>
+              <Text className="text-xs leading-5 text-navy-muted dark:text-slate-300">
+                {item.reason}
+              </Text>
+              {item.reviewNote ? (
+                <View className="rounded-xl bg-canvas p-2.5 dark:bg-white/5">
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-300">
+                    {t('School note')}: {item.reviewNote}
+                  </Text>
+                </View>
+              ) : null}
+            </AppCard>
+          ))
+        ) : (
+          <EmptyState emptyText="No leave requests submitted yet." />
+        )}
+      </ScrollView>
+    </View>
+  );
+}

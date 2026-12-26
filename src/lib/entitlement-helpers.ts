@@ -16,6 +16,13 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
   homework: null,
   quizzes: null,
   certificates: null,
+  learning: 'academics_learning',
+  leaves: null,
+  campus: null,
+  'teacher-attendance': null,
+  'teacher-homework': 'academics_learning',
+  'teacher-leaves': null,
+  'teacher-exams': 'academics_exams',
 };
 
 export const ENTITLEMENT_ERROR_CODES = new Set([
@@ -24,6 +31,7 @@ export const ENTITLEMENT_ERROR_CODES = new Set([
   'SUBSCRIPTION_READ_ONLY',
   'QUOTA_EXCEEDED',
   'TENANT_SUSPENDED',
+  'TENANT_PENDING_APPROVAL',
 ]);
 
 export function isFeatureAllowed(

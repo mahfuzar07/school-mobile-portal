@@ -1,12 +1,13 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
-import { Lock } from 'lucide-react-native';
+import { AlertTriangle, Lock } from 'lucide-react-native';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import ToastBanner from '@/components/common/ToastBanner';
+import AppUpdateModal from '@/components/common/AppUpdateModal';
 import DrawerWrapper from '@/components/common/drawer/DrawerWrapper';
 import ModalWrapper from '@/components/common/modal/ModalWrapper';
 import {
@@ -15,7 +16,10 @@ import {
 import AcademicScreen from '@/components/pages/academic/AcademicScreen';
 import AttendanceScreen from '@/components/pages/attendance/AttendanceScreen';
 import CertificatesScreen from '@/components/pages/certificates/CertificatesScreen';
+import CampusServicesScreen from '@/components/pages/campus/CampusServicesScreen';
 import HomeworkScreen from '@/components/pages/homework/HomeworkScreen';
+import LearningScreen from '@/components/pages/learning/LearningScreen';
+import LeavesScreen from '@/components/pages/leaves/LeavesScreen';
 import QuizzesScreen from '@/components/pages/quizzes/QuizzesScreen';
 import ResultsScreen from '@/components/pages/results/ResultsScreen';
 import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
@@ -37,6 +41,10 @@ import SettingsScreen from '@/components/pages/profile/SettingsScreen';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
+import TeacherAttendanceScreen from '@/components/pages/teacher/TeacherAttendanceScreen';
+import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScreen';
+import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
+import TeacherExamMarksScreen from '@/components/pages/teacher/TeacherExamMarksScreen';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -166,6 +174,9 @@ function RootShell() {
         'homework',
         'quizzes',
         'certificates',
+        'learning',
+        'leaves',
+        'campus',
       ].includes(activeTab);
       setActiveTab(
         isAcademicModule && user?.type !== 'TEACHER' ? 'academic' : 'home',
@@ -199,17 +210,23 @@ function RootShell() {
     'homework',
     'quizzes',
     'certificates',
+    'learning',
+    'leaves',
+    'campus',
   ];
+  const teacherSubTabs: AppRoute[] = ['teacher-leaves', 'teacher-exams'];
   const bottomActiveTab: AppRoute =
     activeTab === 'settings'
       ? 'profile'
       : activeTab === 'notifications'
         ? 'home'
-        : academicModuleTabs.includes(activeTab)
-          ? user?.type === 'TEACHER'
-            ? 'home'
-            : 'academic'
-          : activeTab;
+        : teacherSubTabs.includes(activeTab)
+          ? 'home'
+          : academicModuleTabs.includes(activeTab)
+            ? user?.type === 'TEACHER'
+              ? 'home'
+              : 'academic'
+            : activeTab;
 
   const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-canvas';
 
@@ -277,6 +294,14 @@ function RootShell() {
       ) : (
         <View className="flex-1">
           <CommunicationRuntime />
+          {entitlements?.isReadOnly ? (
+            <View className="flex-row items-center gap-2 border-b border-amber-500/30 bg-amber-500/15 px-4 py-2">
+              <AlertTriangle size={14} color="#d97706" />
+              <Text className="flex-1 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                {t("Your school's subscription is in read-only mode. Contact your school administrator.")}
+              </Text>
+            </View>
+          ) : null}
           <Animated.View key={activeTab} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
             {!isTabEnabled(activeTab) ? (
               <View className="flex-1 items-center justify-center bg-canvas px-6 dark:bg-navy-dark">
@@ -302,7 +327,7 @@ function RootShell() {
               <>
                 {activeTab === 'home' &&
                   (user.type === 'TEACHER' ? (
-                    <TeacherWorkspaceScreen />
+                    <TeacherWorkspaceScreen onNavigate={(tab) => setActiveTab(tab)} />
                   ) : (
                     <HomeScreen onNavigate={(tab) => setActiveTab(tab)} />
                   ))}
@@ -316,7 +341,14 @@ function RootShell() {
                 {activeTab === 'results' && <ResultsScreen />}
                 {activeTab === 'homework' && <HomeworkScreen />}
                 {activeTab === 'quizzes' && <QuizzesScreen />}
+                {activeTab === 'learning' && <LearningScreen />}
+                {activeTab === 'leaves' && <LeavesScreen />}
+                {activeTab === 'campus' && <CampusServicesScreen />}
                 {activeTab === 'certificates' && <CertificatesScreen />}
+                {activeTab === 'teacher-attendance' && <TeacherAttendanceScreen />}
+                {activeTab === 'teacher-homework' && <TeacherHomeworkScreen />}
+                {activeTab === 'teacher-leaves' && <TeacherLeavesScreen />}
+                {activeTab === 'teacher-exams' && <TeacherExamMarksScreen />}
                 {activeTab === 'fees' && <FeesScreen />}
                 {activeTab === 'notices' && <NoticesScreen />}
                 {activeTab === 'notifications' && <NotificationsScreen onBack={() => setActiveTab('home')} />}
@@ -341,6 +373,7 @@ function RootShell() {
 
       <ModalWrapper />
       <DrawerWrapper />
+      <AppUpdateModal />
       {status === 'authenticated' && user ? (
         <CommunicationCallOverlay />
       ) : null}

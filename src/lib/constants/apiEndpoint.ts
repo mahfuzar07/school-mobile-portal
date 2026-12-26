@@ -39,6 +39,9 @@ export const apiEndpoint = {
       `/portal/me/homework/${encodeURIComponent(assignmentId)}/submit`,
     quizzes: '/portal/me/quizzes',
     attemptQuiz: (quizId: string) => `/portal/me/quizzes/${encodeURIComponent(quizId)}/attempt`,
+    learning: '/portal/me/learning',
+    leaves: '/portal/me/leaves',
+    campusServices: '/portal/me/campus-services',
   },
   staffOps: {
     classes: '/classes',
@@ -47,6 +50,16 @@ export const apiEndpoint = {
     attendanceRegister: '/attendance/register',
     timetable: '/academics/timetable',
     homework: '/academics/homework',
+    homeworkSubmissions: (id: string) =>
+      `/academics/homework/${encodeURIComponent(id)}/submissions`,
+    gradeSubmission: (submissionId: string) =>
+      `/academics/homework/submissions/${encodeURIComponent(submissionId)}/grade`,
+    leaves: '/attendance/leaves',
+    reviewLeave: (id: string) => `/attendance/leaves/${encodeURIComponent(id)}/review`,
+    examinations: '/examinations',
+    examSchedules: (id: string) => `/examinations/${encodeURIComponent(id)}/schedules`,
+    examMarks: (scheduleId: string) =>
+      `/examinations/schedules/${encodeURIComponent(scheduleId)}/marks`,
   },
   notifications: {
     devices: '/notifications/devices',
@@ -54,6 +67,12 @@ export const apiEndpoint = {
     unreadCount: '/notifications/unread-count',
     markRead: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
     markAllRead: '/notifications/read-all',
+  },
+  employeeNotifications: {
+    list: '/employee-notifications',
+    unreadCount: '/employee-notifications/unread-count',
+    markRead: (id: string) => `/employee-notifications/${encodeURIComponent(id)}/read`,
+    markAllRead: '/employee-notifications/read-all',
   },
   public: {
     notices: '/public/school-notices',

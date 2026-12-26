@@ -124,7 +124,7 @@ function emitCallState(
 
 function setupFailureKey(error: unknown): string {
   if (error instanceof Error && error.message === WEBRTC_UNAVAILABLE) {
-    return 'Calls need the EduCore development build on this device.';
+    return 'Calls need the Projuktik School app build on this device.';
   }
   const message = error instanceof Error ? error.message : '';
   if (/permission|notallowed|denied|authorized/i.test(message)) {

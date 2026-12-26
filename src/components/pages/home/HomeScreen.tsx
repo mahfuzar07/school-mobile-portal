@@ -10,12 +10,15 @@ import {
 } from 'react-native';
 import {
   Award,
+  BookOpen,
+  Bus,
   CalendarCheck,
   ChevronDown,
   ChevronRight,
   ClipboardList,
   Clock,
   CreditCard,
+  NotebookPen,
   Timer,
 } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
@@ -98,6 +101,9 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
     { label: 'Attendance', route: 'attendance', Icon: CalendarCheck },
     { label: 'Quizzes', route: 'quizzes', Icon: Timer },
     { label: 'Fees', route: 'fees', Icon: CreditCard, feature: 'finance' },
+    { label: 'Materials', route: 'learning', Icon: BookOpen, feature: 'academics_learning' },
+    { label: 'Leaves', route: 'leaves', Icon: NotebookPen },
+    { label: 'Campus', route: 'campus', Icon: Bus },
   ];
   const visibleQuickAccess = quickAccessItems.filter((item) =>
     isFeatureEnabled(item.feature),
@@ -133,19 +139,28 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
         avatarName={studentName}
         avatarUrl={overview?.student?.photoUrl}
         headerMeta={
-          user?.type === 'PARENT' && linkedChildren.length > 1 ? (
-            <Pressable
-              onPress={() => openDrawer({ drawerType: 'child-switcher' })}
-              accessibilityRole="button"
-              accessibilityLabel={t('Switch child')}
-              className="flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 dark:bg-white/10"
-            >
-              <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
-                {t('Viewing')}: {selectedChild?.student.firstName}{' '}
-                {selectedChild?.student.lastName}
-              </Text>
-              <ChevronDown size={13} color={PORTAL_COLORS.primary} />
-            </Pressable>
+          user?.type === 'PARENT' && selectedChild ? (
+            linkedChildren.length > 1 ? (
+              <Pressable
+                onPress={() => openDrawer({ drawerType: 'child-switcher' })}
+                accessibilityRole="button"
+                accessibilityLabel={t('Switch child')}
+                className="flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 dark:bg-white/10"
+              >
+                <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
+                  {t('Viewing')}: {selectedChild.student.firstName}{' '}
+                  {selectedChild.student.lastName}
+                </Text>
+                <ChevronDown size={13} color={PORTAL_COLORS.primary} />
+              </Pressable>
+            ) : (
+              <View className="flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 dark:bg-white/10">
+                <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
+                  {t('Child')}: {selectedChild.student.firstName}{' '}
+                  {selectedChild.student.lastName}
+                </Text>
+              </View>
+            )
           ) : null
         }
       />
@@ -165,13 +180,15 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           <View className="flex-row items-center">
             <View className="flex-1 gap-1.5 px-4 py-4">
               <Text className="text-[9.5px] font-bold uppercase tracking-widest text-primary-text dark:text-primary">
-                {t('Student dashboard')}
+                {user?.type === 'PARENT' ? t('Parent dashboard') : t('Student dashboard')}
               </Text>
               <Text className="text-xl font-extrabold tracking-tight text-navy dark:text-slate-100">
-                {t('Ready to Learn?')}
+                {user?.type === 'PARENT' ? t('Stay Connected') : t('Ready to Learn?')}
               </Text>
               <Text className="text-[11px] leading-5 text-navy-muted dark:text-slate-400">
-                {t('Track attendance, homework, exam results, and fee invoices in one place.')}
+                {user?.type === 'PARENT'
+                  ? t("Monitor your child's attendance, homework, results, leave requests, and fees in one place.")
+                  : t('Track attendance, homework, exam results, and fee invoices in one place.')}
               </Text>
               <View className="mt-1.5 flex-row gap-2">
                 <Pressable

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-import { ArrowLeft, Building2, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { ArrowLeft, Building2, DownloadCloud, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -10,6 +10,7 @@ import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
+import { getInstalledAppVersion, useAppUpdateStore } from '@/stores/useAppUpdateStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { Switch } from '@/components/ui/switch';
 import { changeAppLanguage, getAppLocale, type AppLanguage } from '@/i18n';
@@ -29,8 +30,22 @@ export default function SettingsScreen({
   const switchSchool = useAuthStore((state) => state.switchSchool);
   const tenant = useTenantStore((state) => state.tenant);
   const { planName, subscriptionStatus } = useMobileEntitlements();
-  const { openModal } = useLayoutStore();
+  const { openModal, showToast } = useLayoutStore();
   const session = useSessionInfo();
+  const checkingUpdates = useAppUpdateStore((s) => s.checking);
+  const otaReady = useAppUpdateStore((s) => s.otaReady);
+  const releaseUpdate = useAppUpdateStore((s) => s.releaseUpdate);
+  const checkForUpdates = useAppUpdateStore((s) => s.checkForUpdates);
+  const installedVersion = getInstalledAppVersion();
+
+  async function handleCheckUpdates() {
+    const result = await checkForUpdates({ manual: true });
+    if (result === 'up-to-date') {
+      showToast({ message: t('You are on the latest version.'), type: 'success' });
+    } else if (result === 'error') {
+      showToast({ message: t('Could not check for updates right now.'), type: 'error' });
+    }
+  }
 
   function formatSessionDate(value: string | null | undefined) {
     if (!value) return null;
@@ -148,6 +163,51 @@ export default function SettingsScreen({
                 {t("Access refreshes automatically when you open the app, so you only need to sign in again after you sign out or the session expires.")}
               </Text>
             </View>
+          </AppCard>
+        </View>
+
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t('App updates')}</Text>
+          <AppCard className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+                <DownloadCloud size={18} color={PORTAL_COLORS.primary} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-semibold text-navy dark:text-slate-100">
+                  {t('Projuktik School')} v{installedVersion}
+                </Text>
+                <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
+                  {t('Automatically checks for OTA and APK updates.')}
+                </Text>
+              </View>
+              <StatusBadge
+                label={
+                  otaReady
+                    ? 'Update ready'
+                    : releaseUpdate
+                      ? `v${releaseUpdate.version}`
+                      : 'Up to date'
+                }
+                tone={otaReady || releaseUpdate ? 'warning' : 'success'}
+              />
+            </View>
+            <Pressable
+              disabled={checkingUpdates}
+              onPress={() => void handleCheckUpdates()}
+              className="flex-row items-center justify-center gap-2 rounded-xl border border-canvas-border bg-canvas py-2.5 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
+            >
+              {checkingUpdates ? (
+                <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
+              ) : (
+                <>
+                  <RefreshCw size={14} color={PORTAL_COLORS.primary} />
+                  <Text className="text-xs font-semibold text-primary">
+                    {t('Check for updates')}
+                  </Text>
+                </>
+              )}
+            </Pressable>
           </AppCard>
         </View>
 

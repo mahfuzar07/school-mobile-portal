@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { ChevronRight } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -12,6 +14,7 @@ import type { PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
 export default function NoticesScreen() {
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<'ALL' | 'NOTICE' | 'EVENT'>('ALL');
   const openModal = useLayoutStore((s) => s.openModal);
 
@@ -55,7 +58,7 @@ export default function NoticesScreen() {
                   active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
                 }`}
               >
-                {tab === 'ALL' ? 'All' : tab === 'NOTICE' ? 'Notices' : 'Events'}
+                {tab === 'ALL' ? t('All') : tab === 'NOTICE' ? t('Notices') : t('Events')}
               </Text>
             </Pressable>
           );
@@ -108,6 +111,12 @@ export default function NoticesScreen() {
                 >
                   {item.content}
                 </Text>
+                <View className="flex-row items-center justify-end gap-0.5 pt-0.5">
+                  <Text className="text-[11px] font-semibold text-primary">
+                    {t('Read details')}
+                  </Text>
+                  <ChevronRight size={13} color={PORTAL_COLORS.primary} />
+                </View>
               </AppCard>
             </Pressable>
           ))

@@ -1,12 +1,13 @@
 import { useTranslation } from 'react-i18next';
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
   Text,
   View,
 } from 'react-native';
-import { Award, Percent, Trophy } from 'lucide-react-native';
+import { Award, ChevronDown, ChevronUp, Percent, Trophy } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricTile } from '@/components/ui/MetricTile';
@@ -32,6 +33,8 @@ export default function ResultsScreen() {
   const { t } = useTranslation();
   const { data: results = [], isLoading, isFetching, error, refetch } =
     usePortalResults();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const activeExpandedId = expandedId ?? results[0]?.id ?? null;
 
   const summary = useMemo(() => {
     if (!results.length) {
@@ -167,6 +170,74 @@ export default function ResultsScreen() {
                       {t('Version')} {item.version}
                     </Text>
                   </View>
+
+                  {item.subjects && item.subjects.length > 0 ? (
+                    <View className="border-t border-canvas-border pt-2.5 dark:border-white/10">
+                      <Pressable
+                        onPress={() =>
+                          setExpandedId(activeExpandedId === item.id ? '__none__' : item.id)
+                        }
+                        accessibilityRole="button"
+                        className="flex-row items-center justify-between py-1"
+                      >
+                        <Text className="text-xs font-bold text-primary">
+                          {activeExpandedId === item.id
+                            ? t('Hide subject breakdown')
+                            : t('View subject breakdown ({{count}})', {
+                                count: item.subjects.length,
+                              })}
+                        </Text>
+                        {activeExpandedId === item.id ? (
+                          <ChevronUp size={15} color={PORTAL_COLORS.primary} />
+                        ) : (
+                          <ChevronDown size={15} color={PORTAL_COLORS.primary} />
+                        )}
+                      </Pressable>
+
+                      {activeExpandedId === item.id ? (
+                        <View className="mt-2 gap-1.5 rounded-2xl bg-canvas p-3 dark:bg-white/5">
+                          {item.subjects.map((sub) => (
+                            <View
+                              key={sub.id}
+                              className="flex-row items-center justify-between gap-2 border-b border-canvas-border/70 pb-2 last:border-b-0 last:pb-0 dark:border-white/10"
+                            >
+                              <View className="flex-1">
+                                <Text
+                                  numberOfLines={1}
+                                  className="text-xs font-semibold text-navy dark:text-slate-100"
+                                >
+                                  {sub.schoolSubject.name}
+                                </Text>
+                                <Text className="mt-0.5 text-[10.5px] text-navy-muted dark:text-slate-400">
+                                  {sub.isAbsent
+                                    ? t('Absent')
+                                    : sub.isExempted
+                                      ? t('Exempted')
+                                      : `${formatDecimal(sub.obtainedMarks)}/${formatDecimal(sub.maxMarks)} · ${t('GPA')} ${formatDecimal(sub.gradePoint)}`}
+                                </Text>
+                              </View>
+                              <StatusBadge
+                                label={
+                                  sub.isAbsent
+                                    ? 'AB'
+                                    : sub.isExempted
+                                      ? 'EX'
+                                      : sub.letterGrade
+                                }
+                                tone={
+                                  sub.isExempted
+                                    ? 'neutral'
+                                    : sub.passed && !sub.isAbsent
+                                      ? 'success'
+                                      : 'danger'
+                                }
+                              />
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
+                    </View>
+                  ) : null}
                 </AppCard>
               );
             })}

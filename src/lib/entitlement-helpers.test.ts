@@ -77,5 +77,22 @@ describe('entitlement-helpers', () => {
       message: 'Permission denied.',
     });
     assert.equal(normal403.isEntitlementError, false);
+
+    const pending403 = parseEntitlementApiError(403, {
+      code: 'TENANT_PENDING_APPROVAL',
+      message: 'School pending approval.',
+    });
+    assert.equal(pending403.isEntitlementError, true);
+    assert.equal(pending403.code, 'TENANT_PENDING_APPROVAL');
+  });
+
+  it('maps new student and teacher routes to expected entitlement features', () => {
+    assert.equal(isTabEnabledByEntitlements('learning', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('leaves', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('campus', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('teacher-attendance', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('teacher-homework', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('teacher-leaves', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('teacher-exams', snapshot), true);
   });
 });

@@ -8,6 +8,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
@@ -26,6 +27,8 @@ export default function CalendarScreen() {
   );
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
   const [cursor, setCursor] = useState(() => new Date());
+  const [selectedDayNumber, setSelectedDayNumber] = useState<number | null>(null);
+  const isDark = useThemeStore((s) => s.isDark);
   const openModal = useLayoutStore((s) => s.openModal);
 
   const {
@@ -73,10 +76,23 @@ export default function CalendarScreen() {
   }, [notices, year, month]);
 
   const filteredEvents = useMemo(() => {
-    if (filter === 'Events') return notices.filter((notice) => notice.type === 'EVENT');
-    if (filter === 'Notices') return notices.filter((notice) => notice.type === 'NOTICE');
-    return notices;
-  }, [notices, filter]);
+    let base = notices;
+    if (filter === 'Events') base = notices.filter((notice) => notice.type === 'EVENT');
+    else if (filter === 'Notices') base = notices.filter((notice) => notice.type === 'NOTICE');
+    if (selectedDayNumber !== null) {
+      base = base.filter((notice) => {
+        const raw = notice.startsAt ?? notice.publishedAt;
+        if (!raw) return false;
+        const dt = new Date(raw);
+        return (
+          dt.getFullYear() === year &&
+          dt.getMonth() === month &&
+          dt.getDate() === selectedDayNumber
+        );
+      });
+    }
+    return base;
+  }, [notices, filter, selectedDayNumber, year, month]);
 
   const today = new Date();
   const isCurrentMonth =
@@ -130,19 +146,25 @@ export default function CalendarScreen() {
         <AppCard className="gap-3">
           <View className="flex-row items-center justify-between">
             <Pressable
-              onPress={() => setCursor(new Date(year, month - 1, 1))}
+              onPress={() => {
+                setSelectedDayNumber(null);
+                setCursor(new Date(year, month - 1, 1));
+              }}
               className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft dark:bg-white/10"
             >
-              <ChevronLeft size={16} color={PORTAL_COLORS.navy} />
+              <ChevronLeft size={16} color={isDark ? '#e8edf5' : PORTAL_COLORS.navy} />
             </Pressable>
             <Text className="text-sm font-bold text-navy dark:text-slate-100">
               {monthLabel}
             </Text>
             <Pressable
-              onPress={() => setCursor(new Date(year, month + 1, 1))}
+              onPress={() => {
+                setSelectedDayNumber(null);
+                setCursor(new Date(year, month + 1, 1));
+              }}
               className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft dark:bg-white/10"
             >
-              <ChevronRight size={16} color={PORTAL_COLORS.navy} />
+              <ChevronRight size={16} color={isDark ? '#e8edf5' : PORTAL_COLORS.navy} />
             </Pressable>
           </View>
 
@@ -168,21 +190,30 @@ export default function CalendarScreen() {
                   style={{ width: `${100 / 7}%` }}
                 >
                   {day !== null ? (
-                    <View
+                    <Pressable
+                      onPress={() =>
+                        setSelectedDayNumber((prev) => (prev === day ? null : day))
+                      }
                       className={`h-8 w-8 items-center justify-center rounded-full ${
-                        isToday ? 'bg-primary' : ''
+                        selectedDayNumber === day
+                          ? 'bg-primary'
+                          : isToday
+                            ? 'border border-primary bg-primary-soft dark:bg-primary/20'
+                            : ''
                       }`}
                     >
                       <Text
                         className={`text-xs font-semibold ${
-                          isToday
+                          selectedDayNumber === day
                             ? 'text-white'
-                            : 'text-navy dark:text-slate-200'
+                            : isToday
+                              ? 'text-primary'
+                              : 'text-navy dark:text-slate-200'
                         }`}
                       >
                         {day}
                       </Text>
-                    </View>
+                    </Pressable>
                   ) : (
                     <View className="h-8 w-8" />
                   )}
@@ -198,8 +229,25 @@ export default function CalendarScreen() {
         </AppCard>
 
         <View className="gap-2.5">
-          <Text className="text-sm font-bold text-navy dark:text-slate-100">
-            {t("Upcoming Events")}</Text>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-sm font-bold text-navy dark:text-slate-100">
+              {selectedDayNumber !== null
+                ? t('Events on {{date}}', {
+                    date: new Date(year, month, selectedDayNumber).toLocaleDateString(
+                      getAppLocale(),
+                      { day: 'numeric', month: 'short' },
+                    ),
+                  })
+                : t('Upcoming Events')}
+            </Text>
+            {selectedDayNumber !== null ? (
+              <Pressable onPress={() => setSelectedDayNumber(null)}>
+                <Text className="text-xs font-semibold text-primary">
+                  {t('Show all')}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
           {isLoading || error ? (
             <EmptyState
               loading={isLoading}

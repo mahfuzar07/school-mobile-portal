@@ -41,7 +41,9 @@ export default function ChildSwitcherDrawer() {
                   selectStudent(student.id);
                   closeDrawer();
                   showToast({
-                    message: `Switched to ${student.firstName} ${student.lastName}`,
+                    message: t('Switched to {{name}}', {
+                      name: `${student.firstName} ${student.lastName}`,
+                    }),
                     type: 'info',
                   });
                 }}

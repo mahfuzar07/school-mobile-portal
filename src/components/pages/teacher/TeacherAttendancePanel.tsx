@@ -1,12 +1,27 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native';
-import { ClipboardCheck } from 'lucide-react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import {
+  CheckCheck,
+  ChevronLeft,
+  ChevronRight,
+  ClipboardCheck,
+} from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import {
+  countTeacherAttendanceStatuses,
+  deriveTeacherClassOptions,
+  formatYmd,
+  getDayEnumFromDate,
+  normalizeAttendanceStatus,
+  shiftYmd,
+  type TeacherAttendanceStatus,
+} from '@/lib/teacher-helpers';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 
 export interface TeacherSlotLike {
@@ -32,27 +47,16 @@ interface RegisterStudent {
   attendance: { status: string } | null;
 }
 
-type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE';
-
-const DAY_NAMES = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-
-function todayYmd(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/**
- * Today's attendance taking for the signed-in teacher. Class/section
- * choices are derived from the teacher's own timetable slots, and the
- * register endpoints re-check teacher section scope on the server.
- */
 export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLike[] }) {
   const { t } = useTranslation();
-  const attendanceDate = todayYmd();
-  const todayDay = DAY_NAMES[new Date().getDay()];
+  const showToast = useLayoutStore((s) => s.showToast);
+  const todayStr = formatYmd(new Date());
+  const todayDay = getDayEnumFromDate(new Date());
+
+  const [attendanceDate, setAttendanceDate] = useState(todayStr);
+  const [scope, setScope] = useState<'TODAY' | 'ALL'>('TODAY');
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const [marks, setMarks] = useState<Record<string, AttendanceStatus>>({});
+  const [marks, setMarks] = useState<Record<string, TeacherAttendanceStatus>>({});
   const [saving, setSaving] = useState(false);
 
   const sessionsQuery = useAppData<AcademicSessionOption, 'array'>({
@@ -60,6 +64,7 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
     api: apiEndpoint.staffOps.sessions,
     responseType: 'array',
   });
+
   const activeSession = useMemo(() => {
     const list = sessionsQuery.data ?? [];
     if (!list.length) return null;
@@ -76,31 +81,23 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
     );
   }, [sessionsQuery.data, attendanceDate]);
 
-  const classOptions = useMemo(() => {
-    const seen = new Map<string, { key: string; schoolClassId: string; classSectionId: string; label: string }>();
-    for (const slot of slots) {
-      if (slot.dayOfWeek !== todayDay) continue;
-      const classId = slot.schoolClass?.id;
-      const sectionId = slot.classSection?.id;
-      if (!classId || !sectionId) continue;
-      const key = `${classId}|${sectionId}`;
-      if (!seen.has(key)) {
-        seen.set(key, {
-          key,
-          schoolClassId: classId,
-          classSectionId: sectionId,
-          label: `${slot.schoolClass?.name ?? ''} · ${slot.classSection?.name ?? ''}`,
-        });
-      }
-    }
-    return [...seen.values()];
-  }, [slots, todayDay]);
+  const todayOptions = useMemo(
+    () => deriveTeacherClassOptions(slots, todayDay),
+    [slots, todayDay],
+  );
+  const allOptions = useMemo(
+    () => deriveTeacherClassOptions(slots, null),
+    [slots],
+  );
+
+  // If teacher has no scheduled slot today (e.g. weekend), default to all assigned classes.
+  const effectiveScope = scope === 'TODAY' && todayOptions.length > 0 ? 'TODAY' : 'ALL';
+  const classOptions = effectiveScope === 'TODAY' ? todayOptions : allOptions;
 
   useEffect(() => {
     if (!selectedKey && classOptions.length) {
       setSelectedKey(classOptions[0].key);
-    }
-    if (selectedKey && !classOptions.some((o) => o.key === selectedKey)) {
+    } else if (selectedKey && !classOptions.some((o) => o.key === selectedKey)) {
       setSelectedKey(classOptions[0]?.key ?? null);
     }
   }, [classOptions, selectedKey]);
@@ -125,79 +122,89 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
 
   const roster = useMemo(() => registerQuery.data ?? [], [registerQuery.data]);
 
+  // Reset local marks whenever the class/date or fetched roster changes.
   useEffect(() => {
-    if (!roster.length) return;
-    setMarks((prev) => {
-      const next: Record<string, AttendanceStatus> = { ...prev };
-      for (const student of roster) {
-        if (!next[student.id]) {
-          const existing = student.attendance?.status;
-          next[student.id] =
-            existing === 'ABSENT' || existing === 'LATE' || existing === 'EXCUSED'
-              ? existing === 'EXCUSED'
-                ? 'ABSENT'
-                : existing
-              : 'PRESENT';
-        }
-      }
-      return next;
-    });
-  }, [roster]);
+    const next: Record<string, TeacherAttendanceStatus> = {};
+    for (const student of roster) {
+      next[student.id] = normalizeAttendanceStatus(student.attendance?.status);
+    }
+    setMarks(next);
+  }, [roster, selected?.key, attendanceDate]);
 
-  const handleSave = async () => {
+  const counts = useMemo(
+    () =>
+      countTeacherAttendanceStatuses(
+        roster.map((student) => marks[student.id] ?? 'PRESENT'),
+      ),
+    [roster, marks],
+  );
+
+  function markAllPresent() {
+    const next: Record<string, TeacherAttendanceStatus> = {};
+    for (const student of roster) {
+      next[student.id] = 'PRESENT';
+    }
+    setMarks(next);
+  }
+
+  async function handleSave() {
     if (!activeSession || !selected || !roster.length) return;
     setSaving(true);
     try {
-      await apiRequest(
-        apiEndpoint.staffOps.attendanceRegister,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            academicSessionId: activeSession.id,
-            schoolClassId: selected.schoolClassId,
-            classSectionId: selected.classSectionId,
-            attendanceDate,
-            records: roster.map((student) => ({
-              studentId: student.id,
-              status: marks[student.id] ?? 'PRESENT',
-            })),
-          }),
-        },
-        false,
-      );
+      await apiRequest(apiEndpoint.staffOps.attendanceRegister, {
+        method: 'POST',
+        body: JSON.stringify({
+          academicSessionId: activeSession.id,
+          schoolClassId: selected.schoolClassId,
+          classSectionId: selected.classSectionId,
+          attendanceDate,
+          records: roster.map((student) => ({
+            studentId: student.id,
+            status: marks[student.id] ?? 'PRESENT',
+          })),
+        }),
+      });
       await registerQuery.refetch();
-      Alert.alert(t('Attendance Saved'), t('Today attendance has been recorded.'));
+      showToast({
+        message: t('Attendance saved for {{date}}.', { date: attendanceDate }),
+        type: 'success',
+      });
     } catch (error) {
-      Alert.alert(
-        t('Attendance Failed'),
-        error instanceof Error ? error.message : t('Could not save attendance. Please try again.'),
-      );
+      showToast({
+        message:
+          error instanceof Error
+            ? error.message
+            : t('Could not save attendance. Please try again.'),
+        type: 'error',
+      });
     } finally {
       setSaving(false);
     }
-  };
-
-  if (!classOptions.length && !registerQuery.isLoading) {
-    return (
-      <View className="gap-2 pt-2">
-        <View className="flex-row items-center gap-1.5">
-          <ClipboardCheck size={15} color={PORTAL_COLORS.primary} />
-          <Text className="text-sm font-bold text-navy dark:text-slate-100">{t('Take Attendance')}</Text>
-        </View>
-        <EmptyState emptyText={t('No classes scheduled for today.')} />
-      </View>
-    );
   }
 
-  const statusButton = (studentId: string, status: AttendanceStatus, label: string, activeClass: string) => {
+  const statusButton = (
+    studentId: string,
+    status: TeacherAttendanceStatus,
+    label: string,
+    activeClass: string,
+  ) => {
     const active = (marks[studentId] ?? 'PRESENT') === status;
     return (
       <Pressable
         key={status}
         onPress={() => setMarks((prev) => ({ ...prev, [studentId]: status }))}
-        className={`rounded-full border px-2.5 py-1 ${active ? activeClass : 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'}`}
+        className={`flex-1 items-center rounded-full border py-1.5 ${
+          active
+            ? activeClass
+            : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+        }`}
       >
-        <Text className={`text-[11px] font-semibold ${active ? 'text-white' : 'text-navy-muted dark:text-slate-300'}`}>
+        <Text
+          numberOfLines={1}
+          className={`text-[10.5px] font-semibold ${
+            active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+          }`}
+        >
           {label}
         </Text>
       </Pressable>
@@ -205,65 +212,198 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
   };
 
   return (
-    <View className="gap-2 pt-2">
-      <View className="flex-row items-center gap-1.5">
-        <ClipboardCheck size={15} color={PORTAL_COLORS.primary} />
-        <Text className="text-sm font-bold text-navy dark:text-slate-100">{t('Take Attendance')}</Text>
-        <Text className="text-[11px] text-navy-muted dark:text-slate-400">{attendanceDate}</Text>
-      </View>
+    <View className="gap-3">
+      <AppCard className="gap-3">
+        <View className="flex-row items-center justify-between gap-2">
+          <Pressable
+            onPress={() => setAttendanceDate((d) => shiftYmd(d, -1))}
+            accessibilityRole="button"
+            accessibilityLabel={t('Previous day')}
+            className="h-9 w-9 items-center justify-center rounded-full bg-primary-soft dark:bg-white/10"
+          >
+            <ChevronLeft size={16} color={PORTAL_COLORS.primary} />
+          </Pressable>
+          <View className="items-center">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
+              {t('Attendance date')}
+            </Text>
+            <Text className="text-sm font-extrabold text-navy dark:text-slate-100">
+              {attendanceDate}
+            </Text>
+          </View>
+          <Pressable
+            disabled={attendanceDate >= todayStr}
+            onPress={() =>
+              setAttendanceDate((d) => {
+                const next = shiftYmd(d, 1);
+                return next > todayStr ? todayStr : next;
+              })
+            }
+            accessibilityRole="button"
+            accessibilityLabel={t('Next day')}
+            className={`h-9 w-9 items-center justify-center rounded-full bg-primary-soft dark:bg-white/10 ${
+              attendanceDate >= todayStr ? 'opacity-40' : ''
+            }`}
+          >
+            <ChevronRight size={16} color={PORTAL_COLORS.primary} />
+          </Pressable>
+        </View>
+        {attendanceDate !== todayStr ? (
+          <Pressable
+            onPress={() => setAttendanceDate(todayStr)}
+            className="self-center rounded-full bg-primary-soft px-3 py-1 dark:bg-white/10"
+          >
+            <Text className="text-[11px] font-semibold text-primary">
+              {t('Jump to Today')}
+            </Text>
+          </Pressable>
+        ) : null}
 
-      <View className="flex-row flex-wrap gap-2">
-        {classOptions.map((option) => {
-          const active = option.key === selectedKey;
-          return (
-            <Pressable
-              key={option.key}
-              onPress={() => setSelectedKey(option.key)}
-              className={`rounded-full border px-3 py-1.5 ${active ? 'border-primary bg-primary' : 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'}`}
-            >
-              <Text className={`text-xs font-semibold ${active ? 'text-white' : 'text-navy dark:text-slate-200'}`}>
-                {option.label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+        {todayOptions.length > 0 && allOptions.length > todayOptions.length ? (
+          <View className="flex-row gap-2">
+            {([
+              ['TODAY', t("Today's classes")],
+              ['ALL', t('All my classes')],
+            ] as const).map(([value, label]) => {
+              const active = effectiveScope === value;
+              return (
+                <Pressable
+                  key={value}
+                  onPress={() => setScope(value)}
+                  className={`flex-1 items-center rounded-xl border py-2 ${
+                    active
+                      ? 'border-primary bg-primary'
+                      : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-semibold ${
+                      active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                    }`}
+                  >
+                    {label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+      </AppCard>
 
-      {registerQuery.isLoading ? (
-        <EmptyState loading />
-      ) : roster.length ? (
-        roster.map((student) => (
-          <AppCard key={student.id} className="gap-2">
-            <View className="flex-row items-center justify-between">
-              <View>
-                <Text className="text-sm font-bold text-navy dark:text-slate-100">
-                  {student.firstName} {student.lastName}
-                </Text>
-                <Text className="text-[11px] text-navy-muted dark:text-slate-400">{student.admissionNumber}</Text>
-              </View>
-            </View>
-            <View className="flex-row gap-2">
-              {statusButton(student.id, 'PRESENT', t('Present'), 'border-emerald-600 bg-emerald-600')}
-              {statusButton(student.id, 'ABSENT', t('Absent'), 'border-rose-600 bg-rose-600')}
-              {statusButton(student.id, 'LATE', t('Late'), 'border-amber-600 bg-amber-600')}
-            </View>
-          </AppCard>
-        ))
+      {!classOptions.length ? (
+        <EmptyState emptyText={t('No assigned classes found in your timetable yet.')} />
       ) : (
-        <EmptyState emptyText={t('No students found for this class today.')} />
-      )}
+        <>
+          <View className="flex-row flex-wrap gap-2">
+            {classOptions.map((option) => {
+              const active = option.key === selectedKey;
+              return (
+                <Pressable
+                  key={option.key}
+                  onPress={() => setSelectedKey(option.key)}
+                  className={`rounded-full border px-3.5 py-1.5 ${
+                    active
+                      ? 'border-primary bg-primary'
+                      : 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs font-semibold ${
+                      active ? 'text-white' : 'text-navy dark:text-slate-200'
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
 
-      <Pressable
-        onPress={() => void handleSave()}
-        disabled={saving || !roster.length || !activeSession}
-        className={`items-center rounded-xl py-3 ${saving || !roster.length ? 'bg-primary/50' : 'bg-primary'}`}
-      >
-        {saving ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text className="text-sm font-bold text-white">{t('Save Attendance')}</Text>
-        )}
-      </Pressable>
+          {roster.length > 0 ? (
+            <AppCard className="gap-2.5 py-3">
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-row items-center gap-1.5">
+                  <ClipboardCheck size={15} color={PORTAL_COLORS.primary} />
+                  <Text className="text-xs font-bold text-navy dark:text-slate-100">
+                    {roster.length} {t('students')}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={markAllPresent}
+                  className="flex-row items-center gap-1 rounded-full bg-emerald-500/12 px-3 py-1"
+                >
+                  <CheckCheck size={13} color={PORTAL_COLORS.emerald} />
+                  <Text className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                    {t('Mark All Present')}
+                  </Text>
+                </Pressable>
+              </View>
+              <View className="flex-row justify-between rounded-xl bg-canvas px-3 py-2 dark:bg-white/5">
+                <Text className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                  P: {counts.PRESENT}
+                </Text>
+                <Text className="text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+                  A: {counts.ABSENT}
+                </Text>
+                <Text className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                  L: {counts.LATE}
+                </Text>
+                <Text className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                  E: {counts.EXCUSED}
+                </Text>
+              </View>
+            </AppCard>
+          ) : null}
+
+          {registerQuery.isLoading ? (
+            <EmptyState loading />
+          ) : registerQuery.isError ? (
+            <EmptyState
+              error={registerQuery.error?.message ?? t('Could not load student register.')}
+              onRetry={() => void registerQuery.refetch()}
+            />
+          ) : roster.length ? (
+            roster.map((student) => (
+              <AppCard key={student.id} className="gap-2.5 py-3">
+                <View>
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {student.firstName} {student.lastName}
+                  </Text>
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-400">
+                    ID: {student.admissionNumber}
+                  </Text>
+                </View>
+                <View className="flex-row gap-1.5">
+                  {statusButton(student.id, 'PRESENT', t('Present'), 'border-emerald-600 bg-emerald-600')}
+                  {statusButton(student.id, 'ABSENT', t('Absent'), 'border-rose-600 bg-rose-600')}
+                  {statusButton(student.id, 'LATE', t('Late'), 'border-amber-600 bg-amber-600')}
+                  {statusButton(student.id, 'EXCUSED', t('Excused'), 'border-sky-600 bg-sky-600')}
+                </View>
+              </AppCard>
+            ))
+          ) : (
+            <EmptyState emptyText={t('No students found for this class.')} />
+          )}
+
+          <Pressable
+            onPress={() => void handleSave()}
+            disabled={saving || !roster.length || !activeSession}
+            className={`items-center rounded-2xl py-3.5 ${
+              saving || !roster.length || !activeSession
+                ? 'bg-primary/45'
+                : 'bg-primary active:opacity-85'
+            }`}
+          >
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text className="text-sm font-bold text-white">
+                {t('Save Attendance')}
+              </Text>
+            )}
+          </Pressable>
+        </>
+      )}
     </View>
   );
 }

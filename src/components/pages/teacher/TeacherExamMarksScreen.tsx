@@ -1,0 +1,366 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  ActivityIndicator,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Save } from 'lucide-react-native';
+import { AppCard } from '@/components/ui/AppCard';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useAppData } from '@/hooks/use-appdata';
+import { apiRequest } from '@/lib/apiClient';
+import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import type {
+  TeacherExamination,
+  TeacherExamSchedule,
+  TeacherMarkSheetResponse,
+} from '@/types/portal';
+import { PORTAL_COLORS } from '@/theme/tokens';
+
+interface MarkDraft {
+  writtenMarks: string;
+  mcqMarks: string;
+  practicalMarks: string;
+  isAbsent: boolean;
+}
+
+export default function TeacherExamMarksScreen() {
+  const { t } = useTranslation();
+  const showToast = useLayoutStore((s) => s.showToast);
+  const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
+  const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, MarkDraft>>({});
+  const [saving, setSaving] = useState(false);
+
+  const examsQuery = useAppData<TeacherExamination, 'array'>({
+    key: ['teacher-examinations'],
+    api: apiEndpoint.staffOps.examinations,
+    responseType: 'array',
+  });
+  const exams = useMemo(() => examsQuery.data ?? [], [examsQuery.data]);
+  const activeExamId = selectedExamId ?? exams[0]?.id ?? null;
+
+  const schedulesQuery = useAppData<TeacherExamSchedule, 'array'>({
+    key: ['teacher-exam-schedules', activeExamId],
+    api: activeExamId
+      ? apiEndpoint.staffOps.examSchedules(activeExamId)
+      : apiEndpoint.staffOps.examinations,
+    responseType: 'array',
+    enabled: Boolean(activeExamId),
+  });
+  const schedules = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data]);
+  const activeScheduleId =
+    selectedScheduleId && schedules.some((s) => s.id === selectedScheduleId)
+      ? selectedScheduleId
+      : schedules[0]?.id ?? null;
+
+  const markSheetQuery = useAppData<TeacherMarkSheetResponse, 'single'>({
+    key: ['teacher-exam-marksheet', activeScheduleId],
+    api: activeScheduleId
+      ? apiEndpoint.staffOps.examMarks(activeScheduleId)
+      : apiEndpoint.staffOps.examinations,
+    responseType: 'single',
+    enabled: Boolean(activeScheduleId),
+  });
+
+  const markSheet = markSheetQuery.data;
+
+  useEffect(() => {
+    const next: Record<string, MarkDraft> = {};
+    for (const row of markSheet?.entries ?? []) {
+      next[row.student.id] = {
+        writtenMarks: String(row.mark?.writtenMarks ?? 0),
+        mcqMarks: String(row.mark?.mcqMarks ?? 0),
+        practicalMarks: String(row.mark?.practicalMarks ?? 0),
+        isAbsent: Boolean(row.mark?.isAbsent),
+      };
+    }
+    setDrafts(next);
+  }, [markSheet?.schedule.id, markSheet?.entries]);
+
+  async function saveMarks() {
+    if (!markSheet || !activeScheduleId) return;
+    const entries = markSheet.entries.map((row) => {
+      const draft = drafts[row.student.id] ?? {
+        writtenMarks: '0',
+        mcqMarks: '0',
+        practicalMarks: '0',
+        isAbsent: false,
+      };
+      return {
+        studentId: row.student.id,
+        writtenMarks: draft.isAbsent ? 0 : Math.max(0, Number(draft.writtenMarks) || 0),
+        mcqMarks: draft.isAbsent ? 0 : Math.max(0, Number(draft.mcqMarks) || 0),
+        practicalMarks: draft.isAbsent ? 0 : Math.max(0, Number(draft.practicalMarks) || 0),
+        isAbsent: draft.isAbsent,
+      };
+    });
+    setSaving(true);
+    try {
+      await apiRequest(apiEndpoint.staffOps.examMarks(activeScheduleId), {
+        method: 'POST',
+        body: JSON.stringify({ entries }),
+      });
+      showToast({ message: t('Exam marks saved successfully.'), type: 'success' });
+      await markSheetQuery.refetch();
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : t('Could not save exam marks.'),
+        type: 'error',
+      });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+      <ScreenHeader
+        title="Exam Marks"
+        subtitle="Enter written, MCQ & practical marks"
+      />
+      <ScrollView
+        className="flex-1 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: 28, gap: 14 }}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={markSheetQuery.isFetching && !markSheetQuery.isLoading}
+            onRefresh={() => void markSheetQuery.refetch()}
+            tintColor={PORTAL_COLORS.primary}
+          />
+        }
+      >
+        {examsQuery.isLoading ? (
+          <EmptyState loading />
+        ) : examsQuery.isError ? (
+          <EmptyState
+            error={examsQuery.error?.message ?? t('Could not load examinations.')}
+            onRetry={() => void examsQuery.refetch()}
+          />
+        ) : !exams.length ? (
+          <EmptyState emptyText="No examinations configured yet." />
+        ) : (
+          <>
+            <View className="gap-1.5">
+              <Text className="px-1 text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
+                {t('Examination')}
+              </Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                <View className="flex-row gap-2">
+                  {exams.map((exam) => {
+                    const active = exam.id === activeExamId;
+                    return (
+                      <Pressable
+                        key={exam.id}
+                        onPress={() => {
+                          setSelectedExamId(exam.id);
+                          setSelectedScheduleId(null);
+                        }}
+                        className={`rounded-full border px-3.5 py-1.5 ${
+                          active
+                            ? 'border-primary bg-primary'
+                            : 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+                        }`}
+                      >
+                        <Text
+                          className={`text-xs font-semibold ${
+                            active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                          }`}
+                        >
+                          {exam.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            </View>
+
+            {schedules.length ? (
+              <View className="gap-1.5">
+                <Text className="px-1 text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
+                  {t('Subject schedule')}
+                </Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <View className="flex-row gap-2">
+                    {schedules.map((sch) => {
+                      const active = sch.id === activeScheduleId;
+                      return (
+                        <Pressable
+                          key={sch.id}
+                          onPress={() => setSelectedScheduleId(sch.id)}
+                          className={`rounded-full border px-3.5 py-1.5 ${
+                            active
+                              ? 'border-primary bg-primary'
+                              : 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+                          }`}
+                        >
+                          <Text
+                            className={`text-xs font-semibold ${
+                              active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                            }`}
+                          >
+                            {sch.schoolSubject?.name ?? t('Subject')} · {sch.schoolClass?.name ?? ''}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </View>
+            ) : (
+              <EmptyState emptyText="No exam schedules added for this examination." />
+            )}
+
+            {markSheetQuery.isLoading ? (
+              <EmptyState loading />
+            ) : markSheetQuery.isError ? (
+              <EmptyState
+                error={markSheetQuery.error?.message ?? t('Could not load mark sheet.')}
+                onRetry={() => void markSheetQuery.refetch()}
+              />
+            ) : markSheet ? (
+              <>
+                <AppCard className="flex-row items-center justify-between gap-2 py-3">
+                  <Text className="text-xs font-semibold text-navy dark:text-slate-200">
+                    {t('Max')}: W {markSheet.schedule.writtenMax} · M {markSheet.schedule.mcqMax} · P {markSheet.schedule.practicalMax}
+                  </Text>
+                  <StatusBadge
+                    label={markSheet.schedule.isPublished ? 'Published' : 'Draft'}
+                    tone={markSheet.schedule.isPublished ? 'success' : 'warning'}
+                  />
+                </AppCard>
+
+                {markSheet.entries.map((row) => {
+                  const draft = drafts[row.student.id] ?? {
+                    writtenMarks: '0',
+                    mcqMarks: '0',
+                    practicalMarks: '0',
+                    isAbsent: false,
+                  };
+                  return (
+                    <AppCard key={row.student.id} className="gap-2.5 py-3">
+                      <View className="flex-row items-center justify-between gap-2">
+                        <View className="flex-1">
+                          <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                            {row.student.firstName} {row.student.lastName}
+                          </Text>
+                          <Text className="text-[11px] text-navy-muted dark:text-slate-400">
+                            ID: {row.student.admissionNumber}
+                          </Text>
+                        </View>
+                        <Pressable
+                          onPress={() =>
+                            setDrafts((p) => ({
+                              ...p,
+                              [row.student.id]: { ...draft, isAbsent: !draft.isAbsent },
+                            }))
+                          }
+                          className={`rounded-full border px-3 py-1 ${
+                            draft.isAbsent
+                              ? 'border-rose-600 bg-rose-600'
+                              : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+                          }`}
+                        >
+                          <Text
+                            className={`text-[10.5px] font-bold ${
+                              draft.isAbsent ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                            }`}
+                          >
+                            {t('Absent')}
+                          </Text>
+                        </Pressable>
+                      </View>
+                      {!draft.isAbsent ? (
+                        <View className="flex-row gap-2">
+                          <View className="flex-1 gap-1">
+                            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+                              {t('Written')} (/{markSheet.schedule.writtenMax})
+                            </Text>
+                            <TextInput
+                              value={draft.writtenMarks}
+                              onChangeText={(txt) =>
+                                setDrafts((p) => ({
+                                  ...p,
+                                  [row.student.id]: { ...draft, writtenMarks: txt },
+                                }))
+                              }
+                              keyboardType="numeric"
+                              className="rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                            />
+                          </View>
+                          <View className="flex-1 gap-1">
+                            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+                              {t('MCQ')} (/{markSheet.schedule.mcqMax})
+                            </Text>
+                            <TextInput
+                              value={draft.mcqMarks}
+                              onChangeText={(txt) =>
+                                setDrafts((p) => ({
+                                  ...p,
+                                  [row.student.id]: { ...draft, mcqMarks: txt },
+                                }))
+                              }
+                              keyboardType="numeric"
+                              className="rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                            />
+                          </View>
+                          <View className="flex-1 gap-1">
+                            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+                              {t('Practical')} (/{markSheet.schedule.practicalMax})
+                            </Text>
+                            <TextInput
+                              value={draft.practicalMarks}
+                              onChangeText={(txt) =>
+                                setDrafts((p) => ({
+                                  ...p,
+                                  [row.student.id]: { ...draft, practicalMarks: txt },
+                                }))
+                              }
+                              keyboardType="numeric"
+                              className="rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                            />
+                          </View>
+                        </View>
+                      ) : null}
+                    </AppCard>
+                  );
+                })}
+
+                <Pressable
+                  disabled={saving || markSheet.schedule.isPublished || !markSheet.entries.length}
+                  onPress={() => void saveMarks()}
+                  className={`flex-row items-center justify-center gap-2 rounded-2xl py-3.5 ${
+                    saving || markSheet.schedule.isPublished || !markSheet.entries.length
+                      ? 'bg-primary/45'
+                      : 'bg-primary active:opacity-85'
+                  }`}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <>
+                      <Save size={15} color="#ffffff" />
+                      <Text className="text-sm font-bold text-white">
+                        {markSheet.schedule.isPublished ? t('Results Published') : t('Save Marks')}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
+              </>
+            ) : null}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}

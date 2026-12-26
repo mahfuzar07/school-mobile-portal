@@ -205,6 +205,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
           firstName: string;
           lastName?: string | null;
           employeeIDCard: string;
+          teacherProfile?: {
+            id: string;
+            teacherCode?: string;
+            department?: string | null;
+            status: string;
+          } | null;
+          permissions?: string[];
         }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
         const selectedTenant = useTenantStore.getState().tenant;
         if (selectedTenant && !doesSessionMatchTenant(emp.tenantId, selectedTenant.id)) {
@@ -219,6 +226,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
           firstName: emp.firstName,
           lastName: emp.lastName,
           employeeIDCard: emp.employeeIDCard,
+          teacherProfile: emp.teacherProfile ?? null,
+          permissions: Array.isArray(emp.permissions) ? emp.permissions : [],
           type: 'TEACHER',
           isVerified: true,
         };
@@ -381,7 +390,13 @@ export const useAuthStore = create<AuthState>((set, get) => {
       lastName?: string | null;
       employeeIDCard: string;
       isTeacher?: boolean;
-      teacherProfile?: { id: string; status: string } | null;
+      teacherProfile?: {
+        id: string;
+        teacherCode?: string;
+        department?: string | null;
+        status: string;
+      } | null;
+      permissions?: string[];
     };
     try {
       emp = await apiRequest(apiEndpoint.employeeAuth.me, { method: 'GET' });
@@ -417,6 +432,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
       firstName: emp.firstName,
       lastName: emp.lastName,
       employeeIDCard: emp.employeeIDCard,
+      teacherProfile: emp.teacherProfile ?? null,
+      permissions: Array.isArray(emp.permissions) ? emp.permissions : [],
       type: 'TEACHER',
       isVerified: true,
     };

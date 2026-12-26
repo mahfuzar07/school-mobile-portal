@@ -20,6 +20,13 @@ export interface MobileUser {
   employeeIDCard?: string;
   type: PortalUserType;
   isVerified: boolean;
+  teacherProfile?: {
+    id: string;
+    teacherCode?: string;
+    department?: string | null;
+    status: string;
+  } | null;
+  permissions?: string[];
   studentProfile?: {
     id: string;
     admissionNumber: string;
@@ -208,6 +215,21 @@ export interface PortalQuiz {
   attempts: PortalQuizAttempt[];
 }
 
+export interface PortalExamResultSubject {
+  id: string;
+  subjectRole: string;
+  obtainedMarks: string | number;
+  maxMarks: string | number;
+  percentage: string | number;
+  gradePoint: string | number;
+  letterGrade: string;
+  passed: boolean;
+  isAbsent: boolean;
+  isExempted: boolean;
+  graceMarks: string | number;
+  schoolSubject: { id: string; name: string; code: string | null };
+}
+
 export interface PortalExamResult {
   id: string;
   totalMarksObtained: string | number;
@@ -221,6 +243,259 @@ export interface PortalExamResult {
   publishedAt: string;
   examination: { id: string; name: string };
   schoolClass: { id: string; name: string };
+  subjects?: PortalExamResultSubject[];
+}
+
+export interface PortalSyllabusItem {
+  id: string;
+  title: string;
+  description: string | null;
+  attachmentUrl: string | null;
+  sortOrder: number;
+  completedAt: string | null;
+  schoolSubject: { id: string; name: string; code: string | null };
+}
+
+export interface PortalStudyMaterial {
+  id: string;
+  title: string;
+  description: string | null;
+  fileUrl: string;
+  materialType: 'PDF' | 'NOTES' | 'VIDEO_LINK' | 'SLIDES' | string;
+  createdAt: string;
+  schoolSubject: { id: string; name: string; code: string | null };
+}
+
+export interface PortalLearningResponse {
+  syllabus: PortalSyllabusItem[];
+  materials: PortalStudyMaterial[];
+}
+
+export type LeaveCategoryType = 'SICK' | 'CASUAL' | 'EMERGENCY' | 'FAMILY' | 'OTHER' | string;
+export type LeaveStatusType = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | string;
+
+export interface PortalLeaveApplication {
+  id: string;
+  category: LeaveCategoryType;
+  startsOn: string;
+  endsOn: string;
+  totalDays: number;
+  reason: string;
+  status: LeaveStatusType;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+}
+
+export interface PortalLibraryLoan {
+  id: string;
+  status: 'ISSUED' | 'RETURNED' | 'LOST' | 'CANCELLED' | string;
+  issuedAt: string;
+  dueDate: string;
+  returnedAt: string | null;
+  copy: {
+    barcode: string;
+    book: { title: string; author: string | null; isbn: string | null };
+  };
+  fines: Array<{
+    id: string;
+    amount: string | number;
+    reason: string;
+    status: string;
+  }>;
+}
+
+export interface PortalTransportAssignment {
+  id: string;
+  assignedAt: string;
+  note: string | null;
+  route: {
+    id: string;
+    code: string;
+    name: string;
+    vehicle: {
+      vehicleNumber: string;
+      registrationNumber: string;
+      vehicleType: string;
+      assignedDriver: {
+        firstName: string;
+        lastName: string | null;
+        officialPhone: string | null;
+      } | null;
+    } | null;
+  };
+  stop: { id: string; name: string; sequence: number };
+}
+
+export interface PortalHostelInfo {
+  bedAssignment: {
+    id: string;
+    assignedAt: string;
+    note: string | null;
+    bed: {
+      bedLabel: string;
+      room: {
+        roomNumber: string;
+        building: { name: string; code: string };
+      };
+    };
+  } | null;
+  mealPlanAssignment: {
+    id: string;
+    assignedAt: string;
+    mealPlan: {
+      name: string;
+      description: string | null;
+      hasBreakfast: boolean;
+      hasLunch: boolean;
+      hasDinner: boolean;
+      hasSnacks: boolean;
+      monthlyCharge: string | number | null;
+    };
+  } | null;
+}
+
+export interface PortalCampusServices {
+  libraryLoans: PortalLibraryLoan[];
+  transport: PortalTransportAssignment | null;
+  hostel: PortalHostelInfo;
+}
+
+export interface TeacherTimetableSlot {
+  id: string;
+  dayOfWeek: PortalTimetableSlot['dayOfWeek'];
+  startTime: string;
+  endTime: string;
+  academicSessionId?: string;
+  schoolClass?: { id: string; name: string };
+  classSection?: { id: string; name: string };
+  schoolSubject?: { id: string; name: string; code?: string | null };
+  schoolRoom?: { id: string; name: string; code?: string | null } | null;
+}
+
+export interface TeacherHomeworkItem {
+  id: string;
+  title: string;
+  instructions: string;
+  dueDate: string;
+  maxMarks: number | null;
+  attachmentUrl: string | null;
+  academicSessionId?: string;
+  schoolClassId?: string;
+  classSectionId?: string | null;
+  schoolSubjectId?: string;
+  schoolClass?: { id: string; name: string };
+  classSection?: { id: string; name: string } | null;
+  schoolSubject?: { id: string; name: string; code?: string | null };
+  _count?: { submissions: number };
+}
+
+export interface TeacherHomeworkSubmission {
+  id: string;
+  assignmentId: string;
+  studentId: string;
+  submissionText: string | null;
+  attachmentUrl: string | null;
+  submittedAt: string;
+  marksAwarded: number | null;
+  feedback: string | null;
+  gradedAt: string | null;
+  student: {
+    id: string;
+    admissionNumber: string;
+    firstName: string;
+    lastName: string;
+  };
+}
+
+export interface TeacherLeaveItem {
+  id: string;
+  subjectType: 'STUDENT' | 'EMPLOYEE' | string;
+  studentId: string | null;
+  employeeId: string | null;
+  category: LeaveCategoryType;
+  startsOn: string;
+  endsOn: string;
+  totalDays: number;
+  reason: string;
+  status: LeaveStatusType;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  student?: {
+    id: string;
+    admissionNumber: string;
+    firstName: string;
+    lastName: string;
+  } | null;
+  employee?: {
+    id: string;
+    employeeIDCard: string;
+    firstName: string;
+    lastName: string | null;
+  } | null;
+}
+
+export interface TeacherExamination {
+  id: string;
+  name: string;
+  examType?: string | null;
+  startsOn?: string;
+  endsOn?: string;
+  isPublished?: boolean;
+  academicSessionId?: string;
+  academicSession?: { id: string; name: string };
+}
+
+export interface TeacherExamSchedule {
+  id: string;
+  examinationId: string;
+  schoolClassId: string;
+  schoolSubjectId: string;
+  examDate: string;
+  startTime?: string | null;
+  endTime?: string | null;
+  writtenMax: number;
+  mcqMax: number;
+  practicalMax: number;
+  passMarks: number;
+  schoolClass?: { id: string; name: string };
+  schoolSubject?: { id: string; name: string; code?: string | null };
+  schoolRoom?: { id: string; name: string } | null;
+  _count?: { marks: number };
+}
+
+export interface TeacherMarkSheetEntry {
+  student: {
+    id: string;
+    admissionNumber: string;
+    firstName: string;
+    lastName: string;
+  };
+  mark: {
+    id: string;
+    writtenMarks: number;
+    mcqMarks: number;
+    practicalMarks: number;
+    isAbsent: boolean;
+    isExempted: boolean;
+    graceMarks: number;
+    remarks: string | null;
+  } | null;
+  recheckStatus?: string | null;
+}
+
+export interface TeacherMarkSheetResponse {
+  schedule: {
+    id: string;
+    schoolClassId: string;
+    writtenMax: number;
+    mcqMax: number;
+    practicalMax: number;
+    passMarks: number;
+    isPublished: boolean;
+  };
+  entries: TeacherMarkSheetEntry[];
 }
 
 export interface PortalFeeInvoice {

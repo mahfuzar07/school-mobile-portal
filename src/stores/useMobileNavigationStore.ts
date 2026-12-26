@@ -15,7 +15,14 @@ export type AppRoute =
   | 'results'
   | 'homework'
   | 'quizzes'
-  | 'certificates';
+  | 'certificates'
+  | 'learning'
+  | 'leaves'
+  | 'campus'
+  | 'teacher-attendance'
+  | 'teacher-homework'
+  | 'teacher-leaves'
+  | 'teacher-exams';
 
 interface MobileNavigationState {
   activeTab: AppRoute;

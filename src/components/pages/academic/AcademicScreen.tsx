@@ -9,11 +9,14 @@ import {
 } from 'react-native';
 import {
   Award,
+  BookOpen,
+  Bus,
   CalendarCheck,
   ChevronRight,
   ClipboardList,
   Clock,
   FileText,
+  NotebookPen,
   Timer,
 } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
@@ -29,6 +32,7 @@ import {
   usePortalQuizzes,
   usePortalResults,
 } from '@/hooks/use-portal-data';
+import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { attendanceBreakdown } from '@/lib/portal-helpers';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { AppRoute } from '@/stores/useMobileNavigationStore';
@@ -39,12 +43,16 @@ const MODULES: Array<{
   label: string;
   subtitle: string;
   Icon: typeof Award;
+  feature?: string | null;
 }> = [
   { route: 'attendance', label: 'Attendance', subtitle: 'Daily record & punctuality', Icon: CalendarCheck },
   { route: 'timetable', label: 'Class Routine', subtitle: 'Weekly class timetable', Icon: Clock },
   { route: 'results', label: 'Exam Results', subtitle: 'Published grades & GPA', Icon: Award },
   { route: 'homework', label: 'Homework', subtitle: 'Assignments & feedback', Icon: ClipboardList },
   { route: 'quizzes', label: 'Quizzes', subtitle: 'Practice & instant scores', Icon: Timer },
+  { route: 'learning', label: 'Study Materials', subtitle: 'Syllabus & class notes', Icon: BookOpen, feature: 'academics_learning' },
+  { route: 'leaves', label: 'Leave Requests', subtitle: 'Apply & track leave status', Icon: NotebookPen },
+  { route: 'campus', label: 'Campus Services', subtitle: 'Library, bus & hostel info', Icon: Bus },
   { route: 'certificates', label: 'Certificates', subtitle: 'Admit cards & certificates', Icon: FileText },
 ];
 
@@ -63,6 +71,11 @@ export default function AcademicScreen({
   onNavigate: (route: AppRoute) => void;
 }) {
   const { t } = useTranslation();
+  const { isFeatureEnabled } = useMobileEntitlements();
+  const visibleModules = useMemo(
+    () => MODULES.filter((item) => isFeatureEnabled(item.feature)),
+    [isFeatureEnabled],
+  );
   const resultsQuery = usePortalResults();
   const homeworkQuery = usePortalHomework();
   const attendanceQuery = usePortalAttendance();
@@ -206,7 +219,7 @@ export default function AcademicScreen({
                 subtitle="Jump straight into your school work"
               />
               <View className="flex-row flex-wrap justify-between gap-y-2.5">
-                {MODULES.map(({ route, label, subtitle, Icon }) => (
+                {visibleModules.map(({ route, label, subtitle, Icon }) => (
                   <Pressable
                     key={route}
                     onPress={() => onNavigate(route)}

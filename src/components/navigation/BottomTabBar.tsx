@@ -3,7 +3,8 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
-  CalendarDays,
+  CalendarCheck,
+  ClipboardList,
   CreditCard,
   Home,
   MessageSquare,
@@ -33,9 +34,9 @@ const STUDENT_TABS: TabDefinition[] = [
 ];
 
 const TEACHER_TABS: TabDefinition[] = [
-  { key: 'home', label: 'Classes', Icon: Home },
-  { key: 'calendar', label: 'Calendar', Icon: CalendarDays },
-  { key: 'notices', label: 'Notices', Icon: BookOpen },
+  { key: 'home', label: 'Workspace', Icon: Home },
+  { key: 'teacher-attendance', label: 'Attendance', Icon: CalendarCheck },
+  { key: 'teacher-homework', label: 'Homework', Icon: ClipboardList },
   { key: 'message', label: 'Chats', Icon: MessageSquare },
   { key: 'profile', label: 'Profile', Icon: User },
 ];

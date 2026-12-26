@@ -2,10 +2,13 @@ import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type {
   PortalAttendanceRecord,
+  PortalCampusServices,
   PortalCertificate,
   PortalExamResult,
   PortalFeeInvoice,
   PortalHomeworkItem,
+  PortalLearningResponse,
+  PortalLeaveApplication,
   PortalOverview,
   PortalQuiz,
   PortalTimetableSlot,
@@ -102,5 +105,40 @@ export function usePortalTimetable() {
     responseType: 'array',
     enabled: Boolean(selectedStudentId),
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function usePortalLearning() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalLearningResponse, 'single'>({
+    key: ['portal-learning', selectedStudentId],
+    api: apiEndpoint.portal.learning,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'single',
+    enabled: Boolean(selectedStudentId),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function usePortalLeaves() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalLeaveApplication, 'array'>({
+    key: ['portal-leaves', selectedStudentId],
+    api: apiEndpoint.portal.leaves,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function usePortalCampusServices() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalCampusServices, 'single'>({
+    key: ['portal-campus-services', selectedStudentId],
+    api: apiEndpoint.portal.campusServices,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'single',
+    enabled: Boolean(selectedStudentId),
+    staleTime: 2 * 60 * 1000,
   });
 }

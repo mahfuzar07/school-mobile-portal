@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { CalendarDays, ContactRound, FileText, GraduationCap, MapPin, ShieldAlert, UserRound } from 'lucide-react-native';
+import { CalendarDays, ContactRound, FileText, GraduationCap, MapPin, Settings2, ShieldAlert, UserRound } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -12,8 +12,9 @@ import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type { StudentPortalProfile } from '@/types/portal';
+import type { StudentPortalProfile, TeacherTimetableSlot } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
 type ProfileTab = 'personal' | 'academic' | 'contacts' | 'documents' | 'disciplinary';
@@ -46,7 +47,16 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const { user, selectedStudentId } = useAuthStore();
   const { openDrawer } = useLayoutStore();
+  const navigate = useMobileNavigationStore((s) => s.setActiveTab);
   const [tab, setTab] = useState<ProfileTab>('personal');
+  const teacherProfileId = user?.teacherProfile?.id;
+  const teacherSlotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
+    key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
+    api: apiEndpoint.staffOps.timetable,
+    queryParams: teacherProfileId ? { teacherId: teacherProfileId } : undefined,
+    responseType: 'array',
+    enabled: user?.type === 'TEACHER',
+  });
   const profileQuery = useAppData<StudentPortalProfile, 'single'>({
     key: ['portal-profile', selectedStudentId],
     api: apiEndpoint.portal.profile,
@@ -67,7 +77,7 @@ export default function ProfileScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title={displayName}
-        subtitle={student?.admissionNumber ? `ID-${student.admissionNumber}` : user?.employeeIDCard ? `ID-${user.employeeIDCard}` : user?.phone ?? user?.email ?? 'EduCore account'}
+        subtitle={student?.admissionNumber ? `ID-${student.admissionNumber}` : user?.employeeIDCard ? `ID-${user.employeeIDCard}` : user?.phone ?? user?.email ?? 'Projuktik School account'}
         avatarName={displayName}
         avatarUrl={student?.photoUrl}
         headerMeta={
@@ -206,7 +216,53 @@ export default function ProfileScreen() {
               )}
             </>
           ) : user?.type === 'TEACHER' ? (
-            <AppCard><Text className="text-xs text-navy-muted dark:text-slate-400">{t("Teacher profile details are managed by your school.")}</Text><InfoRow label="Employee ID" value={user.employeeIDCard} /><InfoRow label="Email" value={user.email} /><InfoRow label="Phone" value={user.phone} /></AppCard>
+            <View className="gap-3">
+              <AppCard>
+                <View className="mb-1 flex-row items-center gap-2">
+                  <UserRound size={17} color={PORTAL_COLORS.primary} />
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {t('Faculty profile')}
+                  </Text>
+                </View>
+                <InfoRow label="Employee ID" value={user.employeeIDCard} />
+                <InfoRow label="Teacher code" value={user.teacherProfile?.teacherCode} />
+                <InfoRow label="Department" value={user.teacherProfile?.department} />
+                <InfoRow label="Email" value={user.email} />
+                <InfoRow label="Phone" value={user.phone} />
+              </AppCard>
+              <AppCard className="gap-2.5">
+                <View className="flex-row items-center gap-2">
+                  <GraduationCap size={18} color={PORTAL_COLORS.primary} />
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {t('Teaching load')}
+                  </Text>
+                </View>
+                <InfoRow
+                  label="Weekly periods"
+                  value={String((teacherSlotsQuery.data ?? []).length)}
+                />
+                <View className="flex-row flex-wrap gap-1.5 pt-1">
+                  {[
+                    ...new Set(
+                      (teacherSlotsQuery.data ?? [])
+                        .map((s) => s.schoolSubject?.name)
+                        .filter((name): name is string => Boolean(name)),
+                    ),
+                  ].map((subject) => (
+                    <StatusBadge key={subject} label={subject} tone="info" />
+                  ))}
+                </View>
+              </AppCard>
+              <Pressable
+                onPress={() => navigate('settings')}
+                className="flex-row items-center justify-center gap-2 rounded-2xl border border-canvas-border bg-white py-3.5 dark:border-white/10 dark:bg-navy-card"
+              >
+                <Settings2 size={16} color={PORTAL_COLORS.primary} />
+                <Text className="text-xs font-bold text-primary">
+                  {t('Open App Settings')}
+                </Text>
+              </Pressable>
+            </View>
           ) : <AppCard><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Student profile unavailable")}</Text></AppCard>}
         </ScrollView>
       )}

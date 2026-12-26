@@ -84,6 +84,7 @@ export default function FeesScreen() {
   const showToast = useLayoutStore((s) => s.showToast);
   const [payingId, setPayingId] = useState<string | null>(null);
   const [selectedSession, setSelectedSession] = useState<string | null>(null);
+  const [selectedGatewayId, setSelectedGatewayId] = useState<string | null>(null);
 
   const {
     data: invoices = [],
@@ -98,7 +99,9 @@ export default function FeesScreen() {
     api: apiEndpoint.portal.feeGateways,
     responseType: 'array',
   });
-  const defaultGateway = gatewaysQuery.data?.[0];
+  const gateways = gatewaysQuery.data ?? [];
+  const defaultGateway =
+    gateways.find((g) => g.id === selectedGatewayId) ?? gateways[0];
 
   const groups = useMemo(() => groupFeeInvoicesBySession(invoices), [invoices]);
   const overallTotals = useMemo(() => summarizeInvoices(invoices), [invoices]);
@@ -456,27 +459,85 @@ export default function FeesScreen() {
                         </View>
                       ) : null}
 
-                      {canPayOnline && defaultGateway ? (
-                        <Pressable
-                          disabled={payingId === inv.id}
-                          onPress={() => void handleOnlinePay(inv.id, totals.balance)}
-                          accessibilityRole="button"
-                          accessibilityLabel={t('Pay ৳{{amount}} via {{gateway}}', {
-                            amount: formatAppNumber(totals.balance),
-                            gateway: defaultGateway.name,
-                          })}
-                          className="mt-0.5 flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 active:opacity-85"
-                        >
-                          <CreditCard size={15} color="#ffffff" />
-                          <Text className="text-xs font-bold text-white">
-                            {payingId === inv.id
-                              ? t('Opening Checkout…')
-                              : t('Pay ৳{{amount}} via {{gateway}}', {
-                                  amount: formatAppNumber(totals.balance),
-                                  gateway: defaultGateway.name,
-                                })}
+                      {inv.receipts.length > 0 ? (
+                        <View className="gap-1.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3">
+                          <Text className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
+                            {t('Payment receipts')}
                           </Text>
-                        </Pressable>
+                          {inv.receipts.map((receipt) => (
+                            <View
+                              key={receipt.id}
+                              className="flex-row items-center justify-between gap-2"
+                            >
+                              <View className="flex-1">
+                                <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
+                                  #{receipt.receiptNumber}
+                                </Text>
+                                <Text className="text-[10px] text-navy-muted dark:text-slate-400">
+                                  {receipt.paymentMethod} · {formatDate(receipt.receivedAt)}
+                                </Text>
+                              </View>
+                              <Text className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {money(Number(receipt.amount || 0))}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      ) : null}
+
+                      {canPayOnline && defaultGateway ? (
+                        <View className="gap-2 pt-0.5">
+                          {gateways.length > 1 ? (
+                            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                              <View className="flex-row gap-1.5">
+                                {gateways.map((gw) => {
+                                  const active = gw.id === defaultGateway.id;
+                                  return (
+                                    <Pressable
+                                      key={gw.id}
+                                      onPress={() => setSelectedGatewayId(gw.id)}
+                                      className={`rounded-full border px-3 py-1.5 ${
+                                        active
+                                          ? 'border-primary bg-primary-soft dark:bg-primary/20'
+                                          : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+                                      }`}
+                                    >
+                                      <Text
+                                        className={`text-[11px] font-semibold ${
+                                          active
+                                            ? 'text-primary-text dark:text-primary'
+                                            : 'text-navy-muted dark:text-slate-300'
+                                        }`}
+                                      >
+                                        {gw.name}
+                                      </Text>
+                                    </Pressable>
+                                  );
+                                })}
+                              </View>
+                            </ScrollView>
+                          ) : null}
+                          <Pressable
+                            disabled={payingId === inv.id}
+                            onPress={() => void handleOnlinePay(inv.id, totals.balance)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('Pay ৳{{amount}} via {{gateway}}', {
+                              amount: formatAppNumber(totals.balance),
+                              gateway: defaultGateway.name,
+                            })}
+                            className="flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary py-3 active:opacity-85"
+                          >
+                            <CreditCard size={15} color="#ffffff" />
+                            <Text className="text-xs font-bold text-white">
+                              {payingId === inv.id
+                                ? t('Opening Checkout…')
+                                : t('Pay ৳{{amount}} via {{gateway}}', {
+                                    amount: formatAppNumber(totals.balance),
+                                    gateway: defaultGateway.name,
+                                  })}
+                            </Text>
+                          </Pressable>
+                        </View>
                       ) : null}
                     </AppCard>
                   );
