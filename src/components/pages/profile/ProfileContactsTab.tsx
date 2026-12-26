@@ -33,7 +33,6 @@ export default function ProfileContactsTab({
     <>
       <ProfileSectionCard
         title="Account contact"
-        subtitle="Used for sign-in alerts and school updates"
         icon={PhoneCall}
         tone="orange"
       >
@@ -48,7 +47,6 @@ export default function ProfileContactsTab({
 
       <ProfileSectionCard
         title="Parent & guardian contacts"
-        subtitle="Linked to this student record"
         icon={ContactRound}
         tone="emerald"
       >
@@ -105,7 +103,6 @@ export default function ProfileContactsTab({
 
       <ProfileSectionCard
         title="Emergency contacts"
-        subtitle="People the school can call first"
         icon={Phone}
         tone="rose"
       >

@@ -60,7 +60,6 @@ function AcademicBentoGridComponent({
       <View className="gap-2.5">
         <SectionHeading
           title="Learning & Performance"
-          subtitle="Jump straight into your school work"
         />
 
         {/* Row 1: Homework + Exam Results */}

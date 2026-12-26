@@ -92,18 +92,7 @@ export default function LeavesScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Leave Requests"
-        subtitle="Apply for leave and track school approval"
         onBackPress={() => goBack(userType)}
-        rightSlot={
-          <Pressable
-            onPress={() => setFormOpen((open) => !open)}
-            accessibilityRole="button"
-            accessibilityLabel={t(formOpen ? 'Close leave form' : 'Apply for leave')}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-          >
-            {formOpen ? <X size={18} color="#ffffff" /> : <Plus size={18} color="#ffffff" />}
-          </Pressable>
-        }
       />
 
       <KeyboardAwareScrollView
@@ -118,6 +107,30 @@ export default function LeavesScreen() {
           />
         }
       >
+        <Pressable
+          onPress={() => setFormOpen((open) => !open)}
+          accessibilityRole="button"
+          className={`flex-row items-center justify-center gap-2 rounded-2xl py-3 active:opacity-85 ${
+            formOpen
+              ? 'border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+              : 'bg-primary'
+          }`}
+        >
+          {formOpen ? (
+            <>
+              <X size={16} color={PORTAL_COLORS.navyMuted} />
+              <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+                {t('Close Form')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">{t('Apply for Leave')}</Text>
+            </>
+          )}
+        </Pressable>
+
         <View className="flex-row gap-2">
           <MetricTile compact label="Total" value={String(counts.total)} />
           <MetricTile compact label="Approved" value={String(counts.approved)} tone="success" />

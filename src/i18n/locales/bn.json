@@ -1085,5 +1085,22 @@
   "· Added": "· যোগ হয়েছে",
   "· Issued": "· প্রদান করা হয়েছে",
   "· Marks": "· নম্বর",
-  "· Section": "· শাখা"
+  "· Section": "· শাখা",
+  "Push Notifications": "পুশ বিজ্ঞপ্তি",
+  "Notifications enabled": "বিজ্ঞপ্তি চালু হয়েছে",
+  "Notifications turned off": "বিজ্ঞপ্তি বন্ধ করা হয়েছে",
+  "Allow notifications in device settings": "ডিভাইস সেটিংস থেকে বিজ্ঞপ্তির অনুমতি দিন",
+  "Not supported on this device": "এই ডিভাইসে সমর্থিত নয়",
+  "Close Form": "ফর্ম বন্ধ করুন",
+  "New Homework": "নতুন বাড়ির কাজ",
+  "Add Material": "উপকরণ যোগ করুন",
+  "Schedule PTM": "PTM নির্ধারণ করুন",
+  "New Quiz": "নতুন কুইজ",
+  "Mark all as read": "সব পঠিত হিসেবে চিহ্নিত করুন",
+  "unread": "অপঠিত",
+  "Quick update": "দ্রুত আপডেট",
+  "Check for Updates": "আপডেট যাচাই করুন",
+  "App Updates": "অ্যাপ আপডেট",
+  "A new Projuktik School update is ready. Restart now to apply the latest improvements.": "প্রযুক্তিক স্কুলের একটি নতুন আপডেট প্রস্তুত। সর্বশেষ উন্নতি চালু করতে এখনই রিস্টার্ট করুন।",
+  "A newer version of Projuktik School is ready. Your account and data will stay safe.": "প্রযুক্তিক স্কুলের একটি নতুন সংস্করণ প্রস্তুত। আপনার অ্যাকাউন্ট ও তথ্য সম্পূর্ণ নিরাপদ থাকবে।"
 }

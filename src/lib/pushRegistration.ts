@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
@@ -9,6 +10,7 @@ import { apiEndpoint } from './constants/apiEndpoint';
 export { resolveNotificationTargetRoute } from './notification-helpers';
 
 const PUSH_TOKEN_KEY = 'educore-push-token';
+const PUSH_ENABLED_KEY = 'educore-push-notifications-enabled';
 const MAX_SEEN_LOCAL_IDS = 100;
 
 let handlerConfigured = false;
@@ -77,14 +79,47 @@ export async function getPushPermissionStatus(): Promise<PushPermissionStatus> {
   }
 }
 
+export async function getPushNotificationsEnabled(): Promise<boolean> {
+  try {
+    const raw = await AsyncStorage.getItem(PUSH_ENABLED_KEY);
+    return raw !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export async function setPushNotificationsEnabled(
+  enabled: boolean,
+): Promise<{ enabled: boolean; permissionDenied?: boolean; unavailable?: boolean }> {
+  if (!enabled) {
+    await AsyncStorage.setItem(PUSH_ENABLED_KEY, 'false').catch(() => undefined);
+    await unregisterPushToken().catch(() => undefined);
+    return { enabled: false };
+  }
+
+  await AsyncStorage.setItem(PUSH_ENABLED_KEY, 'true').catch(() => undefined);
+  if (Platform.OS === 'web') {
+    await AsyncStorage.setItem(PUSH_ENABLED_KEY, 'false').catch(() => undefined);
+    return { enabled: false, unavailable: true };
+  }
+
+  await registerPushToken();
+  const status = await getPushPermissionStatus();
+  if (status === 'denied') {
+    await AsyncStorage.setItem(PUSH_ENABLED_KEY, 'false').catch(() => undefined);
+    return { enabled: false, permissionDenied: true };
+  }
+  return { enabled: true };
+}
+
 /**
  * Best-effort Expo push registration. Always configures foreground presentation
- * and Android channels. Remote Expo push tokens require a physical device build
- * (and FCM v1 credentials for killed-app Android delivery); failures never block
- * sign-in.
+ * and Android channels. Respects the user's in-app push toggle; failures never
+ * block sign-in.
  */
 export async function registerPushToken(): Promise<string | null> {
   try {
+    if (!(await getPushNotificationsEnabled())) return null;
     configureNotificationPresentation();
     await ensureNotificationChannels();
 
@@ -164,6 +199,7 @@ export async function presentLocalNotification(params: {
 }): Promise<void> {
   try {
     if (Platform.OS === 'web') return;
+    if (!(await getPushNotificationsEnabled())) return;
     const dedupeId = params.id?.trim();
     if (dedupeId) {
       if (seenLocalIdSet.has(dedupeId)) return;

@@ -305,7 +305,6 @@ export default function AttendanceScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Attendance"
-        subtitle="Daily & period-wise attendance"
         onBackPress={() => goBack(userType)}
       />
 

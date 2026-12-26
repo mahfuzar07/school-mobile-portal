@@ -41,6 +41,15 @@ export async function initializeAppLanguage(): Promise<AppLanguage> {
   return language;
 }
 
+export async function applySchoolDefaultLanguage(language?: AppLanguage): Promise<void> {
+  if (language !== 'en' && language !== 'bn') return;
+  const saved = await AsyncStorage.getItem(LANGUAGE_STORAGE_KEY).catch(() => null);
+  if (saved === 'bn' || saved === 'en') return;
+  if (i18n.language !== language) {
+    await i18n.changeLanguage(language);
+  }
+}
+
 export async function changeAppLanguage(language: AppLanguage): Promise<void> {
   await AsyncStorage.setItem(LANGUAGE_STORAGE_KEY, language);
   await i18n.changeLanguage(language);

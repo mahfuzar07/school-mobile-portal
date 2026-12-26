@@ -72,7 +72,6 @@ export default function LearningScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Study Materials"
-        subtitle="Class notes, videos & syllabus progress"
         onBackPress={() => goBack(userType)}
       />
 

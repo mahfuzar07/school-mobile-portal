@@ -32,7 +32,6 @@ export default function ProfilePersonalTab({
     <>
       <ProfileSectionCard
         title="Personal information"
-        subtitle="Details recorded by your school"
         icon={UserRound}
         tone="orange"
       >
@@ -50,7 +49,6 @@ export default function ProfilePersonalTab({
 
       <ProfileSectionCard
         title="Addresses"
-        subtitle="Where your school can reach your family"
         icon={MapPin}
         tone="sky"
       >
@@ -65,7 +63,6 @@ export default function ProfilePersonalTab({
 
       <ProfileSectionCard
         title="School record"
-        subtitle="Admission and enrollment identity"
         icon={CalendarDays}
         tone="emerald"
         rightSlot={
@@ -86,7 +83,6 @@ export default function ProfilePersonalTab({
       {student.medicalProfile ? (
         <ProfileSectionCard
           title="Medical & Emergency"
-          subtitle="Health notes recorded by your school"
           icon={HeartPulse}
           tone="orange"
         >

@@ -266,24 +266,10 @@ export default function TeacherLearningScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Materials & Syllabus"
-        subtitle="Track syllabus progress & share resources"
         onBackPress={() => goBack(user?.type)}
-        rightSlot={
-          <Pressable
-            onPress={() => setFormOpen((o) => !o)}
-            accessibilityRole="button"
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-          >
-            {formOpen ? (
-              <X size={18} color="#ffffff" />
-            ) : (
-              <Plus size={18} color="#ffffff" />
-            )}
-          </Pressable>
-        }
       />
 
-      <View className="px-5 pt-3">
+      <View className="px-5 pt-3 gap-3">
         <Tabs
           items={[
             { value: 'syllabus', label: 'Syllabus' },
@@ -296,6 +282,29 @@ export default function TeacherLearningScreen() {
           }}
           accessibilityLabel="Materials and syllabus sections"
         />
+        <Pressable
+          onPress={() => setFormOpen((o) => !o)}
+          accessibilityRole="button"
+          className={`flex-row items-center justify-center gap-2 rounded-2xl py-2.5 active:opacity-85 ${
+            formOpen
+              ? 'border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+              : 'bg-primary'
+          }`}
+        >
+          {formOpen ? (
+            <>
+              <X size={16} color={PORTAL_COLORS.navyMuted} />
+              <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+                {t('Close Form')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">{t('Add Material')}</Text>
+            </>
+          )}
+        </Pressable>
       </View>
 
       <KeyboardAwareScrollView

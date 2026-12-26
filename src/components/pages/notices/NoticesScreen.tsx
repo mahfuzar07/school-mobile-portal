@@ -42,7 +42,6 @@ export default function NoticesScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Notices & Events"
-        subtitle="Official school announcements and campus schedule"
         onBackPress={() => goBack(userType)}
       />
 

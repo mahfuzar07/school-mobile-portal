@@ -32,18 +32,25 @@ import type { ResolvedTenantWorkspace } from '../types/saas';
 async function rememberTenantForSession(userTenantId?: string | null) {
   if (!userTenantId) return;
   const tenantStore = useTenantStore.getState();
-  if (tenantStore.tenant?.id === userTenantId) return;
-  try {
-    const workspace = await apiRequest<ResolvedTenantWorkspace>(
-      apiEndpoint.saas.currentTenant,
-      { method: 'GET' },
-    );
-    if (workspace?.id) {
-      await tenantStore.setTenant(workspace);
+  const refresh = async () => {
+    try {
+      const workspace = await apiRequest<ResolvedTenantWorkspace>(
+        apiEndpoint.saas.currentTenant,
+        { method: 'GET' },
+      );
+      if (workspace?.id) {
+        await tenantStore.setTenant(workspace);
+      }
+    } catch {
+      // School branding is helpful context, never a reason to fail a valid login.
     }
-  } catch {
-    // School branding is helpful context, never a reason to fail a valid login.
+  };
+  if (tenantStore.tenant?.id === userTenantId) {
+    // Refresh branding/default theme & language in the background.
+    void refresh();
+    return;
   }
+  await refresh();
 }
 
 const CACHED_SESSION_KEY = 'educore_cached_session';

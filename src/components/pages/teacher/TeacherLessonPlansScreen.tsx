@@ -141,16 +141,7 @@ export default function TeacherLessonPlansScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Lesson Plans"
-        subtitle="Plan & track daily teaching goals"
         onBackPress={() => goBack(user?.type)}
-        rightSlot={
-          <Pressable
-            onPress={() => setFormOpen((o) => !o)}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-          >
-            {formOpen ? <X size={18} color="#ffffff" /> : <Plus size={18} color="#ffffff" />}
-          </Pressable>
-        }
       />
 
       <KeyboardAwareScrollView
@@ -165,6 +156,30 @@ export default function TeacherLessonPlansScreen() {
           />
         }
       >
+        <Pressable
+          onPress={() => setFormOpen((o) => !o)}
+          accessibilityRole="button"
+          className={`flex-row items-center justify-center gap-2 rounded-2xl py-3 active:opacity-85 ${
+            formOpen
+              ? 'border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+              : 'bg-primary'
+          }`}
+        >
+          {formOpen ? (
+            <>
+              <X size={16} color={PORTAL_COLORS.navyMuted} />
+              <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+                {t('Close Form')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">{t('New Lesson Plan')}</Text>
+            </>
+          )}
+        </Pressable>
+
         {formOpen ? (
           <AppCard className="gap-3">
             <Text className="text-sm font-bold text-navy dark:text-slate-100">

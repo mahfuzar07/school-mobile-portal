@@ -108,25 +108,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Notifications"
-        subtitle={
-          isTeacher
-            ? 'Faculty alerts, leaves & school updates'
-            : 'Attendance alerts and school updates'
-        }
         onBackPress={onBack}
-        rightSlot={
-          unreadCount > 0 ? (
-            <Pressable
-              onPress={() => markAllRead.mutate()}
-              disabled={markAllRead.isPending}
-              accessibilityRole="button"
-              accessibilityLabel={t('Mark all notifications as read')}
-              className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10"
-            >
-              <CheckCheck size={18} color={PORTAL_COLORS.primary} />
-            </Pressable>
-          ) : null
-        }
       />
       {notifications.isLoading ? (
         <ScreenSkeleton />
@@ -155,6 +137,25 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
             />
           }
         >
+          {unreadCount > 0 ? (
+            <View className="mb-1 flex-row items-center justify-between px-1">
+              <Text className="text-xs font-semibold text-navy-muted dark:text-slate-400">
+                {unreadCount} {t('unread')}
+              </Text>
+              <Pressable
+                onPress={() => markAllRead.mutate()}
+                disabled={markAllRead.isPending}
+                accessibilityRole="button"
+                accessibilityLabel={t('Mark all notifications as read')}
+                className="flex-row items-center gap-1.5 rounded-xl bg-primary-soft px-3 py-1.5 active:opacity-80 dark:bg-white/10"
+              >
+                <CheckCheck size={14} color={PORTAL_COLORS.primary} />
+                <Text className="text-xs font-semibold text-primary">
+                  {t('Mark all as read')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
           {items.map((item) => (
             <Pressable
               key={item.id}

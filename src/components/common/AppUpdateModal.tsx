@@ -79,7 +79,7 @@ export default function AppUpdateModal() {
               </Text>
               <Text className="mt-0.5 text-xs font-semibold text-primary">
                 {showOta
-                  ? t('Instant app update')
+                  ? t('Quick update')
                   : `v${installedVersion} → v${releaseUpdate?.version}`}
               </Text>
             </View>
@@ -87,8 +87,8 @@ export default function AppUpdateModal() {
 
           <Text className="text-xs leading-5 text-navy-muted dark:text-slate-300">
             {showOta
-              ? t('A new Projuktik School update has been downloaded. Restart now to apply the latest fixes and features.')
-              : t('A newer Projuktik School APK is ready. Download and install it over your current app — your login and data will be kept.')}
+              ? t('A new Projuktik School update is ready. Restart now to apply the latest improvements.')
+              : t('A newer version of Projuktik School is ready. Your account and data will stay safe.')}
           </Text>
 
           {!showOta ? (

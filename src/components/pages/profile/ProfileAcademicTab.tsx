@@ -27,7 +27,6 @@ export default function ProfileAcademicTab({
   return (
     <ProfileSectionCard
       title="Enrollment history"
-      subtitle="Classes, sections and academic sessions"
       icon={GraduationCap}
       tone="violet"
     >

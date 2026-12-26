@@ -297,7 +297,6 @@ export default function TeacherWorkspaceScreen({
         <View className="gap-2.5">
           <SectionHeading
             title="Weekly Routine"
-            subtitle={t('Filter by day')}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 px-5">
             <View className="flex-row gap-2">

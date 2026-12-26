@@ -100,7 +100,6 @@ export default function HomeworkScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Homework"
-        subtitle="Assignments, submissions & teacher feedback"
         onBackPress={() => goBack(userType)}
       />
 

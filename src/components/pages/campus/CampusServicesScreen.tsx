@@ -60,7 +60,6 @@ export default function CampusServicesScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Campus Services"
-        subtitle="Library books, school transport & hostel"
         onBackPress={() => goBack(userType)}
       />
 

@@ -120,18 +120,7 @@ export default function TeacherPtmScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="PTM Schedule"
-        subtitle="Publish meeting slots & manage parent bookings"
         onBackPress={() => goBack(userType)}
-        rightSlot={
-          <Pressable
-            onPress={() => setFormOpen((o) => !o)}
-            accessibilityRole="button"
-            accessibilityLabel={t('Create PTM slot')}
-            className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-          >
-            {formOpen ? <X size={18} color="#ffffff" /> : <Plus size={18} color="#ffffff" />}
-          </Pressable>
-        }
       />
       <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
@@ -145,6 +134,30 @@ export default function TeacherPtmScreen() {
           />
         }
       >
+        <Pressable
+          onPress={() => setFormOpen((o) => !o)}
+          accessibilityRole="button"
+          className={`flex-row items-center justify-center gap-2 rounded-2xl py-3 active:opacity-85 ${
+            formOpen
+              ? 'border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
+              : 'bg-primary'
+          }`}
+        >
+          {formOpen ? (
+            <>
+              <X size={16} color={PORTAL_COLORS.navyMuted} />
+              <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+                {t('Close Form')}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">{t('Schedule PTM')}</Text>
+            </>
+          )}
+        </Pressable>
+
         {formOpen ? (
           <AppCard className="gap-3">
             <Text className="text-sm font-bold text-navy dark:text-slate-100">

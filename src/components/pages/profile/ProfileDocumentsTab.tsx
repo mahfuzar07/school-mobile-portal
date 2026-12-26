@@ -55,7 +55,6 @@ export default function ProfileDocumentsTab({
     return (
       <ProfileSectionCard
         title="School documents"
-        subtitle="Verified records issued by your school"
         icon={FolderOpen}
         tone="sky"
       >
@@ -69,7 +68,6 @@ export default function ProfileDocumentsTab({
       {student.documents.length ? (
         <ProfileSectionCard
           title="School documents"
-          subtitle="Uploaded and verified by your school"
           icon={FolderOpen}
           tone="orange"
           rightSlot={
@@ -122,7 +120,6 @@ export default function ProfileDocumentsTab({
       {student.certificates.length ? (
         <ProfileSectionCard
           title="Issued certificates"
-          subtitle="Academic and school certificates"
           icon={Award}
           tone="violet"
           rightSlot={

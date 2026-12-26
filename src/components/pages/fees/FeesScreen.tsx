@@ -116,7 +116,6 @@ export default function FeesScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Fees & Tuition"
-        subtitle="Session-wise tuition, invoices & online payment"
       />
 
       {isLoading || error ? (

@@ -56,7 +56,6 @@ export default function ProfileTeacherView({
     <>
       <ProfileSectionCard
         title="Faculty profile"
-        subtitle="Official teacher identity and contact"
         icon={UserRound}
         tone="orange"
       >
@@ -73,7 +72,6 @@ export default function ProfileTeacherView({
 
       <ProfileSectionCard
         title="Teaching load"
-        subtitle="Weekly periods and subjects from the routine"
         icon={GraduationCap}
         tone="violet"
         rightSlot={
@@ -112,7 +110,6 @@ export default function ProfileTeacherView({
 
       <ProfileSectionCard
         title="My Attendance"
-        subtitle="Recent biometric and register punches"
         icon={Clock}
         tone="emerald"
       >

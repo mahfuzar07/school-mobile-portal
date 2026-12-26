@@ -361,7 +361,6 @@ export default function ResultsScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Exams & Results"
-        subtitle="Exam schedules & published results"
         onBackPress={() => goBack(userType)}
       />
 

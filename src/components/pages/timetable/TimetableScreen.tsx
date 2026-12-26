@@ -58,7 +58,6 @@ export default function TimetableScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Class Routine"
-        subtitle="Weekly timetable for your active section"
         onBackPress={() => goBack(userType)}
       />
 

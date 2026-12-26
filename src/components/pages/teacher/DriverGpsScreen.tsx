@@ -178,7 +178,6 @@ export default function DriverGpsScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Bus GPS Broadcaster"
-        subtitle="Share live school bus location with families"
         onBackPress={() => goBack(userType)}
       />
       <ScrollView

@@ -135,12 +135,24 @@ export default function TeacherHomeworkScreen() {
   const headerElement = (
     <View className="gap-3.5 pb-1">
       {formOpen ? (
-        <TeacherHomeworkComposer
-          activeSessionId={activeSession?.id ?? null}
-          teacherProfileId={teacherProfileId}
-          subjectOptions={subjectOptions}
-          onCreated={handleCreated}
-        />
+        <View className="gap-2">
+          <Pressable
+            onPress={() => setFormOpen(false)}
+            accessibilityRole="button"
+            className="min-h-11 flex-row items-center justify-center gap-2 rounded-2xl border border-canvas-border bg-white py-2.5 active:opacity-85 dark:border-white/10 dark:bg-navy-card"
+          >
+            <X size={16} color={PORTAL_COLORS.navyMuted} />
+            <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+              {t('Close Form')}
+            </Text>
+          </Pressable>
+          <TeacherHomeworkComposer
+            activeSessionId={activeSession?.id ?? null}
+            teacherProfileId={teacherProfileId}
+            subjectOptions={subjectOptions}
+            onCreated={handleCreated}
+          />
+        </View>
       ) : (
         <Pressable
           onPress={() => setFormOpen(true)}
@@ -149,7 +161,7 @@ export default function TeacherHomeworkScreen() {
         >
           <Plus size={16} color="#ffffff" />
           <Text className="text-xs font-bold text-white">
-            {t('Assign New Homework')}
+            {t('New Homework')}
           </Text>
         </Pressable>
       )}
@@ -160,18 +172,7 @@ export default function TeacherHomeworkScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Homework & Grading"
-        subtitle="Create assignments & review submissions"
         onBackPress={() => goBack(user?.type)}
-        rightSlot={
-          <Pressable
-            onPress={() => setFormOpen((o) => !o)}
-            accessibilityRole="button"
-            accessibilityLabel={t(formOpen ? 'Close homework form' : 'Create homework')}
-            className="h-11 w-11 items-center justify-center rounded-2xl bg-primary shadow-sm"
-          >
-            {formOpen ? <X size={18} color="#ffffff" /> : <Plus size={18} color="#ffffff" />}
-          </Pressable>
-        }
       />
       <KeyboardAwareFlatList
         data={homeworkQuery.isLoading || homeworkQuery.isError ? [] : homeworkList}

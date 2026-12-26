@@ -178,7 +178,6 @@ export default function CalendarScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Calendar"
-        subtitle="Holidays, school events & notices"
         onBackPress={() => goBack(userType)}
       />
 

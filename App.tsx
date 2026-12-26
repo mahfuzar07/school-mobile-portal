@@ -239,7 +239,6 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
       edges={status === 'authenticated' && user ? [] : ['bottom']}
     >
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <ToastBanner />
 
       {status !== 'authenticated' || !user ? (
         authFlowReady ? (
@@ -342,6 +341,7 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
       <AppUpdateModal />
       {status === 'authenticated' && user ? <CommunicationCallOverlay /> : null}
       {status === 'authenticated' && user ? <BiometricLockOverlay /> : null}
+      <ToastBanner />
     </SafeAreaView>
   );
 }

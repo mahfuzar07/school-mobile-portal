@@ -28,7 +28,6 @@ export default function TeacherAttendanceScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Take Attendance"
-        subtitle="Daily register & class attendance summary"
       />
       <View className="px-5 pt-3">
         <Tabs

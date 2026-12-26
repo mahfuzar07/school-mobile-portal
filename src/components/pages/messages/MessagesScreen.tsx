@@ -272,11 +272,6 @@ export default function MessagesScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Messages"
-        subtitle={
-          c.useLegacyFallback
-            ? 'Direct school chat with your teachers'
-            : 'Chat, documents and calls with your school'
-        }
         avatarName={displayName}
       />
 

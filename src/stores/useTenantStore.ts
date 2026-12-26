@@ -1,11 +1,19 @@
 import * as SecureStore from 'expo-secure-store';
 import { create } from 'zustand';
+import { applySchoolDefaultLanguage } from '../i18n';
 import { ApiRequestError, apiRequest } from '../lib/apiClient';
 import {
   buildTenantResolveFallbackPath,
   buildTenantResolvePath,
 } from '../lib/tenant-helpers';
 import type { ResolvedTenantWorkspace } from '../types/saas';
+import { useThemeStore } from './useThemeStore';
+
+function applyTenantClientDefaults(tenant: ResolvedTenantWorkspace | null) {
+  if (!tenant?.branding) return;
+  useThemeStore.getState().applySchoolDefault(tenant.branding.defaultTheme);
+  void applySchoolDefaultLanguage(tenant.branding.defaultLanguage);
+}
 
 const SELECTED_TENANT_KEY = 'educore_selected_tenant';
 
@@ -42,6 +50,7 @@ export const useTenantStore = create<TenantState>((set) => ({
       }
       const parsed: unknown = JSON.parse(raw);
       if (isValidTenant(parsed)) {
+        applyTenantClientDefaults(parsed);
         set({ tenant: parsed, hydrated: true });
         return parsed;
       }
@@ -85,6 +94,7 @@ export const useTenantStore = create<TenantState>((set) => ({
       }
 
       await SecureStore.setItemAsync(SELECTED_TENANT_KEY, JSON.stringify(resolved));
+      applyTenantClientDefaults(resolved);
       set({ tenant: resolved, resolving: false, error: null });
       return resolved;
     } catch (err) {
@@ -104,6 +114,7 @@ export const useTenantStore = create<TenantState>((set) => ({
       return;
     }
     await SecureStore.setItemAsync(SELECTED_TENANT_KEY, JSON.stringify(tenant));
+    applyTenantClientDefaults(tenant);
     set({ tenant, error: null });
   },
 

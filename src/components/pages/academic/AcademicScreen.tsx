@@ -107,7 +107,6 @@ export default function AcademicScreen({
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Academic"
-        subtitle="Progress, results & routine"
       />
 
       <ScrollView

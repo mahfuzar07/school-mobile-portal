@@ -45,7 +45,6 @@ export default function CertificatesScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Certificates"
-        subtitle="Certificates, admit cards & verification codes"
         onBackPress={() => goBack(userType)}
       />
 

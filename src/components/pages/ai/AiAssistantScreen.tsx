@@ -137,11 +137,6 @@ export default function AiAssistantScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title={isStaff ? 'AI Teaching Assistant' : 'AI Study Assistant'}
-        subtitle={
-          isStaff
-            ? 'Draft quizzes & lesson plans in seconds'
-            : 'Study tutor & personalized progress insights'
-        }
         onBackPress={() => goBack(user?.type)}
       />
 

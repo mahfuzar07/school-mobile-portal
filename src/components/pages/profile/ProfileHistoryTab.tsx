@@ -27,7 +27,6 @@ export default function ProfileHistoryTab({
   return (
     <ProfileSectionCard
       title="Disciplinary history"
-      subtitle="School records shared for transparency"
       icon={ShieldAlert}
       tone="rose"
     >

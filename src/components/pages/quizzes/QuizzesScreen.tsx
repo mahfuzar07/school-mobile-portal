@@ -347,7 +347,6 @@ export default function QuizzesScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Quizzes"
-        subtitle="Online quizzes with instant scores"
         onBackPress={() => goBack(userType)}
       />
 

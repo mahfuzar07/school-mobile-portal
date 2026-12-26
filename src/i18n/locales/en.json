@@ -1085,5 +1085,22 @@
   "· Added": "· Added",
   "· Issued": "· Issued",
   "· Marks": "· Marks",
-  "· Section": "· Section"
+  "· Section": "· Section",
+  "Push Notifications": "Push Notifications",
+  "Notifications enabled": "Notifications enabled",
+  "Notifications turned off": "Notifications turned off",
+  "Allow notifications in device settings": "Allow notifications in device settings",
+  "Not supported on this device": "Not supported on this device",
+  "Close Form": "Close Form",
+  "New Homework": "New Homework",
+  "Add Material": "Add Material",
+  "Schedule PTM": "Schedule PTM",
+  "New Quiz": "New Quiz",
+  "Mark all as read": "Mark all as read",
+  "unread": "unread",
+  "Quick update": "Quick update",
+  "Check for Updates": "Check for Updates",
+  "App Updates": "App Updates",
+  "A new Projuktik School update is ready. Restart now to apply the latest improvements.": "A new Projuktik School update is ready. Restart now to apply the latest improvements.",
+  "A newer version of Projuktik School is ready. Your account and data will stay safe.": "A newer version of Projuktik School is ready. Your account and data will stay safe."
 }

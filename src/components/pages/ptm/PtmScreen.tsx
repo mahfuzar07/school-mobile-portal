@@ -90,7 +90,6 @@ export default function PtmScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="PTM Meetings"
-        subtitle="Book parent-teacher meeting slots"
         onBackPress={() => goBack(userType)}
       />
       <View className="px-5 pt-3">

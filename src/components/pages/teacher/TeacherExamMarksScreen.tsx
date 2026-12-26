@@ -220,20 +220,7 @@ export default function TeacherExamMarksScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Exams & Marks"
-        subtitle="Create exams, schedules & enter marks"
         onBackPress={() => goBack(userType)}
-        rightSlot={
-          canManageExams ? (
-            <Pressable
-              onPress={() => setComposerMode((m) => (m === 'exam' ? null : 'exam'))}
-              accessibilityRole="button"
-              accessibilityLabel={t('Create Examination')}
-              className="h-10 w-10 items-center justify-center rounded-full bg-primary"
-            >
-              <Plus size={18} color="#ffffff" />
-            </Pressable>
-          ) : null
-        }
       />
       <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
@@ -247,6 +234,17 @@ export default function TeacherExamMarksScreen() {
           />
         }
       >
+        {canManageExams ? (
+          <Pressable
+            onPress={() => setComposerMode((m) => (m === 'exam' ? null : 'exam'))}
+            accessibilityRole="button"
+            className="flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3 active:opacity-85"
+          >
+            <Plus size={16} color="#ffffff" />
+            <Text className="text-xs font-bold text-white">{t('Create Examination')}</Text>
+          </Pressable>
+        ) : null}
+
         <Tabs
           items={[
             { value: 'marks', label: 'Mark Sheet' },

@@ -5,6 +5,8 @@ export interface ResolvedTenantBranding {
   faviconUrl: string | null;
   locale: string;
   timezone: string;
+  defaultLanguage?: 'en' | 'bn';
+  defaultTheme?: 'light' | 'dark' | 'system';
 }
 
 export interface ResolvedTenantWorkspace {
