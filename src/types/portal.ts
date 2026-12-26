@@ -1,4 +1,4 @@
-export type PortalUserType = 'STUDENT' | 'PARENT' | 'TEACHER';
+export type PortalUserType = 'STUDENT' | 'PARENT' | 'TEACHER' | 'ADMIN';
 
 export interface LinkedStudent {
   relation: string;
@@ -20,6 +20,7 @@ export interface MobileUser {
   employeeIDCard?: string;
   type: PortalUserType;
   isVerified: boolean;
+  isSchoolOwner?: boolean;
   teacherProfile?: {
     id: string;
     teacherCode?: string;
@@ -86,6 +87,15 @@ export interface StudentPortalProfile {
   permanentAddress: string | null;
   admittedAt: string;
   status: string;
+  medicalProfile?: {
+    bloodGroup: string | null;
+    allergies: string | null;
+    chronicConditions: string | null;
+    medications: string | null;
+    emergencyNotes: string | null;
+    physicianName: string | null;
+    physicianPhone: string | null;
+  } | null;
   parents: Array<{
     relation: string;
     parent: { fullName: string; phone: string | null; email: string | null };
@@ -704,4 +714,168 @@ export interface TeacherQuestionBankItem {
   optionsJson: unknown;
   correctAnswer: string;
   marks: number;
+}
+
+export interface PortalPeriodAttendanceRecord {
+  id: string;
+  attendanceDate: string;
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+  note: string | null;
+  schoolSubject: { id: string; name: string; code: string | null };
+  classPeriod: {
+    id: string;
+    name: string;
+    periodNumber: number;
+    startTime: string;
+    endTime: string;
+  };
+}
+
+export interface PortalResultRecheck {
+  id: string;
+  publishedExamResultId: string;
+  reason: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED' | 'COMPLETED';
+  requestedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  schoolSubject: { id: string; name: string } | null;
+  examination: { id: string; name: string };
+}
+
+export interface ParentChildSummary {
+  student: {
+    id: string;
+    admissionNumber: string;
+    firstName: string;
+    lastName: string;
+    photoUrl: string | null;
+  };
+  classLabel: string | null;
+  todayStatus: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED' | null;
+  attendancePct: number | null;
+  openInvoiceCount: number;
+  pendingHomeworkCount: number;
+}
+
+export interface ClassPeriodOption {
+  id: string;
+  campusId: string;
+  name: string;
+  periodNumber: number;
+  startTime: string;
+  endTime: string;
+  isBreak: boolean;
+}
+
+export interface TeacherLessonPlan {
+  id: string;
+  title: string;
+  objectives: string | null;
+  activities: string | null;
+  homeworkNote: string | null;
+  lessonDate: string | null;
+  status: 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | string;
+  schoolClass?: { id: string; name: string } | null;
+  schoolSubject?: { id: string; name: string } | null;
+  teacher?: { id: string; firstName: string; lastName: string | null } | null;
+}
+
+export interface TeacherSubstitution {
+  id: string;
+  substitutionDate: string;
+  reason: string | null;
+  substituteTeacherId: string;
+  timetableSlot?: {
+    id: string;
+    dayOfWeek: string;
+    startTime: string;
+    endTime: string;
+    schoolClass?: { id: string; name: string } | null;
+    classSection?: { id: string; name: string } | null;
+    schoolSubject?: { id: string; name: string } | null;
+    schoolRoom?: { id: string; name: string } | null;
+  } | null;
+  substituteTeacher?: {
+    id: string;
+    firstName: string;
+    lastName: string | null;
+    teacherCode: string;
+  } | null;
+}
+
+export interface StaffAttendanceItem {
+  id: string;
+  attendanceDate: string;
+  status: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
+  checkInAt: string | null;
+  checkOutAt: string | null;
+  isLate: boolean;
+  isEarlyLeave: boolean;
+  isMissingPunch: boolean;
+  source: string;
+  note: string | null;
+}
+
+export interface ExamMeritEntry {
+  id: string;
+  meritPosition: number | null;
+  gpa: string | number;
+  letterGrade: string;
+  percentage: string | number;
+  totalMarksObtained: string | number;
+  totalMaxMarks: string | number;
+  passed: boolean;
+  student: {
+    id: string;
+    admissionNumber: string;
+    firstName: string;
+    lastName: string;
+  };
+  schoolClass: { id: string; name: string };
+}
+
+export interface ExecutiveReportResponse {
+  activeStudents: number;
+  activeTeachers: number;
+  totalClasses: number;
+  totalCampuses: number;
+  admissions: { pending: number; accepted: number };
+  fees: {
+    monthCollected: number;
+    monthReceiptCount: number;
+    openInvoiceCount: number;
+    outstandingBalance: number;
+  };
+}
+
+export interface BiometricHealthSummary {
+  total?: number;
+  online?: number;
+  offline?: number;
+  stale?: number;
+  attention?: number;
+}
+
+export interface AiTutorResponse {
+  configured: boolean;
+  answer: string;
+}
+
+export interface AiProgressInsightResponse {
+  configured: boolean;
+  aiEnhanced: boolean;
+  summary: string;
+  metrics: {
+    attendancePct: number | null;
+    latestGpa: number | null;
+    latestGrade: string | null;
+    strongSubjects: Array<{ name: string; avgPct: number }>;
+    needsFocusSubjects: Array<{ name: string; avgPct: number }>;
+  };
+}
+
+export interface TeacherAiAssistantResponse {
+  configured: boolean;
+  content: string;
 }

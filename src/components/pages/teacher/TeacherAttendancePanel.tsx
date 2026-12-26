@@ -14,6 +14,12 @@ import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import {
+  isLikelyNetworkError,
+  listOfflineDrafts,
+  saveOfflineDraft,
+  syncOfflineDrafts,
+} from '@/lib/offlineDraftQueue';
+import {
   countTeacherAttendanceStatuses,
   deriveTeacherClassOptions,
   formatYmd,
@@ -24,6 +30,7 @@ import {
 } from '@/lib/teacher-helpers';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
+import { OfflineDraftBanner } from './OfflineDraftBanner';
 
 export interface TeacherSlotLike {
   id: string;
@@ -59,6 +66,18 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [marks, setMarks] = useState<Record<string, TeacherAttendanceStatus>>({});
   const [saving, setSaving] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncingDrafts, setSyncingDrafts] = useState(false);
+
+  const refreshPendingCount = () => {
+    void listOfflineDrafts('attendance-register').then((list) =>
+      setPendingCount(list.length),
+    );
+  };
+
+  useEffect(() => {
+    refreshPendingCount();
+  }, []);
 
   const sessionsQuery = useAppData<AcademicSessionOption, 'array'>({
     key: ['teacher-attendance-sessions'],
@@ -148,22 +167,53 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
     setMarks(next);
   }
 
+  async function handleSyncDrafts() {
+    setSyncingDrafts(true);
+    try {
+      const result = await syncOfflineDrafts('attendance-register', (item) =>
+        apiRequest(item.endpoint, {
+          method: item.method,
+          body: JSON.stringify(item.payload),
+        }),
+      );
+      refreshPendingCount();
+      if (result.synced > 0) {
+        await registerQuery.refetch();
+        showToast({
+          message: t('Synced {{count}} offline draft(s).', { count: result.synced }),
+          type: 'success',
+        });
+      }
+      if (result.failed > 0) {
+        showToast({
+          message: t('{{count}} draft(s) still waiting to sync.', {
+            count: result.failed,
+          }),
+          type: 'error',
+        });
+      }
+    } finally {
+      setSyncingDrafts(false);
+    }
+  }
+
   async function handleSave() {
     if (!activeSession || !selected || !roster.length) return;
+    const payload = {
+      academicSessionId: activeSession.id,
+      schoolClassId: selected.schoolClassId,
+      classSectionId: selected.classSectionId,
+      attendanceDate,
+      records: roster.map((student) => ({
+        studentId: student.id,
+        status: marks[student.id] ?? 'PRESENT',
+      })),
+    };
     setSaving(true);
     try {
       await apiRequest(apiEndpoint.staffOps.attendanceRegister, {
         method: 'POST',
-        body: JSON.stringify({
-          academicSessionId: activeSession.id,
-          schoolClassId: selected.schoolClassId,
-          classSectionId: selected.classSectionId,
-          attendanceDate,
-          records: roster.map((student) => ({
-            studentId: student.id,
-            status: marks[student.id] ?? 'PRESENT',
-          })),
-        }),
+        body: JSON.stringify(payload),
       });
       await registerQuery.refetch();
       showToast({
@@ -171,13 +221,29 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
         type: 'success',
       });
     } catch (error) {
-      showToast({
-        message:
-          error instanceof Error
-            ? error.message
-            : t('Could not save attendance. Please try again.'),
-        type: 'error',
-      });
+      if (isLikelyNetworkError(error)) {
+        await saveOfflineDraft({
+          id: `att-${selected.key}-${attendanceDate}`,
+          kind: 'attendance-register',
+          label: `${selected.label} · ${attendanceDate}`,
+          endpoint: apiEndpoint.staffOps.attendanceRegister,
+          method: 'POST',
+          payload,
+        });
+        refreshPendingCount();
+        showToast({
+          message: t('Offline — saved locally. Tap Sync Now when back online.'),
+          type: 'info',
+        });
+      } else {
+        showToast({
+          message:
+            error instanceof Error
+              ? error.message
+              : t('Could not save attendance. Please try again.'),
+          type: 'error',
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -214,6 +280,11 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
 
   return (
     <View className="gap-3">
+      <OfflineDraftBanner
+        count={pendingCount}
+        syncing={syncingDrafts}
+        onSync={() => void handleSyncDrafts()}
+      />
       <AppCard className="gap-3">
         <View className="flex-row items-center justify-between gap-2">
           <Pressable

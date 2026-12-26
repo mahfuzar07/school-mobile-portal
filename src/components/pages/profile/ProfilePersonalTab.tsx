@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   CalendarDays,
   GraduationCap,
+  HeartPulse,
   MapPin,
   UserRound,
 } from 'lucide-react-native';
@@ -81,6 +82,33 @@ export default function ProfilePersonalTab({
           ]}
         />
       </ProfileSectionCard>
+
+      {student.medicalProfile ? (
+        <ProfileSectionCard
+          title="Medical & Emergency"
+          subtitle="Health notes recorded by your school"
+          icon={HeartPulse}
+          tone="orange"
+        >
+          <ProfileFieldList
+            fields={[
+              {
+                label: 'Blood group',
+                value: student.medicalProfile.bloodGroup ?? student.bloodGroup,
+              },
+              { label: 'Allergies', value: student.medicalProfile.allergies },
+              {
+                label: 'Chronic conditions',
+                value: student.medicalProfile.chronicConditions,
+              },
+              { label: 'Medications', value: student.medicalProfile.medications },
+              { label: 'Emergency notes', value: student.medicalProfile.emergencyNotes },
+              { label: 'Physician', value: student.medicalProfile.physicianName },
+              { label: 'Physician phone', value: student.medicalProfile.physicianPhone },
+            ]}
+          />
+        </ProfileSectionCard>
+      ) : null}
     </>
   );
 }

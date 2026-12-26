@@ -20,6 +20,8 @@ import {
   MessageSquare,
   NotebookPen,
   Settings2,
+  ShieldCheck,
+  Sparkles,
   Timer,
   User,
   X,
@@ -78,6 +80,7 @@ const STUDENT_SECTIONS: DrawerSection[] = [
       { route: 'calendar', label: 'Calendar', Icon: CalendarDays, feature: 'school_calendar' },
       { route: 'notices', label: 'Notices & Events', Icon: Bell, feature: 'notices' },
       { route: 'message', label: 'Messages', Icon: MessageSquare, feature: 'live_chat' },
+      { route: 'ai-assistant', label: 'AI Study Assistant', Icon: Sparkles },
     ],
   },
   {
@@ -100,10 +103,12 @@ const TEACHER_SECTIONS: DrawerSection[] = [
     links: [
       { route: 'teacher-attendance', label: 'Take Attendance', Icon: CalendarCheck },
       { route: 'teacher-homework', label: 'Homework & Grading', Icon: ClipboardList, feature: 'academics_learning' },
+      { route: 'teacher-lesson-plans', label: 'Lesson Plans', Icon: BookOpen, feature: 'academics_learning' },
       { route: 'teacher-learning', label: 'Materials & Syllabus', Icon: BookOpen, feature: 'academics_learning' },
       { route: 'teacher-quizzes', label: 'Online Quizzes', Icon: Timer, feature: 'academics_learning' },
       { route: 'teacher-exams', label: 'Exams & Marks', Icon: Award, feature: 'academics_exams' },
       { route: 'teacher-leaves', label: 'Leave Requests', Icon: NotebookPen },
+      { route: 'ai-assistant', label: 'AI Assistant', Icon: Sparkles },
     ],
   },
   {
@@ -112,6 +117,36 @@ const TEACHER_SECTIONS: DrawerSection[] = [
       { route: 'calendar', label: 'Calendar', Icon: CalendarDays, feature: 'school_calendar' },
       { route: 'notices', label: 'Notices & Events', Icon: Bell, feature: 'notices' },
       { route: 'message', label: 'Messages', Icon: MessageSquare, feature: 'live_chat' },
+      { route: 'ai-assistant', label: 'AI Study Assistant', Icon: Sparkles },
+    ],
+  },
+  {
+    title: 'Account',
+    links: [
+      { route: 'notifications', label: 'Notifications', Icon: Bell },
+      { route: 'profile', label: 'Profile', Icon: User },
+      { route: 'settings', label: 'Settings', Icon: Settings2 },
+    ],
+  },
+];
+
+const ADMIN_SECTIONS: DrawerSection[] = [
+  {
+    title: 'Overview',
+    links: [
+      { route: 'home', label: 'Executive Dashboard', Icon: ShieldCheck },
+      { route: 'notices', label: 'Notices & Broadcasts', Icon: Bell, feature: 'notices' },
+      { route: 'calendar', label: 'School Calendar', Icon: CalendarDays, feature: 'school_calendar' },
+    ],
+  },
+  {
+    title: 'Operations',
+    links: [
+      { route: 'teacher-leaves', label: 'Leave Approvals', Icon: NotebookPen },
+      { route: 'teacher-attendance', label: 'Attendance Register', Icon: CalendarCheck },
+      { route: 'teacher-exams', label: 'Exams & Merit Lists', Icon: Award, feature: 'academics_exams' },
+      { route: 'teacher-lesson-plans', label: 'Lesson Plans', Icon: BookOpen, feature: 'academics_learning' },
+      { route: 'ai-assistant', label: 'AI Assistant', Icon: Sparkles },
     ],
   },
   {
@@ -139,25 +174,28 @@ export default function AppMenuDrawer() {
   const session = useSessionInfo();
 
   const isTeacher = user?.type === 'TEACHER';
+  const isAdmin = user?.type === 'ADMIN';
   const children = user?.parentProfile?.students ?? [];
-  const sections = (isTeacher ? TEACHER_SECTIONS : STUDENT_SECTIONS)
+  const sections = (isAdmin ? ADMIN_SECTIONS : isTeacher ? TEACHER_SECTIONS : STUDENT_SECTIONS)
     .map((section) => ({
       ...section,
       links: section.links.filter((link) => isFeatureEnabled(link.feature)),
     }))
     .filter((section) => section.links.length > 0);
 
-  const displayName = isTeacher
-    ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || t('Teacher')
+  const displayName = isTeacher || isAdmin
+    ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || t(isAdmin ? 'Principal / Admin' : 'Teacher')
     : user?.parentProfile?.fullName ||
       [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
       t('Student');
 
-  const roleLabel = isTeacher
-    ? t('Teacher')
-    : user?.type === 'PARENT'
-      ? t('Parent account')
-      : t('Student account');
+  const roleLabel = isAdmin
+    ? t('Principal / Admin')
+    : isTeacher
+      ? t('Teacher')
+      : user?.type === 'PARENT'
+        ? t('Parent account')
+        : t('Student account');
 
   const sessionExpiry = formatShortDate(session?.expiresAt ?? null, getAppLocale());
 

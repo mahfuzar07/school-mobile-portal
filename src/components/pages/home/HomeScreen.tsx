@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ClipboardList,
   CreditCard,
+  Sparkles,
   Timer,
 } from 'lucide-react-native';
 import { AcademicHeroCard } from '@/components/pages/academic/AcademicHeroCard';
@@ -18,6 +19,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading';
 import { HOME_QUICK_ROUTES, STUDENT_MODULES } from '@/config/modules.config';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import {
+  useParentChildrenSummary,
   usePortalHomework,
   usePortalOverview,
   usePortalQuizzes,
@@ -40,7 +42,7 @@ interface HomeScreenProps {
 export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const { t } = useTranslation();
   const locale = getAppLocale();
-  const { user, selectedStudentId } = useAuthStore();
+  const { user, selectedStudentId, selectStudent } = useAuthStore();
   const tenant = useTenantStore((s) => s.tenant);
   const { isFeatureEnabled } = useMobileEntitlements();
   const { openDrawer, openModal } = useLayoutStore();
@@ -50,6 +52,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const homeworkQuery = usePortalHomework();
   const quizzesQuery = usePortalQuizzes();
   const timetableQuery = usePortalTimetable();
+  const childrenSummaryQuery = useParentChildrenSummary();
 
   const latestResult = resultsQuery.data?.[0];
   const pendingHomeworkList = useMemo(
@@ -215,6 +218,66 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
             </Pressable>
           ) : null}
         </View>
+
+        {user?.type === 'PARENT' && (childrenSummaryQuery.data ?? []).length > 1 ? (
+          <View className="gap-2">
+            <SectionHeading title="All Children Today" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 px-5">
+              <View className="flex-row gap-2.5">
+                {(childrenSummaryQuery.data ?? []).map((child) => {
+                  const active = child.student.id === selectedStudentId;
+                  return (
+                    <Pressable
+                      key={child.student.id}
+                      onPress={() => selectStudent(child.student.id)}
+                      className={`w-52 rounded-2xl border p-3 ${
+                        active
+                          ? 'border-primary bg-primary-soft dark:bg-primary/15'
+                          : 'border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
+                      }`}
+                    >
+                      <Text numberOfLines={1} className="text-xs font-bold text-navy dark:text-slate-100">
+                        {child.student.firstName} {child.student.lastName}
+                      </Text>
+                      <Text numberOfLines={1} className="mt-0.5 text-[10.5px] text-navy-muted dark:text-slate-400">
+                        {child.classLabel ?? child.student.admissionNumber}
+                      </Text>
+                      <View className="mt-2 flex-row flex-wrap gap-1.5">
+                        <Text className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                          {child.todayStatus ?? (child.attendancePct !== null ? `${child.attendancePct}%` : '—')}
+                        </Text>
+                        <Text className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          HW: {child.pendingHomeworkCount}
+                        </Text>
+                        <Text className="rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                          {t('Due')}: {child.openInvoiceCount}
+                        </Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+        ) : null}
+
+        <Pressable
+          onPress={() => onNavigate('ai-assistant')}
+          accessibilityRole="button"
+          className="flex-row items-center gap-3 rounded-2xl border border-primary/20 bg-primary-soft px-4 py-3 active:opacity-85 dark:bg-primary/15"
+        >
+          <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary">
+            <Sparkles size={17} color="#ffffff" />
+          </View>
+          <View className="flex-1">
+            <Text className="text-xs font-bold text-navy dark:text-slate-100">
+              {t('AI Study Tutor & Progress Insights')}
+            </Text>
+            <Text className="text-[11px] text-navy-muted dark:text-slate-300">
+              {t('Ask questions or view personalized academic insights')}
+            </Text>
+          </View>
+        </Pressable>
 
         <View className="gap-3">
           <SectionHeading

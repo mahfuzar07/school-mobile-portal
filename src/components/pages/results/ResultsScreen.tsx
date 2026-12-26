@@ -7,16 +7,25 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, RotateCcw, Trophy } from 'lucide-react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { usePortalExaminations, usePortalResults } from '@/hooks/use-portal-data';
+import {
+  usePortalExaminations,
+  usePortalRechecks,
+  usePortalResults,
+} from '@/hooks/use-portal-data';
+import { apiRequest } from '@/lib/apiClient';
+import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { formatGpa, formatShortDate } from '@/lib/formatters';
 import { Tabs } from '@/components/ui/tabs';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { ExamsScheduleList } from './ExamsScheduleList';
+import { ResultAnalyticsCard } from './ResultAnalyticsCard';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
@@ -32,16 +41,63 @@ export default function ResultsScreen() {
   const { t } = useTranslation();
   const locale = getAppLocale();
   const userType = useAuthStore((s) => s.user?.type);
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const showToast = useLayoutStore((s) => s.showToast);
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const { data: results = [], isLoading, isFetching, error, refetch } =
     usePortalResults();
   const examsQuery = usePortalExaminations();
+  const rechecksQuery = usePortalRechecks();
+  const rechecks = useMemo(() => rechecksQuery.data ?? [], [rechecksQuery.data]);
+  const recheckByResult = useMemo(() => {
+    const map = new Map<string, (typeof rechecks)[number]>();
+    for (const rc of rechecks) {
+      if (!map.has(rc.publishedExamResultId)) {
+        map.set(rc.publishedExamResultId, rc);
+      }
+    }
+    return map;
+  }, [rechecks]);
   const exams = useMemo(() => examsQuery.data ?? [], [examsQuery.data]);
   const [selectedTab, setSelectedTab] = useState<'exams' | 'results' | null>(null);
   const activeTab: 'exams' | 'results' =
     selectedTab ?? (exams.length > 0 || results.length === 0 ? 'exams' : 'results');
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [recheckTargetId, setRecheckTargetId] = useState<string | null>(null);
+  const [recheckReason, setRecheckReason] = useState('');
+  const [submittingRecheck, setSubmittingRecheck] = useState(false);
   const activeExpandedId = expandedId ?? results[0]?.id ?? null;
+
+  const submitRecheck = useCallback(
+    async (resultId: string) => {
+      if (recheckReason.trim().length < 5) {
+        showToast({ message: t('Enter a brief reason (min 5 characters).'), type: 'error' });
+        return;
+      }
+      setSubmittingRecheck(true);
+      try {
+        const qs = selectedStudentId
+          ? `?studentId=${encodeURIComponent(selectedStudentId)}`
+          : '';
+        await apiRequest(`${apiEndpoint.portal.requestRecheck(resultId)}${qs}`, {
+          method: 'POST',
+          body: JSON.stringify({ reason: recheckReason.trim() }),
+        });
+        showToast({ message: t('Recheck request submitted.'), type: 'success' });
+        setRecheckTargetId(null);
+        setRecheckReason('');
+        await rechecksQuery.refetch();
+      } catch (err) {
+        showToast({
+          message: err instanceof Error ? err.message : t('Could not submit recheck request.'),
+          type: 'error',
+        });
+      } finally {
+        setSubmittingRecheck(false);
+      }
+    },
+    [recheckReason, rechecksQuery, selectedStudentId, showToast, t],
+  );
 
   const summary = useMemo(() => {
     if (!results.length) {
@@ -190,10 +246,82 @@ export default function ResultsScreen() {
               ) : null}
             </View>
           ) : null}
+
+          <View className="border-t border-canvas-border pt-2.5 dark:border-white/10">
+            {(() => {
+              const existing = recheckByResult.get(item.id);
+              if (existing) {
+                return (
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="text-[11px] font-semibold text-navy-muted dark:text-slate-300">
+                      {t('Recheck request')}
+                    </Text>
+                    <StatusBadge
+                      label={existing.status}
+                      tone={
+                        existing.status === 'APPROVED' || existing.status === 'COMPLETED'
+                          ? 'success'
+                          : existing.status === 'REJECTED'
+                            ? 'danger'
+                            : 'warning'
+                      }
+                    />
+                  </View>
+                );
+              }
+              if (recheckTargetId === item.id) {
+                return (
+                  <View className="gap-2">
+                    <TextInput
+                      value={recheckReason}
+                      onChangeText={setRecheckReason}
+                      placeholder={t('Reason for result recheck...')}
+                      multiline
+                      className="min-h-14 rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                    />
+                    <View className="flex-row gap-2">
+                      <Pressable
+                        onPress={() => {
+                          setRecheckTargetId(null);
+                          setRecheckReason('');
+                        }}
+                        className="flex-1 items-center rounded-xl border border-canvas-border py-2"
+                      >
+                        <Text className="text-xs font-semibold text-navy-muted">{t('Cancel')}</Text>
+                      </Pressable>
+                      <Pressable
+                        disabled={submittingRecheck}
+                        onPress={() => void submitRecheck(item.id)}
+                        className="flex-1 items-center rounded-xl bg-primary py-2"
+                      >
+                        <Text className="text-xs font-bold text-white">
+                          {submittingRecheck ? t('Sending...') : t('Submit Recheck')}
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                );
+              }
+              return (
+                <Pressable
+                  onPress={() => {
+                    setRecheckTargetId(item.id);
+                    setRecheckReason('');
+                  }}
+                  className="flex-row items-center gap-1.5 py-0.5"
+                >
+                  <RotateCcw size={13} color={PORTAL_COLORS.primary} />
+                  <Text className="text-xs font-semibold text-primary">
+                    {t('Request Recheck')}
+                  </Text>
+                </Pressable>
+              );
+            })()}
+          </View>
         </AppCard>
       );
     },
-    [activeExpandedId, locale, t],
+    [activeExpandedId, locale, recheckByResult, recheckReason, recheckTargetId, submitRecheck, t],
   );
 
   const listHeader = (
@@ -222,6 +350,7 @@ export default function ResultsScreen() {
           </Text>
         </View>
       </AppCard>
+      <ResultAnalyticsCard results={results} />
       <Text className="px-1 text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
         {t('Published results')}
       </Text>

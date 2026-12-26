@@ -1,17 +1,20 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { CheckCircle2, CreditCard } from 'lucide-react-native';
+import { CheckCircle2, CreditCard, Share2 } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { formatAppNumber, getAppLocale } from '@/i18n';
+import { formatFeeReceiptShareText } from '@/lib/advanced-helpers';
 import {
   formatMoneyBdt,
   formatShortDate,
   toneForInvoiceStatus,
 } from '@/lib/formatters';
 import { getInvoiceTotals, isInvoicePayable } from '@/lib/portal-helpers';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { FeeGatewayMethod, PortalFeeInvoice } from '@/types/portal';
 
@@ -34,10 +37,15 @@ export const FeeInvoiceCard = React.memo(function FeeInvoiceCard({
 }: FeeInvoiceCardProps) {
   const { t } = useTranslation();
   const locale = getAppLocale();
+  const user = useAuthStore((s) => s.user);
+  const tenant = useTenantStore((s) => s.tenant);
   const money = (v: number) => formatMoneyBdt(v, formatAppNumber);
   const totals = getInvoiceTotals(invoice);
   const canPayOnline = Boolean(selectedGateway) && isInvoicePayable(invoice);
   const issueDate = formatShortDate(invoice.issueDate ?? invoice.issuedAt, locale);
+  const studentName = user?.studentProfile
+    ? `${user.studentProfile.firstName} ${user.studentProfile.lastName}`.trim()
+    : user?.parentProfile?.fullName ?? 'Student';
 
   return (
     <AppCard className="gap-2.5">
@@ -115,9 +123,28 @@ export const FeeInvoiceCard = React.memo(function FeeInvoiceCard({
 
       {invoice.receipts.length > 0 ? (
         <View className="gap-1.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-3">
-          <Text className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
-            {t('Payment receipts')}
-          </Text>
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[10px] font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">
+              {t('Payment receipts')}
+            </Text>
+            <Pressable
+              onPress={() =>
+                void Share.share({
+                  message: formatFeeReceiptShareText(
+                    invoice,
+                    studentName,
+                    tenant?.name ?? 'Projuktik School',
+                  ),
+                }).catch(() => undefined)
+              }
+              className="flex-row items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1"
+            >
+              <Share2 size={11} color={PORTAL_COLORS.emerald} />
+              <Text className="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                {t('Share Receipt')}
+              </Text>
+            </Pressable>
+          </View>
           {invoice.receipts.map((receipt) => (
             <View key={receipt.id} className="flex-row items-center justify-between gap-2">
               <View className="flex-1">

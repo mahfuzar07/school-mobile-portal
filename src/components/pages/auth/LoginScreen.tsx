@@ -16,6 +16,7 @@ import {
   EyeOff,
   GraduationCap,
   Search,
+  ShieldCheck,
   UserRound,
   Users,
 } from 'lucide-react-native';
@@ -33,6 +34,7 @@ const roleContent: Record<AuthRole, { label: string; credential: string; placeho
   STUDENT: { label: 'Student', credential: 'Student ID', placeholder: 'Enter your school-issued Student ID', description: 'Use the Student ID and password provided by your school.', Icon: GraduationCap },
   PARENT: { label: 'Parent', credential: 'Mobile number', placeholder: '01XXXXXXXXX', description: 'Use the mobile number registered with your school.', Icon: Users },
   TEACHER: { label: 'Teacher', credential: 'Official email', placeholder: 'name@school.edu', description: 'Use your official school email and staff password.', Icon: UserRound },
+  ADMIN: { label: 'Principal / Admin', credential: 'Official email', placeholder: 'principal@school.edu', description: 'Use your school owner or admin email and password.', Icon: ShieldCheck },
 };
 
 function MiniSchoolAvatar({ school }: { school: ResolvedTenantWorkspace }) {
@@ -79,8 +81,8 @@ export default function LoginScreen({
   async function performSignIn(selectedTenantSlug?: string) {
     setPending(true);
     try {
-      if (role === 'TEACHER') {
-        await signInTeacher(identifier.trim(), password, selectedTenantSlug);
+      if (role === 'TEACHER' || role === 'ADMIN') {
+        await signInTeacher(identifier.trim(), password, selectedTenantSlug, role);
       } else {
         await signIn(identifier.trim(), password, role, selectedTenantSlug);
       }

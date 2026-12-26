@@ -15,7 +15,11 @@ import { MetricTile } from '@/components/ui/MetricTile';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { usePortalAttendance } from '@/hooks/use-portal-data';
+import { Tabs } from '@/components/ui/tabs';
+import {
+  usePortalAttendance,
+  usePortalPeriodAttendance,
+} from '@/hooks/use-portal-data';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { attendanceBreakdown } from '@/lib/portal-helpers';
@@ -82,6 +86,8 @@ export default function AttendanceScreen() {
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const { data: records = [], isLoading, isFetching, error, refetch } =
     usePortalAttendance();
+  const periodQuery = usePortalPeriodAttendance();
+  const [viewTab, setViewTab] = useState<'daily' | 'period'>('daily');
   const [filter, setFilter] = useState<AttendanceFilter>('ALL');
 
   const summary = useMemo(() => attendanceBreakdown(records), [records]);
@@ -299,11 +305,63 @@ export default function AttendanceScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Attendance"
-        subtitle="Daily attendance, punctuality & notes"
+        subtitle="Daily & period-wise attendance"
         onBackPress={() => goBack(userType)}
       />
 
-      {isLoading || error ? (
+      <View className="px-5 pt-3">
+        <Tabs
+          items={[
+            { value: 'daily', label: 'Daily' },
+            { value: 'period', label: 'Period-wise' },
+          ]}
+          value={viewTab}
+          onChange={setViewTab}
+          accessibilityLabel="Attendance view tabs"
+        />
+      </View>
+
+      {viewTab === 'period' ? (
+        <ScrollView
+          className="flex-1 px-5 pt-4"
+          contentContainerStyle={{ paddingBottom: 28, gap: 10 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={periodQuery.isFetching && !periodQuery.isLoading}
+              onRefresh={() => void periodQuery.refetch()}
+              tintColor={PORTAL_COLORS.primary}
+            />
+          }
+        >
+          {periodQuery.isLoading ? (
+            <EmptyState loading />
+          ) : periodQuery.isError ? (
+            <EmptyState
+              error={periodQuery.error?.message ?? t('Could not load period attendance.')}
+              onRetry={() => void periodQuery.refetch()}
+            />
+          ) : (periodQuery.data ?? []).length ? (
+            (periodQuery.data ?? []).map((item) => (
+              <AppCard key={item.id} className="flex-row items-center justify-between gap-3 py-3">
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {item.schoolSubject.name}
+                  </Text>
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-400">
+                    {item.classPeriod.name} ({item.classPeriod.startTime}–{item.classPeriod.endTime}) · {String(item.attendanceDate).slice(0, 10)}
+                  </Text>
+                </View>
+                <StatusBadge
+                  label={t(item.status)}
+                  tone={STATUS_META[item.status]?.tone ?? 'neutral'}
+                />
+              </AppCard>
+            ))
+          ) : (
+            <EmptyState emptyText="No period attendance records yet." />
+          )}
+        </ScrollView>
+      ) : isLoading || error ? (
         <View className="flex-1 px-5 pt-4">
           <EmptyState
             loading={isLoading}

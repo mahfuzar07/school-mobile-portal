@@ -17,6 +17,7 @@ import { apiEndpoint } from '../lib/constants/apiEndpoint';
 import { registerPushToken, unregisterPushToken } from '../lib/pushRegistration';
 import { disconnectSchoolChatSocket } from '../lib/socketClient';
 import { resetCommunicationClient } from '../lib/communicationRealtime';
+import { canAccessAdminMobile } from '../lib/advanced-helpers';
 import { doesSessionMatchTenant } from '../lib/tenant-helpers';
 import {
   extractSessionTokens,
@@ -80,7 +81,10 @@ function parseCachedSession(raw: string | null): CachedSession | null {
       !user ||
       typeof user !== 'object' ||
       typeof user.id !== 'string' ||
-      (user.type !== 'STUDENT' && user.type !== 'PARENT' && user.type !== 'TEACHER')
+      (user.type !== 'STUDENT' &&
+        user.type !== 'PARENT' &&
+        user.type !== 'TEACHER' &&
+        user.type !== 'ADMIN')
     ) {
       return null;
     }
@@ -121,6 +125,7 @@ interface AuthState {
     identifier: string,
     password: string,
     tenantSlug?: string,
+    expectedRole?: 'TEACHER' | 'ADMIN',
   ) => Promise<void>;
   forgotPassword: (phone: string) => Promise<void>;
   resetPassword: (phone: string, code: string, newPassword: string) => Promise<void>;
@@ -211,13 +216,25 @@ export const useAuthStore = create<AuthState>((set, get) => {
             status: string;
           } | null;
           permissions?: string[];
+          isSchoolOwner?: boolean;
         }>(apiEndpoint.employeeAuth.me, { method: 'GET' });
         const selectedTenant = useTenantStore.getState().tenant;
         if (selectedTenant && !doesSessionMatchTenant(emp.tenantId, selectedTenant.id)) {
           await useTenantStore.getState().clearTenant();
         }
         await rememberTenantForSession(emp.tenantId);
-        const teacher: MobileUser = {
+        const cached = await loadCachedSession();
+        const isTeacher = emp.teacherProfile?.status === 'ACTIVE';
+        const isAdmin = canAccessAdminMobile(emp.permissions, emp.isSchoolOwner);
+        const resolvedType =
+          cached?.user.type === 'ADMIN' && isAdmin
+            ? 'ADMIN'
+            : isTeacher
+              ? 'TEACHER'
+              : isAdmin
+                ? 'ADMIN'
+                : 'TEACHER';
+        const staffUser: MobileUser = {
           id: emp.id,
           tenantId: emp.tenantId,
           email: emp.officialEmail,
@@ -227,14 +244,15 @@ export const useAuthStore = create<AuthState>((set, get) => {
           employeeIDCard: emp.employeeIDCard,
           teacherProfile: emp.teacherProfile ?? null,
           permissions: Array.isArray(emp.permissions) ? emp.permissions : [],
-          type: 'TEACHER',
+          isSchoolOwner: Boolean(emp.isSchoolOwner),
+          type: resolvedType,
           isVerified: true,
         };
-        await saveCachedSession(teacher, null);
+        await saveCachedSession(staffUser, null);
         await ensureSessionStarted();
         set({
           status: 'authenticated',
-          user: teacher,
+          user: staffUser,
           selectedStudentId: null,
         });
         void registerPushToken();
@@ -363,7 +381,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
     void registerPushToken();
   },
 
-  signInTeacher: async (identifier, password, selectedTenantSlug) => {
+  signInTeacher: async (identifier, password, selectedTenantSlug, expectedRole) => {
     // Official staff emails are unique; do not constrain sign-in by a school
     // remembered from an earlier session on this device.
     const tenantSlug = selectedTenantSlug?.trim() || undefined;
@@ -391,6 +409,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       lastName?: string | null;
       employeeIDCard: string;
       isTeacher?: boolean;
+      isSchoolOwner?: boolean;
       teacherProfile?: {
         id: string;
         teacherCode?: string;
@@ -405,11 +424,12 @@ export const useAuthStore = create<AuthState>((set, get) => {
       await clearTokens();
       throw err;
     }
-    // Only employees with an active teacher profile may enter the teacher
-    // workspace; other staff (accountant, librarian, ...) must use the portal.
     const isTeacherAccount =
       emp.teacherProfile?.status === 'ACTIVE' || emp.isTeacher === true;
-    if (!isTeacherAccount) {
+    const isAdminAccount = canAccessAdminMobile(emp.permissions, emp.isSchoolOwner);
+    const wantAdmin = expectedRole === 'ADMIN';
+    const allowed = wantAdmin ? isAdminAccount : isTeacherAccount || isAdminAccount;
+    if (!allowed) {
       try {
         await apiRequest(
           apiEndpoint.employeeAuth.logout,
@@ -421,11 +441,17 @@ export const useAuthStore = create<AuthState>((set, get) => {
       } finally {
         await clearTokens();
       }
-      throw new Error('This staff account has no active teacher profile. Please sign in on the web portal.');
+      throw new Error(
+        wantAdmin
+          ? 'This account does not have Principal/Admin access permissions.'
+          : 'This staff account has no active teacher profile. Please sign in as Principal / Admin or use the web portal.',
+      );
     }
     await rememberTenantForSession(emp.tenantId);
     clearMobileQueryCache();
-    const teacher: MobileUser = {
+    const resolvedType =
+      wantAdmin || (!isTeacherAccount && isAdminAccount) ? 'ADMIN' : 'TEACHER';
+    const staffUser: MobileUser = {
       id: emp.id,
       tenantId: emp.tenantId,
       email: emp.officialEmail,
@@ -435,13 +461,14 @@ export const useAuthStore = create<AuthState>((set, get) => {
       employeeIDCard: emp.employeeIDCard,
       teacherProfile: emp.teacherProfile ?? null,
       permissions: Array.isArray(emp.permissions) ? emp.permissions : [],
-      type: 'TEACHER',
+      isSchoolOwner: Boolean(emp.isSchoolOwner),
+      type: resolvedType,
       isVerified: true,
     };
-    await saveCachedSession(teacher, null);
+    await saveCachedSession(staffUser, null);
     set({
       status: 'authenticated',
-      user: teacher,
+      user: staffUser,
       selectedStudentId: null,
     });
     void registerPushToken();

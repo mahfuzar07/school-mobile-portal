@@ -1,6 +1,7 @@
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type {
+  ParentChildSummary,
   PortalAttendanceRecord,
   PortalCalendarEvent,
   PortalCampusServices,
@@ -12,7 +13,9 @@ import type {
   PortalLearningResponse,
   PortalLeaveApplication,
   PortalOverview,
+  PortalPeriodAttendanceRecord,
   PortalQuiz,
+  PortalResultRecheck,
   PortalTimetableSlot,
 } from '@/types/portal';
 import { useAppData } from './use-appdata';
@@ -165,5 +168,38 @@ export function usePortalCalendar() {
     responseType: 'array',
     enabled: Boolean(selectedStudentId),
     staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function usePortalPeriodAttendance() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalPeriodAttendanceRecord, 'array'>({
+    key: ['portal-period-attendance', selectedStudentId],
+    api: apiEndpoint.portal.periodAttendance,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function usePortalRechecks() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalResultRecheck, 'array'>({
+    key: ['portal-rechecks', selectedStudentId],
+    api: apiEndpoint.portal.rechecks,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function useParentChildrenSummary() {
+  const user = useAuthStore((s) => s.user);
+  const isParent = user?.type === 'PARENT';
+  return useAppData<ParentChildSummary, 'array'>({
+    key: ['portal-children-summary', user?.id],
+    api: apiEndpoint.portal.childrenSummary,
+    responseType: 'array',
+    enabled: isParent,
   });
 }

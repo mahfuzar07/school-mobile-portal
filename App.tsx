@@ -49,7 +49,7 @@ type SchoolSelectReturn = 'role-select' | 'login';
 const ONBOARDING_KEY = 'educore-onboarding-complete';
 const AUTH_ROLE_KEY = 'educore-auth-role';
 const isAuthRole = (value: string | null): value is AuthRole =>
-  value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
+  value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER' || value === 'ADMIN';
 
 type SplashScreenModule = typeof import('expo-splash-screen');
 let splashScreenModule: SplashScreenModule | null = null;

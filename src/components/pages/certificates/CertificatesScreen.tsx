@@ -1,20 +1,25 @@
 import { useTranslation } from 'react-i18next';
 import React, { useMemo } from 'react';
 import {
+  Pressable,
   RefreshControl,
   ScrollView,
+  Share,
   View,
 } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { Award, FileText, ShieldCheck } from 'lucide-react-native';
+import { Award, FileText, Share2, ShieldCheck } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { usePortalCertificates } from '@/hooks/use-portal-data';
+import { VerificationQrCard } from '@/components/ui/VerificationQrCard';
+import { usePortalCertificates, usePortalOverview } from '@/hooks/use-portal-data';
+import { formatCertificateShareText } from '@/lib/advanced-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
+import { useTenantStore } from '@/stores/useTenantStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 
@@ -24,6 +29,12 @@ export default function CertificatesScreen() {
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const { data: certificates = [], isLoading, isFetching, error, refetch } =
     usePortalCertificates();
+  const overview = usePortalOverview().data;
+  const tenant = useTenantStore((s) => s.tenant);
+  const studentName = overview?.student
+    ? `${overview.student.firstName} ${overview.student.lastName}`.trim()
+    : 'Student';
+  const schoolName = tenant?.name ?? 'Projuktik School';
 
   const admitCards = useMemo(
     () => certificates.filter((cert) => cert.type === 'ADMIT_CARD').length,
@@ -145,11 +156,36 @@ export default function CertificatesScreen() {
                     </View>
                   </View>
 
-                  <View className="flex-row items-center gap-1.5">
-                    <ShieldCheck size={13} color={PORTAL_COLORS.emerald} />
-                    <Text className="flex-1 text-[10.5px] text-navy-muted dark:text-slate-400">
-                      {t('Share this code with the school to verify authenticity.')}
-                    </Text>
+                  <View className="flex-row items-center gap-3">
+                    <VerificationQrCard
+                      value={`CERT:${cert.certificateNumber}:${cert.verificationCode}`}
+                      size={74}
+                    />
+                    <View className="flex-1 gap-2">
+                      <View className="flex-row items-center gap-1.5">
+                        <ShieldCheck size={13} color={PORTAL_COLORS.emerald} />
+                        <Text className="flex-1 text-[10.5px] text-navy-muted dark:text-slate-400">
+                          {t('Share this code with the school to verify authenticity.')}
+                        </Text>
+                      </View>
+                      <Pressable
+                        onPress={() =>
+                          void Share.share({
+                            message: formatCertificateShareText(
+                              cert,
+                              studentName,
+                              schoolName,
+                            ),
+                          }).catch(() => undefined)
+                        }
+                        className="flex-row items-center justify-center gap-1.5 rounded-xl border border-primary/30 bg-primary-soft py-2 active:opacity-80 dark:bg-white/10"
+                      >
+                        <Share2 size={13} color={PORTAL_COLORS.primary} />
+                        <Text className="text-xs font-bold text-primary">
+                          {t('Share')}
+                        </Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </AppCard>
               );

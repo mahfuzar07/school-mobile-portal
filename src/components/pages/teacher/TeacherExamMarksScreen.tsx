@@ -15,9 +15,16 @@ import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs } from '@/components/ui/tabs';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import {
+  isLikelyNetworkError,
+  listOfflineDrafts,
+  saveOfflineDraft,
+  syncOfflineDrafts,
+} from '@/lib/offlineDraftQueue';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
@@ -29,6 +36,8 @@ import type {
 } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { TeacherExamComposer } from './TeacherExamComposer';
+import { TeacherExamMeritPanel } from './TeacherExamMeritPanel';
+import { OfflineDraftBanner } from './OfflineDraftBanner';
 
 interface MarkDraft {
   writtenMarks: string;
@@ -48,9 +57,22 @@ export default function TeacherExamMarksScreen() {
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
+  const [sectionTab, setSectionTab] = useState<'marks' | 'merit'>('marks');
   const [composerMode, setComposerMode] = useState<'exam' | 'schedule' | null>(null);
   const [drafts, setDrafts] = useState<Record<string, MarkDraft>>({});
   const [saving, setSaving] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [syncingDrafts, setSyncingDrafts] = useState(false);
+
+  const refreshPendingCount = () => {
+    void listOfflineDrafts('exam-marks').then((list) =>
+      setPendingCount(list.length),
+    );
+  };
+
+  useEffect(() => {
+    refreshPendingCount();
+  }, []);
 
   const slotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
     key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
@@ -106,6 +128,36 @@ export default function TeacherExamMarksScreen() {
     setDrafts(next);
   }, [markSheet?.schedule.id, markSheet?.entries]);
 
+  async function handleSyncDrafts() {
+    setSyncingDrafts(true);
+    try {
+      const result = await syncOfflineDrafts('exam-marks', (item) =>
+        apiRequest(item.endpoint, {
+          method: item.method,
+          body: JSON.stringify(item.payload),
+        }),
+      );
+      refreshPendingCount();
+      if (result.synced > 0) {
+        await markSheetQuery.refetch();
+        showToast({
+          message: t('Synced {{count}} offline draft(s).', { count: result.synced }),
+          type: 'success',
+        });
+      }
+      if (result.failed > 0) {
+        showToast({
+          message: t('{{count}} draft(s) still waiting to sync.', {
+            count: result.failed,
+          }),
+          type: 'error',
+        });
+      }
+    } finally {
+      setSyncingDrafts(false);
+    }
+  }
+
   async function saveMarks(submitForApproval = false) {
     if (!markSheet || !activeScheduleId) return;
     const entries = markSheet.entries.map((row) => {
@@ -123,11 +175,13 @@ export default function TeacherExamMarksScreen() {
         isAbsent: draft.isAbsent,
       };
     });
+    const endpoint = apiEndpoint.staffOps.examMarks(activeScheduleId);
+    const payload = { entries, submitForApproval };
     setSaving(true);
     try {
-      await apiRequest(apiEndpoint.staffOps.examMarks(activeScheduleId), {
+      await apiRequest(endpoint, {
         method: 'POST',
-        body: JSON.stringify({ entries, submitForApproval }),
+        body: JSON.stringify(payload),
       });
       showToast({
         message: submitForApproval
@@ -137,10 +191,26 @@ export default function TeacherExamMarksScreen() {
       });
       await markSheetQuery.refetch();
     } catch (err) {
-      showToast({
-        message: err instanceof Error ? err.message : t('Could not save exam marks.'),
-        type: 'error',
-      });
+      if (isLikelyNetworkError(err)) {
+        await saveOfflineDraft({
+          id: `marks-${activeScheduleId}-${submitForApproval ? 'sub' : 'draft'}`,
+          kind: 'exam-marks',
+          label: `${activeScheduleId} (${submitForApproval ? 'Submit' : 'Draft'})`,
+          endpoint,
+          method: 'POST',
+          payload,
+        });
+        refreshPendingCount();
+        showToast({
+          message: t('Offline — saved locally. Tap Sync Now when back online.'),
+          type: 'info',
+        });
+      } else {
+        showToast({
+          message: err instanceof Error ? err.message : t('Could not save exam marks.'),
+          type: 'error',
+        });
+      }
     } finally {
       setSaving(false);
     }
@@ -177,6 +247,22 @@ export default function TeacherExamMarksScreen() {
           />
         }
       >
+        <Tabs
+          items={[
+            { value: 'marks', label: 'Mark Sheet' },
+            { value: 'merit', label: 'Merit List' },
+          ]}
+          value={sectionTab}
+          onChange={setSectionTab}
+          accessibilityLabel="Exam marks and merit list"
+        />
+
+        <OfflineDraftBanner
+          count={pendingCount}
+          syncing={syncingDrafts}
+          onSync={() => void handleSyncDrafts()}
+        />
+
         {composerMode ? (
           <TeacherExamComposer
             mode={composerMode}
@@ -241,6 +327,10 @@ export default function TeacherExamMarksScreen() {
               </ScrollView>
             </View>
 
+            {sectionTab === 'merit' ? (
+              <TeacherExamMeritPanel examId={activeExamId} />
+            ) : (
+            <>
             <View className="gap-1.5">
               <View className="flex-row items-center justify-between px-1">
                 <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
@@ -447,6 +537,8 @@ export default function TeacherExamMarksScreen() {
                 </View>
               </>
             ) : null}
+            </>
+            )}
           </>
         )}
       </KeyboardAwareScrollView>

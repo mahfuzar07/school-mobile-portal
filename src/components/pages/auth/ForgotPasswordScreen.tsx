@@ -22,7 +22,7 @@ export default function ForgotPasswordScreen({ role, onBack }: { role: AuthRole;
   const [otpSent, setOtpSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isTeacher = role === 'TEACHER';
+  const isTeacher = role === 'TEACHER' || role === 'ADMIN';
 
   async function handleContinue() {
     setError(null);

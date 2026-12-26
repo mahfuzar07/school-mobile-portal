@@ -4,13 +4,21 @@ import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 import {
   BookOpen,
+  Clock,
   GraduationCap,
   Settings2,
   UserRound,
 } from 'lucide-react-native';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { useAppData } from '@/hooks/use-appdata';
+import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatShortDate } from '@/lib/formatters';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type { MobileUser, TeacherTimetableSlot } from '@/types/portal';
+import type {
+  MobileUser,
+  StaffAttendanceItem,
+  TeacherTimetableSlot,
+} from '@/types/portal';
 import {
   ProfileFieldList,
   ProfileSectionCard,
@@ -26,6 +34,16 @@ export default function ProfileTeacherView({
   onOpenSettings: () => void;
 }) {
   const { t } = useTranslation();
+  const attendanceQuery = useAppData<StaffAttendanceItem, 'array'>({
+    key: ['my-staff-attendance', user.id],
+    api: apiEndpoint.staffOps.myStaffAttendance,
+    responseType: 'array',
+  });
+  const attendanceRows = attendanceQuery.data ?? [];
+  const presentCount = attendanceRows.filter((r) => r.status === 'PRESENT').length;
+  const lateCount = attendanceRows.filter((r) => r.status === 'LATE' || r.isLate).length;
+  const absentCount = attendanceRows.filter((r) => r.status === 'ABSENT').length;
+
   const subjects = [
     ...new Set(
       slots
@@ -89,6 +107,73 @@ export default function ProfileTeacherView({
               ))}
             </View>
           </View>
+        ) : null}
+      </ProfileSectionCard>
+
+      <ProfileSectionCard
+        title="My Attendance"
+        subtitle="Recent biometric and register punches"
+        icon={Clock}
+        tone="emerald"
+      >
+        <View className="flex-row gap-2">
+          <View className="flex-1 items-center rounded-xl bg-emerald-500/10 py-2">
+            <Text className="text-base font-bold text-emerald-700 dark:text-emerald-300">
+              {presentCount}
+            </Text>
+            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+              {t('Present')}
+            </Text>
+          </View>
+          <View className="flex-1 items-center rounded-xl bg-amber-500/10 py-2">
+            <Text className="text-base font-bold text-amber-700 dark:text-amber-300">
+              {lateCount}
+            </Text>
+            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+              {t('Late')}
+            </Text>
+          </View>
+          <View className="flex-1 items-center rounded-xl bg-rose-500/10 py-2">
+            <Text className="text-base font-bold text-rose-700 dark:text-rose-300">
+              {absentCount}
+            </Text>
+            <Text className="text-[10px] font-semibold text-navy-muted dark:text-slate-400">
+              {t('Absent')}
+            </Text>
+          </View>
+        </View>
+        {attendanceRows.slice(0, 5).map((row) => (
+          <View
+            key={row.id}
+            className="flex-row items-center justify-between gap-2 border-t border-canvas-border pt-2 dark:border-white/10"
+          >
+            <View className="flex-1">
+              <Text className="text-xs font-semibold text-navy dark:text-slate-100">
+                {formatShortDate(row.attendanceDate)}
+              </Text>
+              <Text className="text-[10.5px] text-navy-muted dark:text-slate-400">
+                {row.checkInAt ? row.checkInAt.slice(11, 16) : '—'} →{' '}
+                {row.checkOutAt ? row.checkOutAt.slice(11, 16) : '—'}
+              </Text>
+            </View>
+            <StatusBadge
+              label={row.status}
+              tone={
+                row.status === 'PRESENT'
+                  ? 'success'
+                  : row.status === 'LATE'
+                    ? 'warning'
+                    : row.status === 'ABSENT'
+                      ? 'danger'
+                      : 'info'
+              }
+            />
+          </View>
+        ))}
+        {!attendanceRows.length && !attendanceQuery.isLoading ? (
+          <Text className="text-xs text-navy-muted dark:text-slate-400">
+            {t('No staff attendance records found yet.')}
+          </Text>
         ) : null}
       </ProfileSectionCard>
 

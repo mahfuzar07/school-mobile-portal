@@ -7,6 +7,7 @@ import {
   CalendarDays,
   CheckCircle2,
   Droplet,
+  QrCode,
   Sparkles,
 } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -31,6 +32,7 @@ import ProfileDocumentsTab from './ProfileDocumentsTab';
 import ProfileHistoryTab from './ProfileHistoryTab';
 import ProfilePersonalTab from './ProfilePersonalTab';
 import ProfileTeacherView from './ProfileTeacherView';
+import { StudentIdCardModal } from './StudentIdCardModal';
 
 type ProfileTab =
   | 'personal'
@@ -74,7 +76,9 @@ export default function ProfileScreen() {
   const { openDrawer } = useLayoutStore();
   const navigate = useMobileNavigationStore((s) => s.setActiveTab);
   const [tab, setTab] = useState<ProfileTab>('personal');
+  const [idCardOpen, setIdCardOpen] = useState(false);
 
+  const isStaff = user?.type === 'TEACHER' || user?.type === 'ADMIN';
   const teacherProfileId = user?.teacherProfile?.id;
   const teacherSlotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
     key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
@@ -89,7 +93,7 @@ export default function ProfileScreen() {
     api: apiEndpoint.portal.profile,
     queryParams: selectedStudentId ? { studentId: selectedStudentId } : undefined,
     responseType: 'single',
-    enabled: Boolean(selectedStudentId && user?.type !== 'TEACHER'),
+    enabled: Boolean(selectedStudentId && !isStaff),
   });
 
   const student = profileQuery.data;
@@ -101,8 +105,9 @@ export default function ProfileScreen() {
     : null;
   const displayName = student
     ? `${student.firstName} ${student.lastName}`.trim()
-    : user?.type === 'TEACHER'
-      ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Teacher'
+    : isStaff
+      ? `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() ||
+        (user?.type === 'ADMIN' ? 'Principal / Admin' : 'Teacher')
       : user?.parentProfile?.fullName ?? 'Student';
 
   const children = user?.parentProfile?.students ?? [];
@@ -113,9 +118,11 @@ export default function ProfileScreen() {
   const roleLabel =
     user?.type === 'PARENT'
       ? `${t('Parent')} · ${selectedChild?.relation ?? t('Family account')}`
-      : user?.type === 'TEACHER'
-        ? t('Teacher')
-        : t('Student');
+      : user?.type === 'ADMIN'
+        ? t('Principal / Admin')
+        : user?.type === 'TEACHER'
+          ? t('Teacher')
+          : t('Student');
 
   const subtitle = student?.admissionNumber
     ? `ID-${student.admissionNumber}`
@@ -168,7 +175,7 @@ export default function ProfileScreen() {
         }
       />
 
-      {profileQuery.isLoading && user?.type !== 'TEACHER' ? (
+      {profileQuery.isLoading && !isStaff ? (
         <ScreenSkeleton />
       ) : profileQuery.isError ? (
         <EmptyState
@@ -202,6 +209,24 @@ export default function ProfileScreen() {
                 <CalendarDays size={17} color="#64748b" />
               </View>
 
+              <Pressable
+                onPress={() => setIdCardOpen(true)}
+                accessibilityRole="button"
+                className="flex-row items-center justify-center gap-2 rounded-2xl border border-primary/25 bg-primary-soft py-3 active:opacity-85 dark:bg-primary/15"
+              >
+                <QrCode size={16} color="#ea580c" />
+                <Text className="text-xs font-bold text-primary">
+                  {t('View Digital ID Card (QR)')}
+                </Text>
+              </Pressable>
+
+              <StudentIdCardModal
+                visible={idCardOpen}
+                student={student}
+                classLabel={schoolClassLabel}
+                onClose={() => setIdCardOpen(false)}
+              />
+
               <Tabs
                 items={TABS.map(({ key, label }) => ({ value: key, label }))}
                 value={tab}
@@ -221,7 +246,7 @@ export default function ProfileScreen() {
                 <ProfileHistoryTab student={student} />
               )}
             </>
-          ) : user?.type === 'TEACHER' ? (
+          ) : isStaff ? (
             <ProfileTeacherView
               user={user}
               slots={teacherSlotsQuery.data ?? []}

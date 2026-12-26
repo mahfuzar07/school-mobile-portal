@@ -10,11 +10,12 @@ import type { TeacherTimetableSlot } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import TeacherAttendancePanel from './TeacherAttendancePanel';
 import { TeacherAttendanceSummaryPanel } from './TeacherAttendanceSummaryPanel';
+import { TeacherPeriodAttendancePanel } from './TeacherPeriodAttendancePanel';
 
 export default function TeacherAttendanceScreen() {
   const user = useAuthStore((s) => s.user);
   const teacherProfileId = user?.teacherProfile?.id;
-  const [tab, setTab] = useState<'register' | 'summary'>('register');
+  const [tab, setTab] = useState<'register' | 'periods' | 'summary'>('register');
 
   const slotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
     key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
@@ -33,6 +34,7 @@ export default function TeacherAttendanceScreen() {
         <Tabs
           items={[
             { value: 'register', label: 'Take Register' },
+            { value: 'periods', label: 'Periods' },
             { value: 'summary', label: 'Class Summary' },
           ]}
           value={tab}
@@ -60,6 +62,8 @@ export default function TeacherAttendanceScreen() {
           />
         ) : tab === 'register' ? (
           <TeacherAttendancePanel slots={slotsQuery.data ?? []} />
+        ) : tab === 'periods' ? (
+          <TeacherPeriodAttendancePanel slots={slotsQuery.data ?? []} />
         ) : (
           <TeacherAttendanceSummaryPanel slots={slotsQuery.data ?? []} />
         )}

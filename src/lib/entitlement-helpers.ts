@@ -23,6 +23,11 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
   'teacher-homework': 'academics_learning',
   'teacher-leaves': null,
   'teacher-exams': 'academics_exams',
+  'teacher-learning': 'academics_learning',
+  'teacher-quizzes': 'academics_learning',
+  'teacher-lesson-plans': 'academics_learning',
+  'ai-assistant': null,
+  'admin-home': null,
 };
 
 export const ENTITLEMENT_ERROR_CODES = new Set([

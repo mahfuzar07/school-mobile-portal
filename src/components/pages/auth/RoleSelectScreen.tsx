@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import { GraduationCap, Users, UserRound, ArrowRight, Building2 } from 'lucide-react-native';
+import { GraduationCap, Users, UserRound, ArrowRight, Building2, ShieldCheck } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
 import { getSchoolInitials } from '@/lib/tenant-helpers';
 import { useTenantStore } from '@/stores/useTenantStore';
@@ -14,6 +14,7 @@ const roles: Array<{ key: AuthRole; title: string; description: string; Icon: ty
   { key: 'STUDENT', title: 'Student', description: 'Your learning, results and school day.', Icon: GraduationCap },
   { key: 'PARENT', title: 'Parent', description: 'Stay close to your child’s progress.', Icon: Users },
   { key: 'TEACHER', title: 'Teacher', description: 'Your classes, schedule and school work.', Icon: UserRound },
+  { key: 'ADMIN', title: 'Principal / Admin', description: 'School overview, approvals & broadcasts.', Icon: ShieldCheck },
 ];
 
 export default function RoleSelectScreen({

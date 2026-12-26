@@ -4,12 +4,16 @@ import { Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
+  Bell,
   BookOpen,
   CalendarCheck,
+  CalendarDays,
   ClipboardList,
   CreditCard,
   Home,
   MessageSquare,
+  NotebookPen,
+  ShieldCheck,
   User,
 } from 'lucide-react-native';
 import { filterTabsByEntitlements } from '@/lib/entitlement-helpers';
@@ -43,6 +47,14 @@ const TEACHER_TABS: TabDefinition[] = [
   { key: 'profile', label: 'Profile', Icon: User },
 ];
 
+const ADMIN_TABS: TabDefinition[] = [
+  { key: 'home', label: 'Executive', Icon: ShieldCheck },
+  { key: 'teacher-leaves', label: 'Leaves', Icon: NotebookPen },
+  { key: 'notices', label: 'Notices', Icon: Bell },
+  { key: 'calendar', label: 'Calendar', Icon: CalendarDays },
+  { key: 'profile', label: 'Profile', Icon: User },
+];
+
 interface BottomTabBarProps {
   activeTab: AppRoute;
   userType?: PortalUserType;
@@ -59,7 +71,12 @@ export function BottomTabBar({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isDark = useThemeStore((s) => s.isDark);
-  const baseTabs = userType === 'TEACHER' ? TEACHER_TABS : STUDENT_TABS;
+  const baseTabs =
+    userType === 'ADMIN'
+      ? ADMIN_TABS
+      : userType === 'TEACHER'
+        ? TEACHER_TABS
+        : STUDENT_TABS;
   const tabs = filterTabsByEntitlements(baseTabs, entitlements);
 
   const backgroundColor = isDark ? '#151b2b' : '#ffffff';

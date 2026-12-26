@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import * as DocumentPicker from 'expo-document-picker';
 import {
   ActivityIndicator,
   Pressable,
@@ -16,6 +17,7 @@ import {
   Link as LinkIcon,
   Plus,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
@@ -62,6 +64,7 @@ export default function TeacherLearningScreen() {
   const [materialType, setMaterialType] =
     useState<(typeof MATERIAL_TYPES)[number]>('NOTES');
   const [saving, setSaving] = useState(false);
+  const [uploadingFile, setUploadingFile] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   const sessionsQuery = useAppData<AcademicSessionOption, 'array'>({
@@ -169,6 +172,55 @@ export default function TeacherLearningScreen() {
       });
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handlePickAndUpload() {
+    if (!activeSession?.id || !selectedSubject) {
+      showToast({
+        message: t('No assigned class/subject found.'),
+        type: 'error',
+      });
+      return;
+    }
+    const result = await DocumentPicker.getDocumentAsync({
+      copyToCacheDirectory: true,
+      multiple: false,
+    });
+    if (result.canceled || !result.assets?.[0]) return;
+    const asset = result.assets[0];
+    setUploadingFile(true);
+    try {
+      const form = new FormData();
+      form.append('file', {
+        uri: asset.uri,
+        name: asset.name || 'material.pdf',
+        type: asset.mimeType || 'application/octet-stream',
+      } as unknown as Blob);
+      form.append('academicSessionId', activeSession.id);
+      form.append('schoolClassId', selectedSubject.schoolClassId);
+      form.append('schoolSubjectId', selectedSubject.schoolSubjectId);
+      form.append('title', title.trim() || asset.name || 'Study Material');
+      if (description.trim()) form.append('description', description.trim());
+      form.append('materialType', materialType);
+
+      await apiRequest(apiEndpoint.staffOps.uploadMaterial, {
+        method: 'POST',
+        body: form,
+      });
+      showToast({ message: t('File uploaded successfully.'), type: 'success' });
+      setTitle('');
+      setDescription('');
+      setFileUrl('');
+      setFormOpen(false);
+      await materialsQuery.refetch();
+    } catch (err) {
+      showToast({
+        message: err instanceof Error ? err.message : t('File upload failed.'),
+        type: 'error',
+      });
+    } finally {
+      setUploadingFile(false);
     }
   }
 
@@ -335,6 +387,22 @@ export default function TeacherLearningScreen() {
                   autoCapitalize="none"
                   className="rounded-xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
                 />
+                <Pressable
+                  disabled={uploadingFile || saving}
+                  onPress={() => void handlePickAndUpload()}
+                  className="flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-primary/50 bg-primary-soft py-2.5 active:opacity-80 dark:bg-primary/15"
+                >
+                  {uploadingFile ? (
+                    <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
+                  ) : (
+                    <>
+                      <Upload size={14} color={PORTAL_COLORS.primary} />
+                      <Text className="text-xs font-bold text-primary">
+                        {t('Pick & Upload File')}
+                      </Text>
+                    </>
+                  )}
+                </Pressable>
               </>
             ) : null}
             <Pressable

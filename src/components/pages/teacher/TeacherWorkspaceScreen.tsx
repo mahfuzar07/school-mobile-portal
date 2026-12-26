@@ -12,6 +12,8 @@ import {
   Clock,
   MapPin,
   NotebookPen,
+  Repeat,
+  Sparkles,
   Timer,
 } from 'lucide-react-native';
 import { HomeLatestNoticesSection } from '@/components/pages/home/HomeLatestNoticesSection';
@@ -26,12 +28,16 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppData } from '@/hooks/use-appdata';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
-import { getDayEnumFromDate, TEACHER_DAY_ORDER } from '@/lib/teacher-helpers';
+import { formatYmd, getDayEnumFromDate, TEACHER_DAY_ORDER } from '@/lib/teacher-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import type { AppRoute } from '@/stores/useMobileNavigationStore';
-import type { PublicSchoolNotice, TeacherTimetableSlot } from '@/types/portal';
+import type {
+  PublicSchoolNotice,
+  TeacherSubstitution,
+  TeacherTimetableSlot,
+} from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
 
 interface TeacherWorkspaceScreenProps {
@@ -50,11 +56,19 @@ export default function TeacherWorkspaceScreen({
 
   const teacherProfileId = user?.teacherProfile?.id;
   const todayDay = getDayEnumFromDate(new Date());
+  const todayYmd = formatYmd(new Date());
 
   const slotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
     key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
     api: apiEndpoint.staffOps.timetable,
     queryParams: teacherProfileId ? { teacherId: teacherProfileId } : undefined,
+    responseType: 'array',
+  });
+
+  const substitutionsQuery = useAppData<TeacherSubstitution, 'array'>({
+    key: ['teacher-substitutions', todayYmd],
+    api: apiEndpoint.staffOps.substitutions,
+    queryParams: { substitutionDate: todayYmd },
     responseType: 'array',
   });
 
@@ -79,6 +93,12 @@ export default function TeacherWorkspaceScreen({
     [slots, selectedDay],
   );
 
+  const todaySubstitutions = useMemo(() => {
+    const all = substitutionsQuery.data ?? [];
+    if (!teacherProfileId) return all;
+    return all.filter((sub) => sub.substituteTeacherId === teacherProfileId);
+  }, [substitutionsQuery.data, teacherProfileId]);
+
   const quickActions: Array<{
     label: string;
     route: AppRoute;
@@ -91,6 +111,8 @@ export default function TeacherWorkspaceScreen({
     { label: 'Leaves', route: 'teacher-leaves', Icon: NotebookPen },
     { label: 'Materials', route: 'teacher-learning', Icon: BookOpen, feature: 'academics_learning' },
     { label: 'Quizzes', route: 'teacher-quizzes', Icon: Timer, feature: 'academics_learning' },
+    { label: 'Lesson Plans', route: 'teacher-lesson-plans', Icon: ClipboardList, feature: 'academics_learning' },
+    { label: 'AI Assistant', route: 'ai-assistant', Icon: Sparkles },
   ];
   const visibleActions = quickActions.filter((action) =>
     isFeatureEnabled(action.feature),
@@ -201,6 +223,44 @@ export default function TeacherWorkspaceScreen({
             tone="success"
           />
         </View>
+
+        {todaySubstitutions.length ? (
+          <AppCard className="gap-2.5 border-amber-500/40 bg-amber-500/10 py-3.5">
+            <View className="flex-row items-center gap-2">
+              <Repeat size={15} color="#d97706" />
+              <Text className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                {t('Proxy / Substitution Classes')} ({todaySubstitutions.length})
+              </Text>
+            </View>
+            {todaySubstitutions.map((sub) => (
+              <View
+                key={sub.id}
+                className="flex-row items-center justify-between gap-2 rounded-xl bg-white/80 px-3 py-2 dark:bg-navy-card/70"
+              >
+                <View className="flex-1">
+                  <Text className="text-xs font-bold text-navy dark:text-slate-100">
+                    {sub.timetableSlot?.schoolSubject?.name ?? t('Substitution class')}
+                  </Text>
+                  <Text className="text-[11px] text-navy-muted dark:text-slate-400">
+                    {[
+                      sub.timetableSlot?.schoolClass?.name,
+                      sub.timetableSlot?.classSection?.name,
+                      sub.timetableSlot?.schoolRoom?.name,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || sub.reason || t('Assigned proxy period')}
+                  </Text>
+                </View>
+                {sub.timetableSlot?.startTime ? (
+                  <StatusBadge
+                    label={`${sub.timetableSlot.startTime.slice(0, 5)}`}
+                    tone="warning"
+                  />
+                ) : null}
+              </View>
+            ))}
+          </AppCard>
+        ) : null}
 
         {onNavigate && visibleActions.length ? (
           <View className="gap-2.5">

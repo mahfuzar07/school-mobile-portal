@@ -1,5 +1,7 @@
 import React from 'react';
 import AcademicScreen from '@/components/pages/academic/AcademicScreen';
+import AdminWorkspaceScreen from '@/components/pages/admin/AdminWorkspaceScreen';
+import AiAssistantScreen from '@/components/pages/ai/AiAssistantScreen';
 import AttendanceScreen from '@/components/pages/attendance/AttendanceScreen';
 import CalendarScreen from '@/components/pages/calendar/CalendarScreen';
 import CampusServicesScreen from '@/components/pages/campus/CampusServicesScreen';
@@ -20,6 +22,7 @@ import TeacherAttendanceScreen from '@/components/pages/teacher/TeacherAttendanc
 import TeacherExamMarksScreen from '@/components/pages/teacher/TeacherExamMarksScreen';
 import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScreen';
 import TeacherLearningScreen from '@/components/pages/teacher/TeacherLearningScreen';
+import TeacherLessonPlansScreen from '@/components/pages/teacher/TeacherLessonPlansScreen';
 import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
 import TeacherQuizzesScreen from '@/components/pages/teacher/TeacherQuizzesScreen';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
@@ -42,11 +45,17 @@ export function ScreenRegistry({
 }: ScreenRegistryProps) {
   switch (activeTab) {
     case 'home':
-      return userType === 'TEACHER' ? (
+      return userType === 'ADMIN' ? (
+        <AdminWorkspaceScreen onNavigate={onNavigate} />
+      ) : userType === 'TEACHER' ? (
         <TeacherWorkspaceScreen onNavigate={onNavigate} />
       ) : (
         <HomeScreen onNavigate={onNavigate} />
       );
+    case 'admin-home':
+      return <AdminWorkspaceScreen onNavigate={onNavigate} />;
+    case 'ai-assistant':
+      return <AiAssistantScreen />;
     case 'message':
       return <MessagesScreen />;
     case 'calendar':
@@ -81,6 +90,8 @@ export function ScreenRegistry({
       return <TeacherExamMarksScreen />;
     case 'teacher-learning':
       return <TeacherLearningScreen />;
+    case 'teacher-lesson-plans':
+      return <TeacherLessonPlansScreen />;
     case 'teacher-quizzes':
       return <TeacherQuizzesScreen />;
     case 'fees':
