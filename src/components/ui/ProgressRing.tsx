@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import Svg, { Circle } from 'react-native-svg';
 import { PORTAL_COLORS } from '@/theme/tokens';
 

@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
+import { Text } from '@/components/ui/AppText';
 import { KeyRound, Mail, Smartphone } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
 import { Input } from '@/components/ui/input';
@@ -68,8 +70,8 @@ export default function ForgotPasswordScreen({ role, onBack }: { role: AuthRole;
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-canvas dark:bg-navy-dark" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
+      <KeyboardAwareScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View className="mb-5 self-start"><AuthBackButton onPress={onBack} /></View>
         <View className="items-center">
           <View className="h-[62px] w-[62px] items-center justify-center rounded-[22px] bg-primary-soft dark:bg-white/10">
@@ -107,7 +109,7 @@ export default function ForgotPasswordScreen({ role, onBack }: { role: AuthRole;
             {pending ? <ActivityIndicator color="#ffffff" /> : <><KeyRound size={16} color="#ffffff" /><Text className="text-sm font-semibold text-white">{t(otpSent ? 'Reset password' : 'Send reset code')}</Text></>}
           </Pressable>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

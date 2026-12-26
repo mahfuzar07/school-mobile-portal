@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useTranslation } from 'react-i18next';
 

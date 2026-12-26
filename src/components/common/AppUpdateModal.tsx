@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Modal, Pressable, Text, View } from 'react-native';
+import { AppState, Modal, Pressable, View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { DownloadCloud, RefreshCw } from 'lucide-react-native';
 import {
   getInstalledAppVersion,

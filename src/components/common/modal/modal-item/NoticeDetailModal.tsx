@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { X } from 'lucide-react-native';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { StatusBadge } from '@/components/ui/StatusBadge';

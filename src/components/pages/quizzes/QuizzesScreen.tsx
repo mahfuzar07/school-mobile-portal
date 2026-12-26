@@ -3,11 +3,11 @@ import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
 import {
   Award,
   Check,
@@ -142,7 +142,7 @@ export default function QuizzesScreen() {
       : 0;
 
     return (
-      <View className="flex-1 bg-canvas dark:bg-navy-dark">
+      <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
         <ScreenHeader
           title={activeQuiz.title}
           subtitle={`${activeQuiz.schoolSubject.name} · ${activeQuiz.durationMinutes} ${t('minutes')}`}
@@ -152,7 +152,7 @@ export default function QuizzesScreen() {
           }}
         />
 
-        <ScrollView
+        <KeyboardAwareScrollView
           className="flex-1 px-5 pt-4"
           contentContainerStyle={{ paddingBottom: 30, gap: 14 }}
           keyboardShouldPersistTaps="handled"
@@ -335,8 +335,8 @@ export default function QuizzesScreen() {
               </View>
             </>
           )}
-        </ScrollView>
-      </View>
+        </KeyboardAwareScrollView>
+      </KeyboardAwareView>
     );
   }
 
@@ -344,14 +344,14 @@ export default function QuizzesScreen() {
   // Quiz list
   // ---------------------------------------------------------------------
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Quizzes"
         subtitle="Online quizzes with instant scores"
         onBackPress={() => goBack(userType)}
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 26, gap: 14 }}
         refreshControl={
@@ -483,7 +483,7 @@ export default function QuizzesScreen() {
         ) : (
           <EmptyState emptyText="No quizzes published for your class yet." />
         )}
-      </ScrollView>
-    </View>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

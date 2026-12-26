@@ -1,6 +1,8 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
+import { AppState, BackHandler, Linking, Pressable, View } from 'react-native';
+import { useFonts } from 'expo-font';
+import { Text } from '@/components/ui/AppText';
 import { AlertTriangle, Lock } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +22,7 @@ import CommunicationCallOverlay from '@/components/pages/messages/CommunicationC
 import CommunicationRuntime from '@/components/pages/messages/CommunicationRuntime';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
+import { SystemNavigationBar } from '@/components/ui/SystemNavigationBar';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { initializeAppLanguage } from '@/i18n';
 import { ensureFreshAccessToken } from '@/lib/apiClient';
@@ -48,7 +51,7 @@ const AUTH_ROLE_KEY = 'educore-auth-role';
 const isAuthRole = (value: string | null): value is AuthRole =>
   value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
 
-function RootShell() {
+function RootShell({ fontsReady }: { fontsReady: boolean }) {
   const { t } = useTranslation();
   const { status, user, bootstrap } = useAuthStore();
   const hydrateTenant = useTenantStore((s) => s.hydrate);
@@ -185,9 +188,9 @@ function RootShell() {
               : 'academic'
             : activeTab;
 
-  const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-canvas';
+  const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-white';
 
-  if (status === 'loading' || !languageReady) {
+  if (status === 'loading' || !languageReady || !fontsReady) {
     return (
       <SafeAreaView className={rootClass} edges={['bottom']}>
         <ScreenSkeleton />
@@ -307,10 +310,23 @@ function RootShell() {
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts([
+    {
+      fontFamily: 'Inter',
+      fontDefinitions: [
+        { path: require('./assets/fonts/Inter-Regular.ttf'), weight: 400 },
+        { path: require('./assets/fonts/Inter-Medium.ttf'), weight: 500 },
+        { path: require('./assets/fonts/Inter-SemiBold.ttf'), weight: 600 },
+        { path: require('./assets/fonts/Inter-Bold.ttf'), weight: 700 },
+      ],
+    },
+  ]);
+
   return (
     <SafeAreaProvider>
       <QueryProvider>
-        <RootShell />
+        <SystemNavigationBar />
+        <RootShell fontsReady={fontsLoaded || Boolean(fontError)} />
       </QueryProvider>
     </SafeAreaProvider>
   );

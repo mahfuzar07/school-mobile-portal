@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  KeyboardAvoidingView,
-  Platform,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
+import { KeyboardAwareView, useKeyboardVisible } from '@/components/ui/keyboard';
+import { Text } from '@/components/ui/AppText';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -52,12 +51,17 @@ export default function LegacySchoolChatRoom({
   });
 
   const messages = messagesQuery.data ?? [];
+  const keyboardVisible = useKeyboardVisible();
 
   useEffect(() => {
     if (messages.length > 0) {
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
+      const timer = setTimeout(
+        () => scrollRef.current?.scrollToEnd({ animated: true }),
+        80,
+      );
+      return () => clearTimeout(timer);
     }
-  }, [messages.length]);
+  }, [messages.length, keyboardVisible]);
 
   async function handleSend() {
     const body = draft.trim();
@@ -88,10 +92,7 @@ export default function LegacySchoolChatRoom({
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-canvas dark:bg-navy-dark"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ChatRoomHeader
         other={{
           key: `LEGACY:${conversation.id}`,
@@ -227,6 +228,6 @@ export default function LegacySchoolChatRoom({
         sending={sending}
         canAttach
       />
-    </KeyboardAvoidingView>
+    </KeyboardAwareView>
   );
 }

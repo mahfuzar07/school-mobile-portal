@@ -1,11 +1,20 @@
-import { cn } from '@/lib/utils';
-import { Platform, TextInput } from 'react-native';
+import React from 'react';
+import { Platform } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { cn } from '@/lib/utils';
+import { TextInput } from '@/components/ui/AppTextInput';
 
-function Input({ className, ...props }: React.ComponentProps<typeof TextInput> & React.RefAttributes<TextInput>) {
+type InputRef = React.ComponentRef<typeof TextInput>;
+type InputProps = React.ComponentPropsWithoutRef<typeof TextInput>;
+
+const Input = React.forwardRef<InputRef, InputProps>(function Input(
+  { className, ...props },
+  ref,
+) {
   const { t } = useTranslation();
   return (
     <TextInput
+      ref={ref}
       className={cn(
         'dark:bg-input/30 border-input bg-background text-foreground dark:text-slate-100 flex h-10 w-full min-w-0 flex-row items-center rounded-xl border px-3 py-1 text-sm leading-5 shadow-sm shadow-black/5 sm:h-9',
         props.editable === false &&
@@ -27,6 +36,6 @@ function Input({ className, ...props }: React.ComponentProps<typeof TextInput> &
       placeholder={props.placeholder ? t(props.placeholder) : undefined}
     />
   );
-}
+});
 
 export { Input };

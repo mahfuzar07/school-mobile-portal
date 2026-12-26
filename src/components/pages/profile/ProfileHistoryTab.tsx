@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, CalendarDays, ShieldAlert } from 'lucide-react-native';
 import { StatusBadge } from '@/components/ui/StatusBadge';

@@ -4,10 +4,10 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
 import { Send } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { apiRequest } from '@/lib/apiClient';

@@ -3,11 +3,16 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
-  Text,
-  TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  KeyboardAwareView,
+  useKeyboardVisible,
+} from '@/components/ui/keyboard';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
@@ -58,6 +63,12 @@ export default function CommunicationSafetySheet({
 }: CommunicationSafetySheetProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const keyboardVisible = useKeyboardVisible();
+  const reportMaxHeight = Math.max(
+    160,
+    windowHeight * (keyboardVisible ? 0.34 : 0.5),
+  );
   const showToast = useLayoutStore((s) => s.showToast);
 
   const [mode, setMode] = useState<SheetMode>('actions');
@@ -136,7 +147,7 @@ export default function CommunicationSafetySheet({
       presentationStyle="overFullScreen"
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/45">
+      <KeyboardAwareView className="flex-1 justify-end bg-black/45">
         <Pressable
           className="flex-1"
           onPress={onClose}
@@ -175,7 +186,10 @@ export default function CommunicationSafetySheet({
           </View>
 
           {mode === 'report' ? (
-            <ScrollView keyboardShouldPersistTaps="handled">
+            <KeyboardAwareScrollView
+              keyboardShouldPersistTaps="handled"
+              style={{ maxHeight: reportMaxHeight }}
+            >
               <Text className="text-xs font-semibold text-navy-muted dark:text-slate-400">
                 {t('Category')}
               </Text>
@@ -240,7 +254,7 @@ export default function CommunicationSafetySheet({
               <Text className="mt-2 text-center text-[11px] leading-4 text-navy-muted dark:text-slate-400">
                 {t('Reports are reviewed by your school authority. Official school notices are never affected by blocking.')}
               </Text>
-            </ScrollView>
+            </KeyboardAwareScrollView>
           ) : (
             <View className="gap-2">
               {canManageConsent ? (
@@ -307,7 +321,7 @@ export default function CommunicationSafetySheet({
             </View>
           )}
         </View>
-      </View>
+      </KeyboardAwareView>
     </Modal>
   );
 }

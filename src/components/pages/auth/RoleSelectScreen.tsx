@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { GraduationCap, Users, UserRound, ArrowRight, Building2 } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
 import { getSchoolInitials } from '@/lib/tenant-helpers';

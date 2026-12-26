@@ -4,11 +4,11 @@ import {
   Linking,
   Pressable,
   RefreshControl,
-  ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
 import {
   CheckCircle2,
   ClipboardList,
@@ -97,14 +97,14 @@ export default function HomeworkScreen() {
   }
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Homework"
         subtitle="Assignments, submissions & teacher feedback"
         onBackPress={() => goBack(userType)}
       />
 
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 26, gap: 14 }}
         keyboardShouldPersistTaps="handled"
@@ -371,7 +371,7 @@ export default function HomeworkScreen() {
         ) : (
           <EmptyState emptyText="No homework assignments posted." />
         )}
-      </ScrollView>
-    </View>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

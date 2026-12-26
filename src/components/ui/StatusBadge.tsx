@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'neutral';

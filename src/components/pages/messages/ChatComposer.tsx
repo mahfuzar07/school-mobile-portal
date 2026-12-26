@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
+import { useKeyboardVisible } from '@/components/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { Paperclip, Plus, Send, Smile } from 'lucide-react-native';
@@ -35,14 +36,16 @@ export default function ChatComposer({
 }: ChatComposerProps) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const keyboardVisible = useKeyboardVisible();
   const [emojiOpen, setEmojiOpen] = useState(false);
   const sendDisabled = sending || !text.trim() || disabled;
 
   return (
     <View
-      className="bg-[#fbf7f2] px-3.5 pt-2 dark:bg-navy-dark"
-      style={{ paddingBottom: Math.max(insets.bottom, 10) }}
+      className="bg-white dark:bg-navy-dark"
+      style={{ paddingBottom: keyboardVisible ? 0 : insets.bottom }}
     >
+      <View className="bg-[#fbf7f2] px-3.5 pb-2 pt-2 dark:bg-navy-dark">
       {emojiOpen && !disabled ? (
         <View className="mb-2 flex-row items-center justify-around rounded-full border border-[#ebe3d8] bg-white px-3 py-1.5 dark:border-white/12 dark:bg-[#182034]">
           {QUICK_EMOJIS.map((emoji) => (
@@ -130,6 +133,7 @@ export default function ChatComposer({
             <Send size={17} strokeWidth={2.2} color="#ffffff" />
           )}
         </Pressable>
+      </View>
       </View>
     </View>
   );

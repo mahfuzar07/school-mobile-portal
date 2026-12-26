@@ -4,9 +4,10 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareView } from '@/components/ui/keyboard';
 import { Phone, Search } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -268,7 +269,7 @@ export default function MessagesScreen() {
   };
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Messages"
         subtitle={
@@ -299,6 +300,6 @@ export default function MessagesScreen() {
       </View>
 
       <View className="flex-1">{renderContent()}</View>
-    </View>
+    </KeyboardAwareView>
   );
 }

@@ -1,14 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { KeyboardAwareView, useKeyboardVisible } from '@/components/ui/keyboard';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
@@ -263,14 +262,20 @@ export default function ChatRoomScreen({
     };
   }, [conversation.id, markSeen, selfKey, showToast, t]);
 
+  const keyboardVisible = useKeyboardVisible();
   const lastMessageId = messages.length
     ? messages[messages.length - 1].id
     : null;
   useEffect(() => {
-    if (!loading && lastMessageId) {
-      scrollRef.current?.scrollToEnd({ animated: true });
-    }
-  }, [lastMessageId, loading]);
+    if (loading || !lastMessageId) return;
+    scrollRef.current?.scrollToEnd({ animated: true });
+    if (!keyboardVisible) return;
+    const timer = setTimeout(
+      () => scrollRef.current?.scrollToEnd({ animated: true }),
+      320,
+    );
+    return () => clearTimeout(timer);
+  }, [lastMessageId, loading, keyboardVisible]);
 
   async function refreshSafetyState() {
     await Promise.all([
@@ -464,10 +469,7 @@ export default function ChatRoomScreen({
   const canVideoCall = !blocked && effectiveCapabilities.videoCall.allowed;
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-canvas dark:bg-navy-dark"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ChatRoomHeader
         other={other}
         online={online}
@@ -584,6 +586,6 @@ export default function ChatRoomScreen({
         linkedStudents={linkedStudents}
         onUpdated={() => void refreshSafetyState()}
       />
-    </KeyboardAvoidingView>
+    </KeyboardAwareView>
   );
 }

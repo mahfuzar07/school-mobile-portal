@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useRef } from 'react';
-import { Animated, Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import { AlertCircle, Inbox, RefreshCw } from 'lucide-react-native';
 import { PORTAL_COLORS } from '@/theme/tokens';
 

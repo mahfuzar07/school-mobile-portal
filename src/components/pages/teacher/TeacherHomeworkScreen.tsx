@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  FlatList,
   Pressable,
   RefreshControl,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareFlatList, KeyboardAwareView } from '@/components/ui/keyboard';
 import { ChevronRight, Clock, Plus, X } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -157,7 +157,7 @@ export default function TeacherHomeworkScreen() {
   );
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Homework & Grading"
         subtitle="Create assignments & review submissions"
@@ -173,7 +173,7 @@ export default function TeacherHomeworkScreen() {
           </Pressable>
         }
       />
-      <FlatList
+      <KeyboardAwareFlatList
         data={homeworkQuery.isLoading || homeworkQuery.isError ? [] : homeworkList}
         keyExtractor={(item) => item.id}
         renderItem={renderHomeworkItem}
@@ -204,6 +204,6 @@ export default function TeacherHomeworkScreen() {
           />
         }
       />
-    </View>
+    </KeyboardAwareView>
   );
 }

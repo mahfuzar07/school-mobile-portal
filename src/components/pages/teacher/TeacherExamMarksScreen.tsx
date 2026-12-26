@@ -5,10 +5,11 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
 import { Save } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -126,13 +127,13 @@ export default function TeacherExamMarksScreen() {
   }
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Exam Marks"
         subtitle="Enter written, MCQ & practical marks"
         onBackPress={() => goBack(userType)}
       />
-      <ScrollView
+      <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 28, gap: 14 }}
         keyboardShouldPersistTaps="handled"
@@ -365,7 +366,7 @@ export default function TeacherExamMarksScreen() {
             ) : null}
           </>
         )}
-      </ScrollView>
-    </View>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

@@ -3,13 +3,11 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
-  Text,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
+import { Text } from '@/components/ui/AppText';
 import {
   ArrowRight,
   Building2,
@@ -126,8 +124,8 @@ export default function LoginScreen({
   }
 
   return (
-    <KeyboardAvoidingView className="flex-1 bg-canvas dark:bg-navy-dark" behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
+      <KeyboardAwareScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingVertical: 20 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <View className="mb-5 self-start"><AuthBackButton onPress={onBack} /></View>
         <View className="items-center">
           {!pendingSchools && tenant?.branding?.logoUrl ? (
@@ -277,7 +275,7 @@ export default function LoginScreen({
         )}
 
         <Text className="mt-5 px-4 text-center text-xs leading-5 text-navy-muted dark:text-slate-400">{t(content.description)} {t("If you need access, contact your school.")}</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

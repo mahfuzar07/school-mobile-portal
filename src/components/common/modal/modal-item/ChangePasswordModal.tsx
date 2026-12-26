@@ -3,10 +3,12 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  Text,
-  TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView } from '@/components/ui/keyboard';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
 import { X } from 'lucide-react-native';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
@@ -16,6 +18,7 @@ export default function ChangePasswordModal() {
   const changePassword = useAuthStore((s) => s.changePassword);
   const signOut = useAuthStore((s) => s.signOut);
   const { closeModal, showToast } = useLayoutStore();
+  const { height: windowHeight } = useWindowDimensions();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -63,7 +66,11 @@ export default function ChangePasswordModal() {
         </Pressable>
       </View>
 
-      <View className="gap-3">
+      <KeyboardAwareScrollView
+        keyboardShouldPersistTaps="handled"
+        style={{ maxHeight: Math.max(220, windowHeight * 0.5) }}
+        contentContainerStyle={{ gap: 12 }}
+      >
         <TextInput
           className="rounded-xl border border-canvas-border bg-canvas px-4 py-3 text-sm text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
           placeholder={t('Current password')}
@@ -106,7 +113,7 @@ export default function ChangePasswordModal() {
             <Text className="text-sm font-semibold text-white">{t("Update Password")}</Text>
           )}
         </Pressable>
-      </View>
+      </KeyboardAwareScrollView>
     </View>
   );
 }

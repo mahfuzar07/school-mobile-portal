@@ -3,13 +3,11 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
-  Text,
   View,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
+import { Text } from '@/components/ui/AppText';
 import {
   ArrowRight,
   Building2,
@@ -111,11 +109,8 @@ export default function SchoolSelectScreen({
   }
 
   return (
-    <KeyboardAvoidingView
-      className="flex-1 bg-canvas dark:bg-navy-dark"
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
+      <KeyboardAwareScrollView
         contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingTop: 48, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -285,7 +280,7 @@ export default function SchoolSelectScreen({
         <Text className="mt-auto px-4 pt-6 text-center text-[11px] leading-5 text-navy-muted dark:text-slate-500">
           {t('You can also sign in directly from the previous screen — your school will be matched from your credentials.')}
         </Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </KeyboardAwareView>
   );
 }

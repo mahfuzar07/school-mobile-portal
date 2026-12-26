@@ -5,9 +5,9 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  Text,
   View,
 } from 'react-native';
+import { Text } from '@/components/ui/AppText';
 import {
   BookOpen,
   CheckCircle2,

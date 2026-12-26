@@ -1,5 +1,6 @@
 import React from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import { KeyboardAwareView } from '@/components/ui/keyboard';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import NoticeDetailModal from './modal-item/NoticeDetailModal';
 import ChangePasswordModal from './modal-item/ChangePasswordModal';
@@ -30,16 +31,18 @@ export default function ModalWrapper() {
         if (modalDismissible) closeModal();
       }}
     >
-      <Pressable
-        className="flex-1 items-center justify-center bg-black/50 px-5"
-        onPress={() => {
-          if (modalDismissible) closeModal();
-        }}
-      >
-        <Pressable onPress={(e) => e.stopPropagation()} className="w-full items-center">
-          <View className="w-full items-center">{renderContent()}</View>
+      <KeyboardAwareView className="flex-1 bg-black/50">
+        <Pressable
+          className="flex-1 items-center justify-center px-5"
+          onPress={() => {
+            if (modalDismissible) closeModal();
+          }}
+        >
+          <Pressable onPress={(e) => e.stopPropagation()} className="w-full items-center">
+            <View className="w-full items-center">{renderContent()}</View>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAwareView>
     </Modal>
   );
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Projuktik School",
     "slug": "educore-mobile",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "scheme": "projuktik",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -12,7 +12,16 @@
     ],
     "plugins": [
       "expo-notifications",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-font",
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false,
+          "style": "dark",
+          "hidden": false
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true,

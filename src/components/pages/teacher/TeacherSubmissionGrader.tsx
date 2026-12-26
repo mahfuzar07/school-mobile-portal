@@ -2,14 +2,14 @@ import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  FlatList,
   Linking,
   Pressable,
   RefreshControl,
-  Text,
-  TextInput,
   View,
 } from 'react-native';
+import { TextInput } from '@/components/ui/AppTextInput';
+import { Text } from '@/components/ui/AppText';
+import { KeyboardAwareFlatList, KeyboardAwareView } from '@/components/ui/keyboard';
 import { CheckCircle2, ExternalLink } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -161,7 +161,7 @@ function TeacherSubmissionGraderComponent({
   );
 
   return (
-    <View className="flex-1 bg-canvas dark:bg-navy-dark">
+    <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title={assignment.title}
         subtitle={`${assignment.schoolSubject?.name ?? ''} · ${t('Submissions')}`}
@@ -179,7 +179,7 @@ function TeacherSubmissionGraderComponent({
           />
         </View>
       ) : (
-        <FlatList
+        <KeyboardAwareFlatList
           data={submissions}
           keyExtractor={(item) => item.id}
           renderItem={renderSubmission}
@@ -201,7 +201,7 @@ function TeacherSubmissionGraderComponent({
           }
         />
       )}
-    </View>
+    </KeyboardAwareView>
   );
 }
 
