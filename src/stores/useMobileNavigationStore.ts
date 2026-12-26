@@ -27,6 +27,9 @@ export type AppRoute =
   | 'teacher-learning'
   | 'teacher-quizzes'
   | 'teacher-lesson-plans'
+  | 'ptm'
+  | 'teacher-ptm'
+  | 'driver-gps'
   | 'ai-assistant'
   | 'admin-home';
 
@@ -50,6 +53,7 @@ export const ACADEMIC_SUB_ROUTES = new Set<AppRoute>([
   'learning',
   'leaves',
   'campus',
+  'ptm',
 ]);
 
 export const TEACHER_SUB_ROUTES = new Set<AppRoute>([
@@ -58,6 +62,8 @@ export const TEACHER_SUB_ROUTES = new Set<AppRoute>([
   'teacher-learning',
   'teacher-quizzes',
   'teacher-lesson-plans',
+  'teacher-ptm',
+  'driver-gps',
   'ai-assistant',
 ]);
 

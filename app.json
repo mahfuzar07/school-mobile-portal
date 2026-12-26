@@ -2,7 +2,7 @@
   "expo": {
     "name": "Projuktik School",
     "slug": "educore-mobile",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "icon": "./assets/images/app-icon.png",
     "scheme": "projuktik",
     "orientation": "portrait",
@@ -15,6 +15,13 @@
       "expo-notifications",
       "expo-sharing",
       "expo-font",
+      "expo-local-authentication",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Projuktik School uses location to broadcast live school bus GPS coordinates for assigned drivers and transport managers."
+        }
+      ],
       [
         "expo-navigation-bar",
         {
@@ -49,15 +56,17 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.educore.mobile",
-      "buildNumber": "1",
+      "buildNumber": "2",
       "infoPlist": {
         "NSCameraUsageDescription": "Projuktik School uses the camera for video calls and document photos with your school.",
-        "NSMicrophoneUsageDescription": "Projuktik School uses the microphone for voice and video calls with your school."
+        "NSMicrophoneUsageDescription": "Projuktik School uses the microphone for voice and video calls with your school.",
+        "NSFaceIDUsageDescription": "Projuktik School uses Face ID to unlock the app and protect student and school data.",
+        "NSLocationWhenInUseUsageDescription": "Projuktik School uses your location to broadcast live school bus coordinates to assigned parents and students."
       }
     },
     "android": {
       "package": "com.educore.mobile",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon-foreground.png",
         "backgroundColor": "#ffffff"
@@ -68,6 +77,10 @@
         "MODIFY_AUDIO_SETTINGS",
         "ACCESS_NETWORK_STATE",
         "POST_NOTIFICATIONS",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT",
         "REQUEST_INSTALL_PACKAGES"
       ]
     },

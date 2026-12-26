@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { Award } from 'lucide-react-native';
+import { Award, CalendarDays } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -152,6 +152,26 @@ export default function AcademicScreen({
               materialsEnabled={isFeatureEnabled('academics_learning')}
               onNavigate={onNavigate}
             />
+
+            <Pressable
+              onPress={() => onNavigate('ptm')}
+              accessibilityRole="button"
+              className="active:opacity-85"
+            >
+              <AppCard className="flex-row items-center gap-3.5">
+                <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft dark:bg-primary/15">
+                  <CalendarDays size={20} color={PORTAL_COLORS.primary} />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-sm font-bold text-navy dark:text-slate-100">
+                    {t('PTM Meetings')}
+                  </Text>
+                  <Text className="mt-0.5 text-[11px] text-navy-muted dark:text-slate-400">
+                    {t('Book parent-teacher meeting slots')}
+                  </Text>
+                </View>
+              </AppCard>
+            </Pressable>
 
             {latestResult ? (
               <View className="gap-2.5">

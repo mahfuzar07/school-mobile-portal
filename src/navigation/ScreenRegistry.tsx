@@ -15,15 +15,18 @@ import MessagesScreen from '@/components/pages/messages/MessagesScreen';
 import NoticesScreen from '@/components/pages/notices/NoticesScreen';
 import NotificationsScreen from '@/components/pages/notices/NotificationsScreen';
 import ProfileScreen from '@/components/pages/profile/ProfileScreen';
+import PtmScreen from '@/components/pages/ptm/PtmScreen';
 import SettingsScreen from '@/components/pages/profile/SettingsScreen';
 import QuizzesScreen from '@/components/pages/quizzes/QuizzesScreen';
 import ResultsScreen from '@/components/pages/results/ResultsScreen';
+import DriverGpsScreen from '@/components/pages/teacher/DriverGpsScreen';
 import TeacherAttendanceScreen from '@/components/pages/teacher/TeacherAttendanceScreen';
 import TeacherExamMarksScreen from '@/components/pages/teacher/TeacherExamMarksScreen';
 import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScreen';
 import TeacherLearningScreen from '@/components/pages/teacher/TeacherLearningScreen';
 import TeacherLessonPlansScreen from '@/components/pages/teacher/TeacherLessonPlansScreen';
 import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
+import TeacherPtmScreen from '@/components/pages/teacher/TeacherPtmScreen';
 import TeacherQuizzesScreen from '@/components/pages/teacher/TeacherQuizzesScreen';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
 import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
@@ -78,6 +81,8 @@ export function ScreenRegistry({
       return <LeavesScreen />;
     case 'campus':
       return <CampusServicesScreen />;
+    case 'ptm':
+      return <PtmScreen />;
     case 'certificates':
       return <CertificatesScreen />;
     case 'teacher-attendance':
@@ -92,6 +97,10 @@ export function ScreenRegistry({
       return <TeacherLearningScreen />;
     case 'teacher-lesson-plans':
       return <TeacherLessonPlansScreen />;
+    case 'teacher-ptm':
+      return <TeacherPtmScreen />;
+    case 'driver-gps':
+      return <DriverGpsScreen />;
     case 'teacher-quizzes':
       return <TeacherQuizzesScreen />;
     case 'fees':

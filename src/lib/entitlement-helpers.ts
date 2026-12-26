@@ -26,6 +26,9 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
   'teacher-learning': 'academics_learning',
   'teacher-quizzes': 'academics_learning',
   'teacher-lesson-plans': 'academics_learning',
+  ptm: null,
+  'teacher-ptm': null,
+  'driver-gps': 'transport',
   'ai-assistant': null,
   'admin-home': null,
 };

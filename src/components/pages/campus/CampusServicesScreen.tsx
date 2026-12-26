@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Linking,
@@ -20,7 +20,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/tabs';
-import { usePortalCampusServices } from '@/hooks/use-portal-data';
+import { usePortalCampusServices, usePortalTransportLive } from '@/hooks/use-portal-data';
+import { LiveBusMapCard } from './LiveBusMapCard';
 import { formatShortDate } from '@/lib/formatters';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
@@ -39,6 +40,16 @@ export default function CampusServicesScreen() {
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const [tab, setTab] = useState<CampusTab>('library');
   const { data, isLoading, isFetching, error, refetch } = usePortalCampusServices();
+  const transportLiveQuery = usePortalTransportLive(tab === 'transport');
+
+  useEffect(() => {
+    if (tab !== 'transport') return;
+    const timer = setInterval(() => {
+      void transportLiveQuery.refetch();
+    }, 15_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
 
   const loans = data?.libraryLoans ?? [];
   const transport = data?.transport ?? null;
@@ -141,7 +152,8 @@ export default function CampusServicesScreen() {
           )
         ) : tab === 'transport' ? (
           transport ? (
-            <AppCard className="gap-3">
+            <View className="gap-3">
+              <AppCard className="gap-3">
               <View className="flex-row items-center gap-3">
                 <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft dark:bg-primary/15">
                   <Bus size={20} color={PORTAL_COLORS.primary} />
@@ -193,6 +205,21 @@ export default function CampusServicesScreen() {
                 </View>
               ) : null}
             </AppCard>
+              <LiveBusMapCard
+                vehicleLabel={
+                  transport.route.vehicle
+                    ? `${transport.route.vehicle.vehicleNumber} · ${transport.route.name}`
+                    : transport.route.name
+                }
+                location={
+                  transportLiveQuery.data?.route?.vehicle?.location ??
+                  transport.route.vehicle?.location ??
+                  null
+                }
+                refreshing={transportLiveQuery.isFetching}
+                onRefresh={() => void transportLiveQuery.refetch()}
+              />
+            </View>
           ) : (
             <EmptyState emptyText="No school transport route is assigned." />
           )

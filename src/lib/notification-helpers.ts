@@ -26,6 +26,12 @@ const VALID_ROUTES = new Set<string>([
   'teacher-exams',
   'teacher-learning',
   'teacher-quizzes',
+  'teacher-lesson-plans',
+  'ptm',
+  'teacher-ptm',
+  'driver-gps',
+  'ai-assistant',
+  'admin-home',
 ]);
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -91,6 +97,11 @@ export function resolveNotificationTargetRoute(
       return isTeacher ? 'teacher-leaves' : 'leaves';
     case 'STUDENT_ATTENDANCE_ABSENT':
       return isTeacher ? 'teacher-attendance' : 'attendance';
+    case 'PTM_BOOKING_CREATED':
+    case 'PTM_BOOKING_CANCELLED':
+      return 'teacher-ptm';
+    case 'PTM_BOOKING_UPDATED':
+      return 'ptm';
     case 'CHAT_MESSAGE':
     case 'INCOMING_CALL':
       return 'message';

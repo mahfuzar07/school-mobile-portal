@@ -9,6 +9,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
 import AppUpdateModal from '@/components/common/AppUpdateModal';
+import { BiometricLockOverlay } from '@/components/common/BiometricLockOverlay';
 import ToastBanner from '@/components/common/ToastBanner';
 import DrawerWrapper from '@/components/common/drawer/DrawerWrapper';
 import ModalWrapper from '@/components/common/modal/ModalWrapper';
@@ -31,6 +32,7 @@ import { ScreenRegistry } from '@/navigation/ScreenRegistry';
 import { QueryProvider } from '@/providers/QueryProvider';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useBiometricLockStore } from '@/stores/useBiometricLockStore';
 import {
   ACADEMIC_SUB_ROUTES,
   TEACHER_SUB_ROUTES,
@@ -86,7 +88,10 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
 
   useEffect(() => {
     void initializeAppLanguage().finally(() => setLanguageReady(true));
-    void bootstrap();
+    void bootstrap().finally(() => {
+      const authed = useAuthStore.getState().status === 'authenticated';
+      void useBiometricLockStore.getState().hydrate(authed);
+    });
     void hydrateTheme();
     let cancelled = false;
     void Promise.all([
@@ -177,10 +182,16 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
   }, [handleHardwareBack]);
 
   useEffect(() => {
+    let lastState = AppState.currentState;
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state === 'active' && useAuthStore.getState().status === 'authenticated') {
+      const authed = useAuthStore.getState().status === 'authenticated';
+      if (state === 'active' && authed) {
         void ensureFreshAccessToken();
+        if (lastState === 'background') {
+          useBiometricLockStore.getState().lockIfEnabled();
+        }
       }
+      lastState = state;
     });
     return () => subscription.remove();
   }, []);
@@ -326,6 +337,7 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
       <DrawerWrapper />
       <AppUpdateModal />
       {status === 'authenticated' && user ? <CommunicationCallOverlay /> : null}
+      {status === 'authenticated' && user ? <BiometricLockOverlay /> : null}
     </SafeAreaView>
   );
 }

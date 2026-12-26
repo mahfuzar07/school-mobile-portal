@@ -324,6 +324,7 @@ export interface PortalTransportAssignment {
     code: string;
     name: string;
     vehicle: {
+      id?: string;
       vehicleNumber: string;
       registrationNumber: string;
       vehicleType: string;
@@ -332,6 +333,7 @@ export interface PortalTransportAssignment {
         lastName: string | null;
         officialPhone: string | null;
       } | null;
+      location?: VehicleLiveLocation | null;
     } | null;
   };
   stop: { id: string; name: string; sequence: number };
@@ -878,4 +880,118 @@ export interface AiProgressInsightResponse {
 export interface TeacherAiAssistantResponse {
   configured: boolean;
   content: string;
+}
+
+export interface VehicleLiveLocation {
+  latitude: number;
+  longitude: number;
+  speedKmh: number | null;
+  heading: number | null;
+  accuracyMeters: number | null;
+  recordedAt: string;
+}
+
+export interface PortalTransportLiveResponse {
+  id: string;
+  stop: { id: string; name: string; sequence: number };
+  route: {
+    id: string;
+    code: string;
+    name: string;
+    vehicle: {
+      id: string;
+      vehicleNumber: string;
+      registrationNumber: string;
+      vehicleType: string;
+      assignedDriver: {
+        firstName: string;
+        lastName: string | null;
+        officialPhone: string | null;
+      } | null;
+      location: VehicleLiveLocation | null;
+    } | null;
+  };
+}
+
+export interface DriverVehicleItem {
+  id: string;
+  vehicleNumber: string;
+  registrationNumber: string;
+  vehicleType: string;
+  assignedDriverEmployeeId: string | null;
+  routes: Array<{ id: string; code: string; name: string }>;
+  location: VehicleLiveLocation | null;
+}
+
+export type PtmBookingStatus = 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+
+export interface PtmTeacherSummary {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  department: string | null;
+  teacherCode: string;
+}
+
+export interface PtmPortalSlot {
+  id: string;
+  teacherId: string;
+  meetingDate: string;
+  startTime: string;
+  endTime: string;
+  location: string | null;
+  notes: string | null;
+  teacher: PtmTeacherSummary;
+  isBooked: boolean;
+  isMine: boolean;
+  myBookingId: string | null;
+}
+
+export interface PtmPortalBooking {
+  id: string;
+  slotId: string;
+  studentId: string;
+  parentUserId: string;
+  topic: string | null;
+  status: PtmBookingStatus;
+  teacherNotes: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+  slot: {
+    id: string;
+    meetingDate: string;
+    startTime: string;
+    endTime: string;
+    location: string | null;
+    notes: string | null;
+    teacher: PtmTeacherSummary;
+  };
+}
+
+export interface PtmStaffSlot {
+  id: string;
+  teacherId: string;
+  meetingDate: string;
+  startTime: string;
+  endTime: string;
+  location: string | null;
+  notes: string | null;
+  isActive: boolean;
+  teacher: PtmTeacherSummary;
+  bookings: Array<{
+    id: string;
+    studentId: string;
+    parentUserId: string;
+    topic: string | null;
+    status: PtmBookingStatus;
+    teacherNotes: string | null;
+    cancelledAt: string | null;
+    createdAt: string;
+    student: {
+      id: string;
+      admissionNumber: string;
+      firstName: string;
+      lastName: string;
+    };
+  }>;
 }

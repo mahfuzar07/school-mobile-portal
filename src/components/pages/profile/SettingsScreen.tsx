@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { ArrowLeft, Bell, Building2, DownloadCloud, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import Constants from 'expo-constants';
+import { ArrowLeft, Bell, Building2, DownloadCloud, Fingerprint, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -14,6 +15,7 @@ import {
 } from '@/lib/pushRegistration';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useBiometricLockStore } from '@/stores/useBiometricLockStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { getInstalledAppVersion, useAppUpdateStore } from '@/stores/useAppUpdateStore';
@@ -42,10 +44,36 @@ export default function SettingsScreen({
   const installedVersion = getInstalledAppVersion();
   const [pushStatus, setPushStatus] = useState<PushPermissionStatus>('undetermined');
   const [updatingPush, setUpdatingPush] = useState(false);
+  const bioAvailable = useBiometricLockStore((s) => s.available);
+  const bioLabel = useBiometricLockStore((s) => s.biometricLabel);
+  const bioEnabled = useBiometricLockStore((s) => s.enabled);
+  const setBioEnabled = useBiometricLockStore((s) => s.setEnabled);
+  const hydrateBio = useBiometricLockStore((s) => s.hydrate);
+  const fcmConfigured = Boolean(
+    (Constants.expoConfig?.extra as { fcmConfigured?: boolean } | undefined)?.fcmConfigured,
+  );
 
   useEffect(() => {
     void getPushPermissionStatus().then(setPushStatus);
-  }, []);
+    void hydrateBio(false);
+  }, [hydrateBio]);
+
+  async function handleToggleBiometric(next: boolean) {
+    const ok = await setBioEnabled(next);
+    if (!ok) {
+      showToast({
+        message: t('Could not update biometric app lock.'),
+        type: 'error',
+      });
+      return;
+    }
+    showToast({
+      message: next
+        ? t('Biometric app lock enabled.')
+        : t('Biometric app lock disabled.'),
+      type: 'success',
+    });
+  }
 
   async function handleEnablePush() {
     setUpdatingPush(true);
@@ -167,6 +195,27 @@ export default function SettingsScreen({
             <View className="flex-1"><Text className="text-sm font-semibold text-navy dark:text-slate-100">{t("Change password")}</Text><Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">{t("Verify your current password first")}</Text></View>
             <ArrowLeft size={17} color={PORTAL_COLORS.navyMuted} style={{ transform: [{ rotate: '180deg' }] }} />
           </Pressable>
+          <AppCard className="flex-row items-center gap-3">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+              <Fingerprint size={18} color={PORTAL_COLORS.primary} />
+            </View>
+            <View className="flex-1">
+              <Text className="text-sm font-semibold text-navy dark:text-slate-100">
+                {t('Biometric App Lock')}
+              </Text>
+              <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
+                {bioAvailable
+                  ? t('Require {{method}} when reopening the app', { method: t(bioLabel) })
+                  : t('Available after native v1.1.0 build on supported devices')}
+              </Text>
+            </View>
+            <Switch
+              checked={bioEnabled}
+              disabled={!bioAvailable}
+              onCheckedChange={(v) => void handleToggleBiometric(v)}
+              accessibilityLabel={t('Biometric App Lock')}
+            />
+          </AppCard>
           <AppCard className="gap-3">
             <View className="flex-row items-center gap-3">
               <View className="h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10"><ShieldCheck size={18} color="#10b981" /></View>
@@ -205,6 +254,11 @@ export default function SettingsScreen({
                 </Text>
                 <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
                   {t('Get instant alerts for exams, results, notices and calls.')}
+                </Text>
+                <Text className="mt-0.5 text-[10.5px] text-navy-muted dark:text-slate-400">
+                  {fcmConfigured
+                    ? t('FCM v1 background push configured')
+                    : t('Foreground realtime active · add google-services.json for killed-app Android push')}
                 </Text>
               </View>
               <StatusBadge
@@ -256,6 +310,11 @@ export default function SettingsScreen({
                 </Text>
                 <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
                   {t('Automatically checks for OTA and APK updates.')}
+                </Text>
+                <Text className="mt-0.5 text-[10.5px] text-navy-muted dark:text-slate-400">
+                  {fcmConfigured
+                    ? t('FCM v1 background push configured')
+                    : t('Foreground realtime active · add google-services.json for killed-app Android push')}
                 </Text>
               </View>
               <StatusBadge

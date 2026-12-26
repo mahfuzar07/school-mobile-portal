@@ -51,6 +51,11 @@ export const apiEndpoint = {
     learning: '/portal/me/learning',
     leaves: '/portal/me/leaves',
     campusServices: '/portal/me/campus-services',
+    transportLive: '/portal/me/transport/live',
+    ptmSlots: '/portal/me/ptm/slots',
+    ptmBookings: '/portal/me/ptm/bookings',
+    cancelPtmBooking: (id: string) =>
+      `/portal/me/ptm/bookings/${encodeURIComponent(id)}/cancel`,
   },
   staffOps: {
     classes: '/classes',
@@ -94,6 +99,12 @@ export const apiEndpoint = {
     examSchedules: (id: string) => `/examinations/${encodeURIComponent(id)}/schedules`,
     examMarks: (scheduleId: string) =>
       `/examinations/schedules/${encodeURIComponent(scheduleId)}/marks`,
+    myDriverVehicles: '/school-transport/my-vehicles',
+    vehicleLocation: (vehicleId: string) =>
+      `/school-transport/vehicles/${encodeURIComponent(vehicleId)}/location`,
+    ptmSlots: '/ptm/slots',
+    ptmSlot: (id: string) => `/ptm/slots/${encodeURIComponent(id)}`,
+    ptmBooking: (id: string) => `/ptm/bookings/${encodeURIComponent(id)}`,
   },
   notifications: {
     devices: '/notifications/devices',

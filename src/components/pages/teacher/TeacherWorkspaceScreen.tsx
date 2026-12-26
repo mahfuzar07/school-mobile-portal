@@ -5,6 +5,7 @@ import { Text } from '@/components/ui/AppText';
 import {
   Award,
   BookOpen,
+  Bus,
   CalendarCheck,
   CalendarDays,
   ChevronRight,
@@ -112,6 +113,8 @@ export default function TeacherWorkspaceScreen({
     { label: 'Materials', route: 'teacher-learning', Icon: BookOpen, feature: 'academics_learning' },
     { label: 'Quizzes', route: 'teacher-quizzes', Icon: Timer, feature: 'academics_learning' },
     { label: 'Lesson Plans', route: 'teacher-lesson-plans', Icon: ClipboardList, feature: 'academics_learning' },
+    { label: 'PTM Meetings', route: 'teacher-ptm', Icon: CalendarDays },
+    { label: 'Bus GPS', route: 'driver-gps', Icon: Bus, feature: 'transport' },
     { label: 'AI Assistant', route: 'ai-assistant', Icon: Sparkles },
   ];
   const visibleActions = quickActions.filter((action) =>

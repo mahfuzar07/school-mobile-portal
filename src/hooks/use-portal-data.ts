@@ -17,6 +17,9 @@ import type {
   PortalQuiz,
   PortalResultRecheck,
   PortalTimetableSlot,
+  PortalTransportLiveResponse,
+  PtmPortalBooking,
+  PtmPortalSlot,
 } from '@/types/portal';
 import { useAppData } from './use-appdata';
 
@@ -201,5 +204,39 @@ export function useParentChildrenSummary() {
     api: apiEndpoint.portal.childrenSummary,
     responseType: 'array',
     enabled: isParent,
+  });
+}
+
+export function usePortalTransportLive(enabled = true) {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalTransportLiveResponse | null, 'single'>({
+    key: ['portal-transport-live', selectedStudentId],
+    api: apiEndpoint.portal.transportLive,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'single',
+    enabled: Boolean(selectedStudentId) && enabled,
+    staleTime: 10 * 1000,
+  });
+}
+
+export function usePortalPtmSlots() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PtmPortalSlot, 'array'>({
+    key: ['portal-ptm-slots', selectedStudentId],
+    api: apiEndpoint.portal.ptmSlots,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function usePortalPtmBookings() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PtmPortalBooking, 'array'>({
+    key: ['portal-ptm-bookings', selectedStudentId],
+    api: apiEndpoint.portal.ptmBookings,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
   });
 }
