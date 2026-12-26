@@ -7,7 +7,7 @@
 :root {
   color-scheme: light;
 
-  --background: #f4f6fa;
+  --background: #fbf7f2;
   --foreground: #1b2a4a;
   --card: #ffffff;
   --card-foreground: #1b2a4a;
@@ -30,8 +30,8 @@
   --accent-foreground: #7a2a06;
   --destructive: #e11d48;
 
-  --border: #e5e9f2;
-  --input: #e5e9f2;
+  --border: #ece5dc;
+  --input: #ece5dc;
   --ring: #fe8f28;
 
   --navy: #1b2a4a;
@@ -39,9 +39,9 @@
   --navy-muted: #64748b;
   --navy-dark: #0f1524;
   --navy-card: #151b2b;
-  --canvas: #f4f6fa;
+  --canvas: #fbf7f2;
   --canvas-card: #ffffff;
-  --canvas-border: #e5e9f2;
+  --canvas-border: #ece5dc;
 
   --chart-1: #f97316;
   --chart-2: #3b82f6;

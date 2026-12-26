@@ -5,7 +5,7 @@ type AvatarSize = 'sm' | 'md' | 'lg' | 'xl' | 'header';
 
 const SIZE_CLASSES: Record<AvatarSize, { box: string; text: string; dot: string }> = {
   sm: { box: 'h-9 w-9', text: 'text-xs', dot: 'h-2.5 w-2.5' },
-  md: { box: 'h-12 w-12', text: 'text-sm', dot: 'h-3 w-3' },
+  md: { box: 'h-11 w-11', text: 'text-sm', dot: 'h-3 w-3' },
   lg: { box: 'h-14 w-14', text: 'text-base', dot: 'h-3.5 w-3.5' },
   xl: { box: 'h-20 w-20', text: 'text-xl', dot: 'h-4 w-4' },
   header: { box: 'h-16 w-16', text: 'text-lg', dot: 'h-4 w-4' },
@@ -37,29 +37,29 @@ export function Avatar({
   const bgClass =
     accent === 'navy'
       ? 'bg-navy dark:bg-primary'
-      : 'bg-white border border-primary dark:bg-background';
+      : 'bg-[#fdebd8] border border-[#f7d4b2] dark:bg-[#2c211a] dark:border-primary/40';
   const textClass =
-    accent === 'navy' ? 'text-white' : 'text-primary dark:text-primary-light';
+    accent === 'navy' ? 'text-white' : 'text-[#c2410c] dark:text-primary-light';
 
   return (
     <View className="relative">
       {imageUrl ? (
         <Image
           source={{ uri: imageUrl }}
-          className={`${styles.box} rounded-full ${bordered ? 'border-2 border-primary/50 dark:border-primary/70' : 'border-0'}`}
+          className={`${styles.box} rounded-full ${bordered ? 'border-[1.5px] border-[#f7d4b2] dark:border-primary/60' : 'border-0'}`}
         />
       ) : (
         <View
           className={`${styles.box} items-center justify-center rounded-full ${bgClass} ${bordered ? '' : 'border-0'}`}
         >
-          <Text className={`font-bold ${styles.text} ${textClass}`}>
+          <Text className={`font-extrabold ${styles.text} ${textClass}`}>
             {initialsFor(name)}
           </Text>
         </View>
       )}
       {online ? (
         <View
-          className={`absolute bottom-0 right-0 ${styles.dot} rounded-full border-[1.5px] border-white bg-emerald-500 dark:border-navy-card`}
+          className={`absolute bottom-0 right-0 ${styles.dot} rounded-full border-2 border-white bg-emerald-500 dark:border-navy-card`}
         />
       ) : null}
     </View>
