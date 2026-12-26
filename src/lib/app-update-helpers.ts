@@ -2,6 +2,11 @@ export const GITHUB_RELEASE_REPO = 'mahfuzar07/school-mobile-portal';
 export const GITHUB_LATEST_RELEASE_API = `https://api.github.com/repos/${GITHUB_RELEASE_REPO}/releases/latest`;
 export const FALLBACK_APK_DOWNLOAD_URL = `https://github.com/${GITHUB_RELEASE_REPO}/releases/latest/download/projuktik-school.apk`;
 export const UPDATE_CHECK_COOLDOWN_MS = 30 * 60 * 1000;
+export const UPDATE_APK_FILE_NAME = 'projuktik-school-update.apk';
+export const ANDROID_APK_MIME_TYPE = 'application/vnd.android.package-archive';
+export const ANDROID_VIEW_INTENT_ACTION = 'android.intent.action.VIEW';
+export const ANDROID_GRANT_READ_URI_PERMISSION = 0x00000001;
+const MIN_APK_FILE_SIZE_BYTES = 1024;
 
 export interface ReleaseUpdateInfo {
   version: string;
@@ -97,4 +102,27 @@ export function extractGitHubReleaseUpdate(
     downloadUrl: preferredUrl ?? anyApkUrl ?? FALLBACK_APK_DOWNLOAD_URL,
     releaseUrl,
   };
+}
+
+export function toDownloadPercent(
+  bytesWritten: number,
+  totalBytes: number,
+): number | null {
+  if (
+    !Number.isFinite(bytesWritten) ||
+    !Number.isFinite(totalBytes) ||
+    totalBytes <= 0
+  ) {
+    return null;
+  }
+  const ratio = Math.min(1, Math.max(0, bytesWritten / totalBytes));
+  return Math.round(ratio * 100);
+}
+
+export function isApkFileSizeValid(size: number | null | undefined): boolean {
+  return (
+    typeof size === 'number' &&
+    Number.isFinite(size) &&
+    size >= MIN_APK_FILE_SIZE_BYTES
+  );
 }

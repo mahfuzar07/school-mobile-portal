@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, AppState, Modal, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { DownloadCloud, RefreshCw } from 'lucide-react-native';
 import {
@@ -16,8 +16,13 @@ export default function AppUpdateModal() {
   const dismissedKey = useAppUpdateStore((s) => s.dismissedKey);
   const checkForUpdates = useAppUpdateStore((s) => s.checkForUpdates);
   const applyOtaUpdate = useAppUpdateStore((s) => s.applyOtaUpdate);
+  const downloadAndInstallRelease = useAppUpdateStore((s) => s.downloadAndInstallRelease);
   const openReleaseDownload = useAppUpdateStore((s) => s.openReleaseDownload);
   const dismissPrompt = useAppUpdateStore((s) => s.dismissPrompt);
+  const apkDownloading = useAppUpdateStore((s) => s.apkDownloading);
+  const apkInstalling = useAppUpdateStore((s) => s.apkInstalling);
+  const apkDownloadProgress = useAppUpdateStore((s) => s.apkDownloadProgress);
+  const apkUpdateError = useAppUpdateStore((s) => s.apkUpdateError);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -80,6 +85,31 @@ export default function AppUpdateModal() {
               : t('A newer Projuktik School APK is ready. Download and install it over your current app — your login and data will be kept.')}
           </Text>
 
+          {!showOta ? (
+            <Text className="text-[11px] leading-4 text-navy-muted dark:text-slate-400">
+              {t('Android may ask for permission to install this update. Allow it once and confirm the install.')}
+            </Text>
+          ) : null}
+
+          {!showOta && apkUpdateError ? (
+            <View className="gap-1.5 rounded-2xl border border-rose-500/20 bg-rose-500/10 p-3">
+              <Text className="text-[11px] leading-4 text-rose-600 dark:text-rose-300">
+                {apkUpdateError === 'download'
+                  ? t('Could not download the update. Check your connection and try again.')
+                  : t('Could not open the installer. You can download the update in your browser.')}
+              </Text>
+              <Pressable
+                onPress={() => void openReleaseDownload()}
+                accessibilityRole="button"
+                className="self-start py-0.5 active:opacity-70"
+              >
+                <Text className="text-[11px] font-bold text-primary">
+                  {t('Download in browser')}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
+
           {!showOta && releaseUpdate?.notes ? (
             <View className="rounded-2xl bg-canvas p-3 dark:bg-white/5">
               <Text className="text-[11px] leading-4 text-navy-muted dark:text-slate-300">
@@ -91,27 +121,44 @@ export default function AppUpdateModal() {
           <View className="flex-row gap-2.5 pt-1">
             <Pressable
               onPress={dismissPrompt}
+              disabled={apkDownloading}
               accessibilityRole="button"
-              className="flex-1 items-center justify-center rounded-2xl border border-canvas-border bg-canvas py-3 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
+              accessibilityState={{ disabled: apkDownloading }}
+              className={`flex-1 items-center justify-center rounded-2xl border border-canvas-border bg-canvas py-3 dark:border-white/10 dark:bg-navy-dark ${apkDownloading ? 'opacity-50' : 'active:opacity-80'}`}
             >
               <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
                 {t('Later')}
               </Text>
             </Pressable>
             <Pressable
+              disabled={!showOta && apkDownloading}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !showOta && apkDownloading }}
               onPress={() => {
                 if (showOta) {
                   void applyOtaUpdate();
                 } else {
-                  void openReleaseDownload();
+                  void downloadAndInstallRelease();
                 }
               }}
-              accessibilityRole="button"
-              className="flex-1 items-center justify-center rounded-2xl bg-primary py-3 active:opacity-85"
+              className={`flex-1 items-center justify-center rounded-2xl bg-primary py-3 ${!showOta && apkDownloading ? 'opacity-90' : 'active:opacity-85'}`}
             >
-              <Text className="text-xs font-bold text-white">
-                {showOta ? t('Restart & Update') : t('Download APK')}
-              </Text>
+              {!showOta && apkDownloading ? (
+                <View className="flex-row items-center gap-1.5 px-2">
+                  <ActivityIndicator size="small" color="#ffffff" />
+                  <Text numberOfLines={1} className="flex-shrink text-xs font-bold text-white">
+                    {apkInstalling
+                      ? t('Opening installer…')
+                      : apkDownloadProgress !== null
+                        ? `${t('Downloading update…')} ${apkDownloadProgress}%`
+                        : t('Downloading update…')}
+                  </Text>
+                </View>
+              ) : (
+                <Text className="text-xs font-bold text-white">
+                  {showOta ? t('Restart & Update') : t('Update & Install')}
+                </Text>
+              )}
             </Pressable>
           </View>
         </View>

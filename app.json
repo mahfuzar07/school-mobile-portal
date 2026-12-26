@@ -2,7 +2,7 @@
   "expo": {
     "name": "Projuktik School",
     "slug": "educore-mobile",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "scheme": "projuktik",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -37,7 +37,8 @@
         "CAMERA",
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "REQUEST_INSTALL_PACKAGES"
       ]
     },
     "extra": {

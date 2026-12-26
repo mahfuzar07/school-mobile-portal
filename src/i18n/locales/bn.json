@@ -765,5 +765,12 @@
   "Where your school can reach your family": "যেখানে আপনার স্কুল পরিবারের সাথে যোগাযোগ করতে পারবে",
   "MALE": "পুরুষ",
   "FEMALE": "মহিলা",
-  "CRITICAL": "গুরুতর"
+  "CRITICAL": "গুরুতর",
+  "Update & Install": "আপডেট ও ইনস্টল",
+  "Downloading update…": "আপডেট ডাউনলোড হচ্ছে…",
+  "Opening installer…": "ইনস্টলার খোলা হচ্ছে…",
+  "Android may ask for permission to install this update. Allow it once and confirm the install.": "এই আপডেট ইনস্টল করার জন্য Android একবার অনুমতি চাইতে পারে। অনুমতি দিয়ে ইনস্টল নিশ্চিত করুন।",
+  "Could not download the update. Check your connection and try again.": "আপডেট ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+  "Could not open the installer. You can download the update in your browser.": "ইনস্টলার খোলা যায়নি। আপনি ব্রাউজারে আপডেটটি ডাউনলোড করতে পারেন।",
+  "Download in browser": "ব্রাউজারে ডাউনলোড করুন"
 }
