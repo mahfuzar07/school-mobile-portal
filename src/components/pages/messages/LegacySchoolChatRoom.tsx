@@ -1,28 +1,28 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  Pressable,
   RefreshControl,
   ScrollView,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Send } from 'lucide-react-native';
+import { Check } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { getAppLocale } from '@/i18n';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatChatDateDivider, getChatDateKey } from '@/lib/formatters';
 import { getLegacyConversationPeerInfo } from '@/lib/messaging-fallback-helpers';
-import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useAuthStore } from '@/stores/useAuthStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import { getAppLocale } from '@/i18n';
 import type { SchoolConversation, SchoolMessage } from '@/types/portal';
+import ChatComposer from './ChatComposer';
+import { formatChatClockTime } from './ChatMessageBubble';
+import ChatRoomHeader from './ChatRoomHeader';
 
 interface LegacySchoolChatRoomProps {
   conversation: SchoolConversation;
@@ -83,22 +83,43 @@ export default function LegacySchoolChatRoom({
     }
   }
 
+  function notifyUpcomingFeature(msg: string) {
+    showToast({ message: t(msg), type: 'info' });
+  }
+
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-canvas dark:bg-navy-dark"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <ScreenHeader
-        title={peer.name}
-        subtitle={peer.subtitle}
-        avatarName={peer.name}
-        onBackPress={onBack}
+      <ChatRoomHeader
+        other={{
+          key: `LEGACY:${conversation.id}`,
+          role: isTeacher ? 'STUDENT' : 'TEACHER',
+          id: conversation.id,
+          displayName: peer.name,
+          subtitle: peer.subtitle || null,
+          avatarUrl: null,
+        }}
+        online
+        blocked={false}
+        canVoiceCall={false}
+        canVideoCall={false}
+        callPolicyHint={null}
+        socketConnected
+        hideLockBadges
+        onBack={onBack}
+        onStartCall={() =>
+          notifyUpcomingFeature(
+            'Voice & video calls will appear once enabled by your school.',
+          )
+        }
       />
 
       <ScrollView
         ref={scrollRef}
         className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 20, gap: 10, flexGrow: 1 }}
+        contentContainerStyle={{ paddingBottom: 16, gap: 12, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -116,43 +137,77 @@ export default function LegacySchoolChatRoom({
             onRetry={() => void messagesQuery.refetch()}
           />
         ) : messages.length ? (
-          messages.map((msg) => {
+          messages.map((msg, idx) => {
             const isMine = isTeacher
               ? msg.senderType === 'TEACHER'
               : msg.senderType === user?.type || msg.senderId === user?.id;
-            const time = new Date(msg.createdAt);
-            const timeLabel = Number.isNaN(time.getTime())
-              ? ''
-              : time.toLocaleTimeString(getAppLocale(), {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                });
+            const seenByReply =
+              isMine &&
+              messages.slice(idx + 1).some((later) =>
+                isTeacher
+                  ? later.senderType !== 'TEACHER'
+                  : later.senderType !== user?.type && later.senderId !== user?.id,
+              );
+            const timeLabel = formatChatClockTime(msg.createdAt);
+            const dateKey = getChatDateKey(msg.createdAt);
+            const prevKey = idx > 0 ? getChatDateKey(messages[idx - 1].createdAt) : null;
+            const showDatePill = dateKey !== prevKey;
+            const dateLabel = showDatePill
+              ? formatChatDateDivider(msg.createdAt, getAppLocale(), {
+                  today: t('Today'),
+                  yesterday: t('Yesterday'),
+                })
+              : null;
+
             return (
-              <View
-                key={msg.id}
-                className={`max-w-[82%] rounded-[20px] px-3.5 py-2.5 ${
-                  isMine
-                    ? 'self-end rounded-br-md bg-primary'
-                    : 'self-start rounded-bl-md border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
-                }`}
-              >
-                <Text
-                  className={`text-[13px] leading-5 ${
-                    isMine ? 'text-white' : 'text-navy dark:text-slate-100'
+              <React.Fragment key={msg.id}>
+                {dateLabel ? (
+                  <View className="my-1 self-center rounded-full border border-[#e9dfd3] bg-white px-4 py-1.5 dark:border-white/12 dark:bg-[#182034]">
+                    <Text className="text-[11.5px] font-semibold text-[#64748b] dark:text-slate-300">
+                      {dateLabel}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <View
+                  className={`max-w-[82%] ${
+                    isMine ? 'self-end items-end' : 'self-start items-start'
                   }`}
                 >
-                  {msg.body}
-                </Text>
-                {timeLabel ? (
-                  <Text
-                    className={`mt-1 text-right text-[10px] ${
-                      isMine ? 'text-white/80' : 'text-navy-muted dark:text-slate-400'
+                  <View
+                    className={`px-4 py-3 ${
+                      isMine
+                        ? 'rounded-[22px] rounded-br-[6px] bg-[#f26531]'
+                        : 'rounded-[22px] rounded-bl-[6px] bg-[#efeae3] dark:bg-[#1c2539]'
                     }`}
                   >
-                    {timeLabel}
-                  </Text>
-                ) : null}
-              </View>
+                    <Text
+                      className={`text-[14px] leading-[21px] ${
+                        isMine ? 'text-white' : 'text-[#1e293b] dark:text-slate-100'
+                      }`}
+                    >
+                      {msg.body}
+                    </Text>
+                  </View>
+
+                  {timeLabel ? (
+                    <View className="mt-1.5 flex-row items-center gap-0.5 px-1">
+                      <Text className="text-[11px] font-medium text-[#94a3b8] dark:text-slate-400">
+                        {timeLabel}
+                      </Text>
+                      {isMine ? (
+                        <>
+                          <Text className="text-[11px] font-medium text-[#94a3b8] dark:text-slate-400">
+                            {' · '}
+                            {seenByReply ? t('Read') : t('Sent')}
+                          </Text>
+                          <Check size={12} strokeWidth={2.2} color="#94a3b8" />
+                        </>
+                      ) : null}
+                    </View>
+                  ) : null}
+                </View>
+              </React.Fragment>
             );
           })
         ) : (
@@ -162,32 +217,16 @@ export default function LegacySchoolChatRoom({
         )}
       </ScrollView>
 
-      <View className="flex-row items-end gap-2.5 border-t border-canvas-border bg-white px-4 py-3 dark:border-white/10 dark:bg-navy-card">
-        <TextInput
-          value={draft}
-          onChangeText={setDraft}
-          placeholder={t('Type a message...')}
-          placeholderTextColor="#94a3b8"
-          multiline
-          maxLength={2000}
-          className="max-h-28 min-h-11 flex-1 rounded-2xl border border-canvas-border bg-canvas px-4 py-2.5 text-sm text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
-        />
-        <Pressable
-          disabled={!draft.trim() || sending}
-          onPress={() => void handleSend()}
-          accessibilityRole="button"
-          accessibilityLabel={t('Send message')}
-          className={`h-11 w-11 items-center justify-center rounded-full ${
-            draft.trim() && !sending ? 'bg-primary active:opacity-85' : 'bg-primary/40'
-          }`}
-        >
-          {sending ? (
-            <ActivityIndicator size="small" color="#ffffff" />
-          ) : (
-            <Send size={18} color="#ffffff" />
-          )}
-        </Pressable>
-      </View>
+      <ChatComposer
+        text={draft}
+        onChangeText={setDraft}
+        onSend={() => void handleSend()}
+        onAttach={() =>
+          notifyUpcomingFeature('Document sharing will appear once enabled by your school.')
+        }
+        sending={sending}
+        canAttach
+      />
     </KeyboardAvoidingView>
   );
 }

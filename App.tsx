@@ -56,6 +56,7 @@ function RootShell() {
   const isDark = useThemeStore((s) => s.isDark);
   const hydrateTheme = useThemeStore((s) => s.hydrate);
   const activeTab = useMobileNavigationStore((s) => s.activeTab);
+  const isChatRoomOpen = useMobileNavigationStore((s) => s.isChatRoomOpen);
   const setActiveTab = useMobileNavigationStore((s) => s.setActiveTab);
   const goBack = useMobileNavigationStore((s) => s.goBack);
 
@@ -143,6 +144,11 @@ function RootShell() {
       else if (authFlow === 'role-select') setAuthFlow('welcome');
       else if (authFlow === 'school-select') setAuthFlow(schoolSelectReturn);
       else return false;
+      return true;
+    }
+    const navState = useMobileNavigationStore.getState();
+    if (navState.chatRoomClose) {
+      navState.chatRoomClose();
       return true;
     }
     if (activeTab !== 'home') {
@@ -281,12 +287,14 @@ function RootShell() {
               />
             )}
           </Animated.View>
-          <BottomTabBar
-            activeTab={bottomActiveTab}
-            userType={user.type}
-            entitlements={entitlements}
-            onSelect={setActiveTab}
-          />
+          {!(activeTab === 'message' && isChatRoomOpen) ? (
+            <BottomTabBar
+              activeTab={bottomActiveTab}
+              userType={user.type}
+              entitlements={entitlements}
+              onSelect={setActiveTab}
+            />
+          ) : null}
         </View>
       )}
 

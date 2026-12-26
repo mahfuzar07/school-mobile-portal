@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -15,6 +15,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tabs } from '@/components/ui/tabs';
 import { useMessagesController, type MessagesTab } from '@/hooks/use-messages-controller';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import {
   communicationActorLastSeen,
   isCommunicationActorOnline,
@@ -30,16 +31,36 @@ const TABS: MessagesTab[] = ['Chats', 'Contacts', 'Calls', 'Notices'];
 export default function MessagesScreen() {
   const { t } = useTranslation();
   const openModal = useLayoutStore((s) => s.openModal);
+  const setChatRoomHandler = useMobileNavigationStore((s) => s.setChatRoomHandler);
   const c = useMessagesController();
+
+  const closeLegacyChat = useCallback(() => {
+    c.setActiveLegacyChat(null);
+    void c.queryClient.invalidateQueries({ queryKey: ['legacy-school-chat-conversations'] });
+  }, [c]);
+
+  const closeActiveChat = useCallback(() => {
+    c.setActiveChat(null);
+    void c.queryClient.invalidateQueries({ queryKey: ['communication', 'conversations'] });
+    void c.queryClient.invalidateQueries({ queryKey: ['communication', 'calls'] });
+  }, [c]);
+
+  useEffect(() => {
+    if (c.activeLegacyChat) {
+      setChatRoomHandler(closeLegacyChat);
+    } else if (c.activeChat) {
+      setChatRoomHandler(closeActiveChat);
+    } else {
+      setChatRoomHandler(null);
+    }
+    return () => setChatRoomHandler(null);
+  }, [c.activeChat, c.activeLegacyChat, closeActiveChat, closeLegacyChat, setChatRoomHandler]);
 
   if (c.activeLegacyChat) {
     return (
       <LegacySchoolChatRoom
         conversation={c.activeLegacyChat}
-        onBack={() => {
-          c.setActiveLegacyChat(null);
-          void c.queryClient.invalidateQueries({ queryKey: ['legacy-school-chat-conversations'] });
-        }}
+        onBack={closeLegacyChat}
       />
     );
   }
@@ -56,11 +77,7 @@ export default function MessagesScreen() {
       <ChatRoomScreen
         conversation={c.activeChat}
         me={c.me}
-        onBack={() => {
-          c.setActiveChat(null);
-          void c.queryClient.invalidateQueries({ queryKey: ['communication', 'conversations'] });
-          void c.queryClient.invalidateQueries({ queryKey: ['communication', 'calls'] });
-        }}
+        onBack={closeActiveChat}
       />
     );
   }

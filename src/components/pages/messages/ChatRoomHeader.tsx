@@ -1,8 +1,9 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
-  ChevronLeft,
+  ArrowLeft,
   EllipsisVertical,
   Lock,
   Phone,
@@ -10,6 +11,7 @@ import {
   Video,
 } from 'lucide-react-native';
 import { Avatar } from '@/components/ui/Avatar';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type {
   CommunicationActorSummary,
@@ -26,18 +28,21 @@ interface ChatRoomHeaderProps {
   socketConnected: boolean;
   onBack: () => void;
   onStartCall: (kind: CommunicationCallKind) => void;
-  onOpenOptions: () => void;
-  onUnblockPress: () => void;
+  onOpenOptions?: () => void;
+  onUnblockPress?: () => void;
+  hideLockBadges?: boolean;
 }
 
 function CallButton({
   label,
   allowed,
+  hideLockBadge,
   icon,
   onPress,
 }: {
   label: string;
   allowed: boolean;
+  hideLockBadge?: boolean;
   icon: React.ReactNode;
   onPress: () => void;
 }) {
@@ -47,16 +52,14 @@ function CallButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t(label)}
-      accessibilityState={{ disabled: !allowed }}
-      className={`h-10 w-10 items-center justify-center rounded-full border ${
-        allowed
-          ? 'border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark'
-          : 'border-canvas-border bg-canvas opacity-50 dark:border-white/10 dark:bg-navy-dark'
+      accessibilityState={{ disabled: !allowed && !hideLockBadge }}
+      className={`h-10 w-10 items-center justify-center rounded-full border border-[#e7dfd4] bg-white active:opacity-75 dark:border-white/12 dark:bg-[#182034] ${
+        allowed || hideLockBadge ? '' : 'opacity-55'
       }`}
     >
       {icon}
-      {!allowed ? (
-        <View className="absolute -right-0.5 -top-0.5 rounded-full bg-white p-0.5 dark:bg-navy-dark">
+      {!allowed && !hideLockBadge ? (
+        <View className="absolute -right-0.5 -top-0.5 rounded-full bg-white p-0.5 dark:bg-[#182034]">
           <Lock size={9} color={PORTAL_COLORS.navyMuted} />
         </View>
       ) : null}
@@ -76,22 +79,38 @@ export default function ChatRoomHeader({
   onStartCall,
   onOpenOptions,
   onUnblockPress,
+  hideLockBadges = false,
 }: ChatRoomHeaderProps) {
   const { t } = useTranslation();
-  const callIconColor = (allowed: boolean) =>
-    allowed ? PORTAL_COLORS.primary : PORTAL_COLORS.navyMuted;
+  const insets = useSafeAreaInsets();
+  const isDark = useThemeStore((s) => s.isDark);
+  const strokeColor = isDark ? '#cbd5e1' : '#526071';
+
+  const roleLabel =
+    other.subtitle ||
+    (other.role === 'TEACHER'
+      ? t('Teacher')
+      : other.role === 'PARENT'
+        ? t('Parent')
+        : t('Student'));
 
   return (
     <>
-      <View className="border-b border-canvas-border bg-primary-soft px-4 pb-3 pt-14 dark:border-white/10 dark:bg-navy-card">
+      <View
+        className="border-b border-[#ece5dc] bg-[#fdfbf8] px-4 dark:border-white/10 dark:bg-[#151b2b]"
+        style={{
+          paddingTop: Math.max(insets.top, 14) + 10,
+          paddingBottom: 14,
+        }}
+      >
         <View className="flex-row items-center gap-2.5">
           <Pressable
             onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel={t('Go back')}
-            className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark"
+            className="h-[42px] w-[42px] items-center justify-center rounded-full border border-[#e7dfd4] bg-white active:opacity-75 dark:border-white/12 dark:bg-[#182034]"
           >
-            <ChevronLeft size={20} color={PORTAL_COLORS.navy} />
+            <ArrowLeft size={19} strokeWidth={2} color={strokeColor} />
           </Pressable>
 
           <Avatar
@@ -101,49 +120,54 @@ export default function ChatRoomHeader({
             online={online && !blocked}
           />
 
-          <View className="min-w-0 flex-1">
+          <View className="min-w-0 flex-1 pl-0.5">
             <Text
               numberOfLines={1}
-              className="text-base font-bold text-navy dark:text-slate-100"
+              className="text-[17px] font-extrabold tracking-tight text-navy dark:text-slate-100"
             >
               {other.displayName}
             </Text>
-            <Text
-              numberOfLines={1}
-              className={`text-xs font-medium ${
-                blocked
-                  ? 'text-rose-600 dark:text-rose-400'
-                  : online
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-navy-muted dark:text-slate-400'
-              }`}
-            >
-              {blocked ? t('Blocked') : online ? t('Online') : t('Offline')}
-              {other.subtitle && !blocked ? ` · ${other.subtitle}` : ''}
+            <Text numberOfLines={1} className="mt-0.5 text-[12px] font-medium text-[#64748b] dark:text-slate-400">
+              {!blocked && roleLabel ? `${roleLabel} · ` : ''}
+              <Text
+                className={
+                  blocked
+                    ? 'font-semibold text-rose-600 dark:text-rose-400'
+                    : online
+                      ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                      : 'font-medium text-[#64748b] dark:text-slate-400'
+                }
+              >
+                {blocked ? t('Blocked') : online ? t('Active Now') : t('Offline')}
+              </Text>
             </Text>
           </View>
 
           <CallButton
             label="Voice call"
             allowed={canVoiceCall}
-            icon={<Phone size={17} color={callIconColor(canVoiceCall)} />}
+            hideLockBadge={hideLockBadges}
+            icon={<Phone size={17} strokeWidth={1.9} color={strokeColor} />}
             onPress={() => onStartCall('VOICE')}
           />
           <CallButton
             label="Video call"
             allowed={canVideoCall}
-            icon={<Video size={17} color={callIconColor(canVideoCall)} />}
+            hideLockBadge={hideLockBadges}
+            icon={<Video size={18} strokeWidth={1.9} color={strokeColor} />}
             onPress={() => onStartCall('VIDEO')}
           />
 
-          <Pressable
-            onPress={onOpenOptions}
-            accessibilityRole="button"
-            accessibilityLabel={t('Conversation options')}
-            className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark"
-          >
-            <EllipsisVertical size={18} color={PORTAL_COLORS.navy} />
-          </Pressable>
+          {onOpenOptions ? (
+            <Pressable
+              onPress={onOpenOptions}
+              accessibilityRole="button"
+              accessibilityLabel={t('Conversation options')}
+              className="h-9 w-8 items-center justify-center rounded-full active:opacity-75"
+            >
+              <EllipsisVertical size={18} color={strokeColor} />
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
@@ -153,15 +177,17 @@ export default function ChatRoomHeader({
           <Text className="flex-1 text-[11px] font-medium text-rose-700 dark:text-rose-300">
             {t('You have blocked this user. Unblock to chat or call.')}
           </Text>
-          <Pressable
-            onPress={onUnblockPress}
-            accessibilityRole="button"
-            className="rounded-lg bg-rose-500 px-3 py-1.5"
-          >
-            <Text className="text-[11px] font-semibold text-white">
-              {t('Unblock')}
-            </Text>
-          </Pressable>
+          {onUnblockPress ? (
+            <Pressable
+              onPress={onUnblockPress}
+              accessibilityRole="button"
+              className="rounded-lg bg-rose-500 px-3 py-1.5"
+            >
+              <Text className="text-[11px] font-semibold text-white">
+                {t('Unblock')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : callPolicyHint ? (
         <View className="bg-amber-500/10 px-4 py-2">

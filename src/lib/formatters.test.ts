@@ -1,8 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  formatChatDateDivider,
   formatGpa,
   formatMoneyBdt,
+  getChatDateKey,
   getNextTodaySlot,
   toneForInvoiceStatus,
   toneForLeaveStatus,
@@ -52,5 +54,25 @@ describe('formatters', () => {
     assert.equal(upcoming?.isOngoing, false);
 
     assert.equal(getNextTodaySlot(slots, new Date(2026, 11, 26, 12, 0)), null);
+  });
+
+  it('formats chat date dividers for today, yesterday, and older dates', () => {
+    const now = new Date(2026, 11, 26, 14, 0);
+    const todayMsg = new Date(2026, 11, 26, 10, 32).toISOString();
+    const yestMsg = new Date(2026, 11, 25, 19, 10).toISOString();
+    const olderMsg = new Date(2026, 11, 18, 9, 0).toISOString();
+
+    assert.equal(
+      formatChatDateDivider(todayMsg, 'en-US', { today: 'Today', yesterday: 'Yesterday' }, now),
+      'Today',
+    );
+    assert.equal(
+      formatChatDateDivider(yestMsg, 'en-US', { today: 'Today', yesterday: 'Yesterday' }, now),
+      'Yesterday',
+    );
+    assert.notEqual(getChatDateKey(todayMsg), getChatDateKey(yestMsg));
+    assert.ok(
+      formatChatDateDivider(olderMsg, 'en-US', { today: 'Today', yesterday: 'Yesterday' }, now).includes('18'),
+    );
   });
 });

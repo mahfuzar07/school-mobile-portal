@@ -59,15 +59,20 @@ export function isSubRoute(route: AppRoute): boolean {
 interface MobileNavigationState {
   activeTab: AppRoute;
   history: AppRoute[];
+  isChatRoomOpen: boolean;
+  chatRoomClose: (() => void) | null;
   setActiveTab: (route: AppRoute, options?: { push?: boolean }) => void;
   openScreen: (route: AppRoute) => void;
   goBack: (userType?: PortalUserType | null) => AppRoute;
+  setChatRoomHandler: (close: (() => void) | null) => void;
   reset: () => void;
 }
 
 export const useMobileNavigationStore = create<MobileNavigationState>((set, get) => ({
   activeTab: 'home',
   history: [],
+  isChatRoomOpen: false,
+  chatRoomClose: null,
 
   setActiveTab: (route, options) => {
     const { activeTab, history } = get();
@@ -122,5 +127,17 @@ export const useMobileNavigationStore = create<MobileNavigationState>((set, get)
     return fallback;
   },
 
-  reset: () => set({ activeTab: 'home', history: [] }),
+  setChatRoomHandler: (close) =>
+    set({
+      isChatRoomOpen: Boolean(close),
+      chatRoomClose: close,
+    }),
+
+  reset: () =>
+    set({
+      activeTab: 'home',
+      history: [],
+      isChatRoomOpen: false,
+      chatRoomClose: null,
+    }),
 }));

@@ -14,8 +14,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
 import { MessageSquare } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { getAppLocale } from '@/i18n';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatChatDateDivider, getChatDateKey } from '@/lib/formatters';
 import {
   COMMUNICATION_ATTACHMENT_MIMES,
   applyCommunicationSeenReceipt,
@@ -483,7 +485,7 @@ export default function ChatRoomScreen({
       <ScrollView
         ref={scrollRef}
         className="flex-1 px-4 pt-4"
-        contentContainerStyle={{ paddingBottom: 20, gap: 10, flexGrow: 1 }}
+        contentContainerStyle={{ paddingBottom: 16, gap: 12, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
       >
         {loading ? (
@@ -520,16 +522,35 @@ export default function ChatRoomScreen({
                 </Text>
               </View>
             ) : (
-              messages.map((message) => (
-                <ChatMessageBubble
-                  key={message.id}
-                  message={message}
-                  isMine={message.senderKey === selfKey}
-                  downloading={downloadingId === message.attachment?.id}
-                  onDownload={(attachment) => void handleDownload(attachment)}
-                  onRetry={handleRetryFailed}
-                />
-              ))
+              messages.map((message, idx) => {
+                const dateKey = getChatDateKey(message.createdAt);
+                const prevKey = idx > 0 ? getChatDateKey(messages[idx - 1].createdAt) : null;
+                const showDatePill = dateKey !== prevKey;
+                const dateLabel = showDatePill
+                  ? formatChatDateDivider(message.createdAt, getAppLocale(), {
+                      today: t('Today'),
+                      yesterday: t('Yesterday'),
+                    })
+                  : null;
+                return (
+                  <React.Fragment key={message.id}>
+                    {dateLabel ? (
+                      <View className="my-1 self-center rounded-full border border-[#e9dfd3] bg-white px-4 py-1.5 dark:border-white/12 dark:bg-[#182034]">
+                        <Text className="text-[11.5px] font-semibold text-[#64748b] dark:text-slate-300">
+                          {dateLabel}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <ChatMessageBubble
+                      message={message}
+                      isMine={message.senderKey === selfKey}
+                      downloading={downloadingId === message.attachment?.id}
+                      onDownload={(attachment) => void handleDownload(attachment)}
+                      onRetry={handleRetryFailed}
+                    />
+                  </React.Fragment>
+                );
+              })
             )}
           </>
         )}

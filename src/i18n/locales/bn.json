@@ -639,5 +639,9 @@
   "Records & Requests": "রেকর্ড ও আবেদন",
   "Progress, results & routine": "অগ্রগতি, ফলাফল ও রুটিন",
   "No tasks yet": "এখনো কোনো কাজ নেই",
-  "completed": "সম্পন্ন"
+  "completed": "সম্পন্ন",
+  "Active Now": "এখন সক্রিয়",
+  "Read": "পড়া হয়েছে",
+  "Yesterday": "গতকাল",
+  "Document sharing will appear once enabled by your school.": "আপনার স্কুল চালু করলে ডকুমেন্ট শেয়ারিং এখানে পাওয়া যাবে।"
 }

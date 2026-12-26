@@ -24,6 +24,37 @@ export function formatShortDate(
   });
 }
 
+export function getChatDateKey(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'unknown';
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+export function formatChatDateDivider(
+  value: string,
+  locale = 'en-US',
+  labels: { today: string; yesterday: string } = {
+    today: 'Today',
+    yesterday: 'Yesterday',
+  },
+  now: Date = new Date(),
+): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return labels.today;
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const msgStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const diffDays = Math.round(
+    (todayStart.getTime() - msgStart.getTime()) / 86_400_000,
+  );
+  if (diffDays === 0) return labels.today;
+  if (diffDays === 1) return labels.yesterday;
+  return date.toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+  });
+}
+
 export function formatLongDate(
   value: string | null | undefined,
   locale = 'en-US',
