@@ -4,7 +4,6 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import {
   Award,
-  Bell,
   CalendarCheck,
   CalendarDays,
   ChevronRight,
@@ -13,6 +12,7 @@ import {
   MapPin,
   NotebookPen,
 } from 'lucide-react-native';
+import { HomeLatestNoticesSection } from '@/components/pages/home/HomeLatestNoticesSection';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -31,7 +31,6 @@ import { useTenantStore } from '@/stores/useTenantStore';
 import type { AppRoute } from '@/stores/useMobileNavigationStore';
 import type { PublicSchoolNotice, TeacherTimetableSlot } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import { getAppLocale } from '@/i18n';
 
 interface TeacherWorkspaceScreenProps {
   onNavigate?: (tab: AppRoute) => void;
@@ -328,47 +327,21 @@ export default function TeacherWorkspaceScreen({
         </View>
 
         {isFeatureEnabled('notices') ? (
-          <View className="gap-2.5 pt-1">
-            <SectionHeading
+          <View className="pt-1">
+            <HomeLatestNoticesSection
               title="Latest School Notices"
-              actionLabel="See all"
-              onAction={onNavigate ? () => onNavigate('notices') : undefined}
+              notices={noticesQuery.data ?? []}
+              onSeeAll={onNavigate ? () => onNavigate('notices') : undefined}
+              onSelectNotice={(notice) =>
+                openModal({
+                  modalType: 'notice-detail',
+                  modalData: {
+                    ...notice,
+                    content: notice.content ?? notice.title,
+                  },
+                })
+              }
             />
-            {(noticesQuery.data ?? []).slice(0, 3).map((n) => (
-              <Pressable
-                key={n.id}
-                onPress={() =>
-                  openModal({
-                    modalType: 'notice-detail',
-                    modalData: { ...n, content: n.content ?? n.title },
-                  })
-                }
-              >
-                <AppCard className="flex-row items-center gap-3 py-3">
-                  <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary-soft dark:bg-primary/15">
-                    <Bell size={16} color={PORTAL_COLORS.primary} />
-                  </View>
-                  <View className="flex-1 gap-0.5">
-                    <Text
-                      numberOfLines={1}
-                      className="text-xs font-bold text-navy dark:text-slate-100"
-                    >
-                      {n.title}
-                    </Text>
-                    <Text className="text-[10.5px] text-navy-muted dark:text-slate-400">
-                      {t(n.type)}
-                      {n.publishedAt
-                        ? ` · ${new Date(n.publishedAt).toLocaleDateString(getAppLocale(), {
-                            day: 'numeric',
-                            month: 'short',
-                          })}`
-                        : ''}
-                    </Text>
-                  </View>
-                  <ChevronRight size={14} color={PORTAL_COLORS.navyMuted} />
-                </AppCard>
-              </Pressable>
-            ))}
           </View>
         ) : null}
       </ScrollView>

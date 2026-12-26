@@ -129,7 +129,6 @@ interface AuthState {
   resetEmployeePassword: (officialEmail: string, code: string, newPassword: string) => Promise<void>;
   selectStudent: (studentId: string) => void;
   signOut: () => Promise<void>;
-  switchSchool: () => Promise<void>;
 }
 
 function defaultStudentId(user: MobileUser): string | null {
@@ -511,22 +510,6 @@ export const useAuthStore = create<AuthState>((set, get) => {
         selectedStudentId: null,
       });
     }
-  },
-
-  switchSchool: async () => {
-    if (get().status === 'authenticated') {
-      await get().signOut();
-    } else {
-      await clearTokens();
-      resetClientSessionState();
-      await clearCachedSession();
-      set({
-        status: 'unauthenticated',
-        user: null,
-        selectedStudentId: null,
-      });
-    }
-    await useTenantStore.getState().clearTenant();
   },
 };
 });

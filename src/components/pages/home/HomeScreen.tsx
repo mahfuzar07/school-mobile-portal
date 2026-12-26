@@ -4,19 +4,17 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import {
   ChevronDown,
-  ChevronRight,
   ClipboardList,
   CreditCard,
   Timer,
 } from 'lucide-react-native';
 import { AcademicHeroCard } from '@/components/pages/academic/AcademicHeroCard';
+import { HomeLatestNoticesSection } from '@/components/pages/home/HomeLatestNoticesSection';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
-import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { StatusBadge } from '@/components/ui/StatusBadge';
 import { HOME_QUICK_ROUTES, STUDENT_MODULES } from '@/config/modules.config';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import {
@@ -261,60 +259,20 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
         ) : (
           <>
             {isFeatureEnabled('notices') ? (
-              <View className="gap-2.5">
-                <SectionHeading
-                  title="Latest Notices"
-                  actionLabel="See all"
-                  onAction={() => onNavigate('notices')}
-                />
-                {overview?.latestNotices.length ? (
-                  overview.latestNotices.slice(0, 3).map((notice) => (
-                    <Pressable
-                      key={notice.id}
-                      onPress={() =>
-                        openModal({
-                          modalType: 'notice-detail',
-                          modalData: {
-                            ...notice,
-                            content: notice.content ?? notice.title,
-                          },
-                        })
-                      }
-                    >
-                      <AppCard className="flex-row items-center gap-3 py-3">
-                        <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary-soft dark:bg-primary/15">
-                          <ClipboardList size={18} color={PORTAL_COLORS.primary} />
-                        </View>
-                        <View className="flex-1 gap-1">
-                          <Text
-                            numberOfLines={1}
-                            className="text-sm font-semibold text-navy dark:text-slate-100"
-                          >
-                            {notice.title}
-                          </Text>
-                          <View className="flex-row items-center gap-2">
-                            <StatusBadge
-                              label={notice.type}
-                              tone={notice.type === 'EVENT' ? 'info' : 'neutral'}
-                            />
-                            {notice.publishedAt ? (
-                              <Text className="text-[10.5px] text-navy-muted dark:text-slate-400">
-                                {new Date(notice.publishedAt).toLocaleDateString(
-                                  locale,
-                                  { day: 'numeric', month: 'short' },
-                                )}
-                              </Text>
-                            ) : null}
-                          </View>
-                        </View>
-                        <ChevronRight size={15} color={PORTAL_COLORS.navyMuted} />
-                      </AppCard>
-                    </Pressable>
-                  ))
-                ) : (
-                  <EmptyState emptyText="No published notices yet." />
-                )}
-              </View>
+              <HomeLatestNoticesSection
+                title="Latest Notices"
+                notices={overview?.latestNotices ?? []}
+                onSeeAll={() => onNavigate('notices')}
+                onSelectNotice={(notice) =>
+                  openModal({
+                    modalType: 'notice-detail',
+                    modalData: {
+                      ...notice,
+                      content: notice.content ?? notice.title,
+                    },
+                  })
+                }
+              />
             ) : null}
           </>
         )}

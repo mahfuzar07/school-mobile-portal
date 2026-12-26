@@ -30,7 +30,6 @@ interface ScreenRegistryProps {
   userType: PortalUserType;
   onNavigate: (route: AppRoute) => void;
   onGoBack: () => void;
-  onSwitchedSchool: () => void;
 }
 
 export function ScreenRegistry({
@@ -38,7 +37,6 @@ export function ScreenRegistry({
   userType,
   onNavigate,
   onGoBack,
-  onSwitchedSchool,
 }: ScreenRegistryProps) {
   switch (activeTab) {
     case 'home':
@@ -88,12 +86,7 @@ export function ScreenRegistry({
     case 'profile':
       return <ProfileScreen />;
     case 'settings':
-      return (
-        <SettingsScreen
-          onBack={onGoBack}
-          onSwitchedSchool={onSwitchedSchool}
-        />
-      );
+      return <SettingsScreen onBack={onGoBack} />;
     default:
       return null;
   }

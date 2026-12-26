@@ -2,7 +2,7 @@
   "expo": {
     "name": "Projuktik School",
     "slug": "educore-mobile",
-    "version": "0.2.2",
+    "version": "1.0.0",
     "scheme": "projuktik",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
@@ -26,6 +26,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.educore.mobile",
+      "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "Projuktik School uses the camera for video calls and document photos with your school.",
         "NSMicrophoneUsageDescription": "Projuktik School uses the microphone for voice and video calls with your school."
@@ -33,6 +34,7 @@
     },
     "android": {
       "package": "com.educore.mobile",
+      "versionCode": 1,
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",

@@ -55,7 +55,7 @@ Every module owns one consistent color accent across Home, Academic Hub, and Dra
    - Asymmetric bento grid (tall Homework progress card paired with stacked Results & Quizzes cards; 2-column Routine & Materials row) with elevated dark-mode cards (`#182034` on `#0f1524`).
    - Grouped elevated **Records & Campus** card with hairline row dividers and right disclosure chevrons.
 6. **Actionable Spotlight (`HomeScreen.tsx`):**
-   - Deep-navy `GradientCard` (`spotlightNavy`) with bespoke 3D cap+book artwork, frosted live status pill, non-wrapping `#ea580c` CTA, and **4-column** entitlement-filtered squircle Quick Access grid.
+   - Deep-navy `GradientCard` (`spotlightNavy`) with bespoke 3D cap+book artwork, frosted live status pill, non-wrapping `#ea580c` CTA, **4-column** entitlement-filtered squircle Quick Access grid, and a grouped editorial `HomeLatestNoticesSection` (no `StatusBadge` pills; left date tile, dot eyebrow, headline, preview, hairline row dividers).
 7. **Vertical Timeline Agenda (`TimetableScreen.tsx`):**
    - Horizontal day-picker with activity dots + vertical timeline rail (`dot + symmetric line`) + glowing outer ring on the ongoing/next class.
 8. **WCAG AA Light-Mode Contrast:**

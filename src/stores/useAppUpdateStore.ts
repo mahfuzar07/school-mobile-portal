@@ -25,7 +25,7 @@ export type UpdateCheckResult =
 export type ApkUpdateError = 'download' | 'install' | null;
 
 export function getInstalledAppVersion(): string {
-  return Constants.expoConfig?.version ?? '0.2.0';
+  return Constants.expoConfig?.version ?? '1.0.0';
 }
 
 interface AppUpdateState {

@@ -19,16 +19,13 @@ import { useSessionInfo } from '@/hooks/use-session-info';
 
 export default function SettingsScreen({
   onBack,
-  onSwitchedSchool,
 }: {
   onBack: () => void;
-  onSwitchedSchool?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const isDark = useThemeStore((state) => state.isDark);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const signOut = useAuthStore((state) => state.signOut);
-  const switchSchool = useAuthStore((state) => state.switchSchool);
   const tenant = useTenantStore((state) => state.tenant);
   const { planName, subscriptionStatus } = useMobileEntitlements();
   const { openModal, showToast } = useLayoutStore();
@@ -60,11 +57,6 @@ export default function SettingsScreen({
 
   const sessionStarted = formatSessionDate(session?.startedAt);
   const sessionExpires = formatSessionDate(session?.expiresAt);
-
-  async function handleSwitchSchool() {
-    await switchSchool();
-    onSwitchedSchool?.();
-  }
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
@@ -100,13 +92,6 @@ export default function SettingsScreen({
                 />
               ) : null}
             </View>
-            <Pressable
-              onPress={() => void handleSwitchSchool()}
-              className="flex-row items-center justify-center gap-2 rounded-xl border border-canvas-border bg-canvas py-2.5 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
-            >
-              <RefreshCw size={14} color={PORTAL_COLORS.primary} />
-              <Text className="text-xs font-semibold text-primary">{t('Switch school')}</Text>
-            </Pressable>
           </AppCard>
         </View>
 

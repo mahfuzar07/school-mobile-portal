@@ -286,7 +286,6 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
                 userType={user.type}
                 onNavigate={setActiveTab}
                 onGoBack={() => goBack(user.type)}
-                onSwitchedSchool={() => openSchoolSelect('role-select')}
               />
             )}
           </Animated.View>
