@@ -69,10 +69,11 @@ function AcademicHeroCardComponent({
         >
           <ProgressRing
             percent={totalDays > 0 ? attendancePercent : 0}
-            size={84}
+            size={88}
             strokeWidth={7.5}
-            fillColor={attendancePercent >= 75 ? PORTAL_COLORS.emerald : PORTAL_COLORS.primary}
-            label={totalDays > 0 ? `${attendancePercent}%` : '—'}
+            trackColor="rgba(251, 146, 60, 0.26)"
+            fillColor={attendancePercent >= 75 ? PORTAL_COLORS.emerald : '#fb923c'}
+            label={totalDays > 0 ? `${attendancePercent}%` : '0%'}
             sublabel={t('Attend')}
           />
         </AnimatedPressable>
@@ -132,10 +133,10 @@ function AcademicHeroCardComponent({
         onPress={onOpenTimetable}
         accessibilityRole="button"
         scaleTo={0.985}
-        className="mt-4 flex-row items-center gap-3 rounded-2xl border border-white/12 bg-white/10 px-3.5 py-2.5"
+        className="mt-4 flex-row items-center gap-3 rounded-2xl border border-white/14 bg-white/8 px-3.5 py-2.5"
       >
-        <View className="h-9 w-9 items-center justify-center rounded-xl bg-primary/25">
-          <Clock size={16} color={PORTAL_COLORS.primaryLight} />
+        <View className="h-9 w-9 items-center justify-center rounded-xl border border-orange-400/35 bg-orange-500/15">
+          <Clock size={16} color="#fb923c" />
         </View>
         <View className="flex-1">
           <Text className="text-[9.5px] font-bold uppercase tracking-widest text-orange-300">
@@ -151,8 +152,8 @@ function AcademicHeroCardComponent({
               : t('No more classes today')}
           </Text>
         </View>
-        <View className="h-8 w-8 items-center justify-center rounded-full bg-white/14">
-          <ArrowUpRight size={15} color="#ffffff" />
+        <View className="h-8 w-8 items-center justify-center rounded-full border-[1.5px] border-[#ea580c] bg-orange-500/15">
+          <ArrowUpRight size={15} color="#fb923c" />
         </View>
       </AnimatedPressable>
     </GradientCard>

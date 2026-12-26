@@ -8,15 +8,15 @@
 
 | Token | Light | Dark | Usage |
 |---|---|---|---|
-| **Canvas** | `#fefcfa` | `#0f1524` | Screen background (`bg-canvas dark:bg-navy-dark`) |
-| **Surface / Card** | `#ffffff` | `#151b2b` | Cards, elevated headers, rows (`bg-canvas-card dark:bg-navy-card`) |
-| **Deep Hero Navy** | `#16233d` | `#172136` | Featured Academic Overview & Spotlight hero surfaces |
-| **Brand Primary** | `#fe8f28` | `#ff9f4c` | Primary CTA, active tab, unified header icons, progress fill |
-| **Primary Soft** | `#ffeddb` | `#30241d` | Active pills, soft icon backgrounds |
+| **Canvas** | `#fbf7f2` | `#0f1524` | Warm cream screen background (`bg-canvas dark:bg-navy-dark`) |
+| **Surface / Card** | `#ffffff` | `#182034` | Pure white cards, docked bottom bar (`bg-canvas-card dark:bg-navy-card`) |
+| **Deep Hero Navy** | `#192336` | `#182235` | Warm-amber-glowed Academic Overview & Spotlight hero surfaces |
+| **Brand Primary** | `#fe8f28` | `#ff9f4c` | Primary CTA, active tab underline (`#ea580c` light), progress fill |
+| **Primary Soft** | `#fdebd8` | `#30241d` | Avatar circles, soft icon badges |
 | **Primary Light** | `#ffac53` | `#ffb870` | Secondary warm highlights & dark-mode accents |
 | **Primary Text** | `#1b2a4a` | `#e8edf5` | Headings and primary values |
 | **Muted Text** | `#64748b` | `#94a3b8` | Subtitles, metadata, captions |
-| **Hairline Border** | `#e1e5ea` | `#343b49` / `white/10` | Crisp 1px card and list dividers |
+| **Hairline Border** | `#ece5dc` | `#343b49` / `white/10` | Warm sand 1px card, header, and tab-bar dividers |
 
 ### Semantic Module Accents (`src/theme/designSystem.ts`)
 Every module owns one consistent color accent across Home, Academic Hub, and Drawer:

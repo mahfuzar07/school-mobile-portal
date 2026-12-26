@@ -182,7 +182,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           onOpenPending={() => onNavigate('homework')}
         />
 
-        <View className="flex-row gap-2">
+        <View className="flex-row gap-2.5">
           <Pressable className="flex-1" onPress={() => onNavigate('homework')}>
             <MetricTile
               compact
@@ -190,7 +190,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
               value={String(pendingHomeworkList.length)}
               hint={pendingHomeworkList.length > 0 ? 'due' : 'All done'}
               Icon={ClipboardList}
-              tone={pendingHomeworkList.length > 0 ? 'warning' : 'success'}
+              tone="primary"
             />
           </Pressable>
           <Pressable className="flex-1" onPress={() => onNavigate('quizzes')}>
@@ -200,7 +200,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
               value={String(quizzesOpenCount)}
               hint={quizzesOpenCount > 0 ? 'open' : 'All done'}
               Icon={Timer}
-              tone="info"
+              tone="primary"
             />
           </Pressable>
           {isFeatureEnabled('finance') ? (
@@ -211,20 +211,20 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                 value={overview ? String(overview.openInvoiceCount) : '—'}
                 hint={overview?.openInvoiceCount ? 'due' : 'Paid'}
                 Icon={CreditCard}
-                tone={overview?.openInvoiceCount ? 'danger' : 'success'}
+                tone="primary"
               />
             </Pressable>
           ) : null}
         </View>
 
-        <View className="gap-2.5">
+        <View className="gap-3">
           <SectionHeading
             title="Quick Access"
             actionLabel="See all"
             onAction={() => onNavigate('academic')}
           />
           <View className="flex-row flex-wrap gap-y-2.5" style={{ columnGap: '2.4%' }}>
-            {visibleQuickAccess.map((mod) => {
+            {visibleQuickAccess.slice(0, 8).map((mod) => {
               const accent = MODULE_ACCENTS[mod.accent];
               return (
                 <AnimatedPressable
@@ -233,15 +233,15 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                   accessibilityRole="button"
                   accessibilityLabel={t(mod.shortLabel)}
                   scaleTo={0.95}
-                  className="w-[23.2%] items-center gap-1.5 rounded-[20px] border border-canvas-border bg-white px-1 py-3 dark:border-white/12 dark:bg-[#182034]"
+                  className="w-[23.2%] items-center gap-2 rounded-[20px] border border-canvas-border bg-white px-1 py-3.5 dark:border-white/12 dark:bg-[#182034]"
                   style={CARD_SHADOW.subtle}
                 >
-                  <View className={`h-11 w-11 items-center justify-center rounded-2xl ${accent.iconBg}`}>
-                    <mod.Icon size={20} color={accent.iconColor} strokeWidth={2.2} />
+                  <View className={`h-12 w-12 items-center justify-center rounded-full ${accent.iconBg}`}>
+                    <mod.Icon size={21} color={accent.iconColor} strokeWidth={2.1} />
                   </View>
                   <Text
                     numberOfLines={1}
-                    className="text-[10.5px] font-bold text-navy dark:text-slate-200"
+                    className="text-[11px] font-bold text-navy dark:text-slate-200"
                   >
                     {t(mod.shortLabel)}
                   </Text>

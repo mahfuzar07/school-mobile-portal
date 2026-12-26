@@ -18,16 +18,16 @@ const HERO_THEMES: Record<
   }
 > = {
   heroNavy: {
-    baseBg: '#12213d',
+    baseBg: '#192336',
     border: 'rgba(255, 255, 255, 0.08)',
-    glowTopRight: 'rgba(254, 143, 40, 0.16)',
-    glowBottomLeft: 'rgba(99, 102, 241, 0.15)',
+    glowTopRight: 'rgba(234, 88, 12, 0.24)',
+    glowBottomLeft: 'rgba(234, 88, 12, 0.18)',
   },
   spotlightNavy: {
-    baseBg: '#142442',
+    baseBg: '#182235',
     border: 'rgba(255, 255, 255, 0.08)',
-    glowTopRight: 'rgba(255, 172, 83, 0.15)',
-    glowBottomLeft: 'rgba(59, 130, 246, 0.14)',
+    glowTopRight: 'rgba(251, 146, 60, 0.22)',
+    glowBottomLeft: 'rgba(234, 88, 12, 0.15)',
   },
 };
 

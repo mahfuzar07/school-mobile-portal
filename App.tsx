@@ -191,7 +191,10 @@ function RootShell() {
   }
 
   return (
-    <SafeAreaView className={rootClass} edges={['bottom']}>
+    <SafeAreaView
+      className={rootClass}
+      edges={status === 'authenticated' && user ? [] : ['bottom']}
+    >
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <ToastBanner />
 
