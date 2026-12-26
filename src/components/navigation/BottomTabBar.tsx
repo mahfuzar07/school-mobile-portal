@@ -86,7 +86,7 @@ export function BottomTabBar({
             className="min-h-[54px] flex-1 items-center justify-between pt-0.5 active:opacity-75"
           >
             <View className="items-center gap-1">
-              <Icon size={22} color={color} strokeWidth={active ? 2.25 : 1.85} />
+              <Icon size={19} color={color} strokeWidth={active ? 2.15 : 1.8} />
               <Text
                 numberOfLines={1}
                 className={`text-[11px] ${

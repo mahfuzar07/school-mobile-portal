@@ -160,7 +160,7 @@ export default function TimetableScreen() {
                 return (
                   <View key={group.day} className="gap-3">
                     <View className="flex-row items-center gap-2 px-1">
-                      <Text className="text-xs font-extrabold uppercase tracking-wider text-navy dark:text-slate-200">
+                      <Text className="text-xs font-bold uppercase tracking-wider text-navy dark:text-slate-200">
                         {t(group.day)}
                       </Text>
                       {isToday ? <StatusBadge label="Today" tone="warning" /> : null}
@@ -178,7 +178,7 @@ export default function TimetableScreen() {
                           <View key={slot.id} className="flex-row gap-3">
                             {/* Left Time Column */}
                             <View className="w-[46px] items-end pt-3">
-                              <Text className="text-xs font-extrabold text-navy dark:text-slate-100">
+                              <Text className="text-xs font-bold text-navy dark:text-slate-100">
                                 {slot.startTime.slice(0, 5)}
                               </Text>
                               <Text className="mt-0.5 text-[10px] font-medium text-navy-muted dark:text-slate-500">
@@ -223,7 +223,7 @@ export default function TimetableScreen() {
                                 <View className="flex-row items-center justify-between gap-2">
                                   <Text
                                     numberOfLines={1}
-                                    className="flex-1 text-sm font-extrabold text-navy dark:text-slate-100"
+                                    className="flex-1 text-sm font-bold text-navy dark:text-slate-100"
                                   >
                                     {slot.schoolSubject.name}
                                   </Text>

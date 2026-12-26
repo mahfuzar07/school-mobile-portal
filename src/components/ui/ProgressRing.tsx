@@ -23,7 +23,7 @@ function ProgressRingComponent({
   fillColor = PORTAL_COLORS.primary,
   label,
   sublabel,
-  labelClassName = 'text-base font-extrabold text-white',
+  labelClassName = 'text-base font-bold text-white',
   sublabelClassName = 'text-[9px] font-semibold uppercase tracking-wider text-slate-300',
 }: ProgressRingProps) {
   const clamped = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));

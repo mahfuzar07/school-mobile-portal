@@ -92,7 +92,7 @@ function AcademicHeroCardComponent({
               <View className="mt-0.5 flex-row items-baseline gap-1.5">
                 <Text
                   style={{ fontVariant: ['tabular-nums'] }}
-                  className="text-lg font-extrabold text-white"
+                  className="text-lg font-bold text-white"
                 >
                   {latestGpa}
                 </Text>
@@ -114,7 +114,7 @@ function AcademicHeroCardComponent({
               </Text>
               <Text
                 style={{ fontVariant: ['tabular-nums'] }}
-                className="mt-0.5 text-lg font-extrabold text-orange-300"
+                className="mt-0.5 text-lg font-bold text-orange-300"
               >
                 {pendingTasks}
               </Text>

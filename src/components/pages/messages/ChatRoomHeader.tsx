@@ -53,13 +53,13 @@ function CallButton({
       accessibilityRole="button"
       accessibilityLabel={t(label)}
       accessibilityState={{ disabled: !allowed && !hideLockBadge }}
-      className={`h-10 w-10 items-center justify-center rounded-full border border-[#e7dfd4] bg-white active:opacity-75 dark:border-white/12 dark:bg-[#182034] ${
+      className={`h-10 w-10 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10 ${
         allowed || hideLockBadge ? '' : 'opacity-55'
       }`}
     >
       {icon}
       {!allowed && !hideLockBadge ? (
-        <View className="absolute -right-0.5 -top-0.5 rounded-full bg-white p-0.5 dark:bg-[#182034]">
+        <View className="absolute right-0 top-0 rounded-full bg-[#fdfbf8] p-0.5 dark:bg-[#151b2b]">
           <Lock size={9} color={PORTAL_COLORS.navyMuted} />
         </View>
       ) : null}
@@ -99,8 +99,8 @@ export default function ChatRoomHeader({
       <View
         className="border-b border-[#ece5dc] bg-[#fdfbf8] px-4 dark:border-white/10 dark:bg-[#151b2b]"
         style={{
-          paddingTop: Math.max(insets.top, 14) + 10,
-          paddingBottom: 14,
+          paddingTop: Math.max(insets.top, 14) + 14,
+          paddingBottom: 16,
         }}
       >
         <View className="flex-row items-center gap-2.5">
@@ -108,9 +108,10 @@ export default function ChatRoomHeader({
             onPress={onBack}
             accessibilityRole="button"
             accessibilityLabel={t('Go back')}
-            className="h-[42px] w-[42px] items-center justify-center rounded-full border border-[#e7dfd4] bg-white active:opacity-75 dark:border-white/12 dark:bg-[#182034]"
+            hitSlop={4}
+            className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10"
           >
-            <ArrowLeft size={19} strokeWidth={2} color={strokeColor} />
+            <ArrowLeft size={20} strokeWidth={2} color={strokeColor} />
           </Pressable>
 
           <Avatar
@@ -123,7 +124,7 @@ export default function ChatRoomHeader({
           <View className="min-w-0 flex-1 pl-0.5">
             <Text
               numberOfLines={1}
-              className="text-[17px] font-extrabold tracking-tight text-navy dark:text-slate-100"
+              className="text-[18px] font-bold tracking-tight text-navy dark:text-slate-100"
             >
               {other.displayName}
             </Text>

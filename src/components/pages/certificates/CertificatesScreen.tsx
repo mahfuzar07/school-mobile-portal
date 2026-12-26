@@ -127,7 +127,7 @@ export default function CertificatesScreen() {
                       </Text>
                       <Text
                         selectable
-                        className="text-xs font-extrabold tracking-wider text-primary"
+                        className="text-xs font-bold tracking-wider text-primary"
                       >
                         {cert.verificationCode}
                       </Text>

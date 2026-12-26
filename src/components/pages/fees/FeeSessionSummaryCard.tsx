@@ -30,7 +30,7 @@ function MiniTotal({
       <Text className="text-[9.5px] font-semibold uppercase tracking-wider text-navy-muted dark:text-slate-400">
         {t(label)}
       </Text>
-      <Text numberOfLines={1} className={`text-xs font-extrabold ${color}`}>
+      <Text numberOfLines={1} className={`text-xs font-bold ${color}`}>
         {value}
       </Text>
     </View>
@@ -56,7 +56,7 @@ export const FeeSessionSummaryCard = React.memo(function FeeSessionSummaryCard({
             <Text className="text-[9.5px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
               {t('Session')}
             </Text>
-            <Text className="text-sm font-extrabold text-navy dark:text-slate-100">
+            <Text className="text-sm font-bold text-navy dark:text-slate-100">
               {group.sessionName}
             </Text>
           </View>

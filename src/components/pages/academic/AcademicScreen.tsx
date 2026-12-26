@@ -155,7 +155,7 @@ export default function AcademicScreen({
                     <View className="flex-1">
                       <Text
                         numberOfLines={1}
-                        className="text-sm font-extrabold text-navy dark:text-slate-100"
+                        className="text-sm font-bold text-navy dark:text-slate-100"
                       >
                         {latestResult.examination.name}
                       </Text>

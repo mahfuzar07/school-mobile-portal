@@ -60,7 +60,7 @@ export default function AppUpdateModal() {
               )}
             </View>
             <View className="flex-1">
-              <Text className="text-base font-extrabold text-navy dark:text-slate-100">
+              <Text className="text-base font-bold text-navy dark:text-slate-100">
                 {showOta
                   ? t('Update ready to install')
                   : t('New version available')}

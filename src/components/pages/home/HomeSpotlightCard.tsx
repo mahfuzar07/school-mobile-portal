@@ -73,7 +73,7 @@ function HomeSpotlightCardComponent({
 
           <Text
             numberOfLines={2}
-            className="mt-1 text-xl font-extrabold tracking-tight text-white"
+            className="mt-1 text-xl font-bold tracking-tight text-white"
           >
             {spotlightTitle}
           </Text>

@@ -227,7 +227,7 @@ export default function TeacherAttendancePanel({ slots }: { slots: TeacherSlotLi
             <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
               {t('Attendance date')}
             </Text>
-            <Text className="text-sm font-extrabold text-navy dark:text-slate-100">
+            <Text className="text-sm font-bold text-navy dark:text-slate-100">
               {attendanceDate}
             </Text>
           </View>

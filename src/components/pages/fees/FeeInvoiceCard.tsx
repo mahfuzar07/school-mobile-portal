@@ -42,7 +42,7 @@ export const FeeInvoiceCard = React.memo(function FeeInvoiceCard({
     <AppCard className="gap-2.5">
       <View className="flex-row items-start justify-between gap-2">
         <View className="flex-1">
-          <Text className="text-sm font-extrabold text-navy dark:text-slate-100">
+          <Text className="text-sm font-bold text-navy dark:text-slate-100">
             {invoice.invoiceNumber}
           </Text>
           <Text className="mt-0.5 text-[11px] text-navy-muted dark:text-slate-400">
@@ -92,7 +92,7 @@ export const FeeInvoiceCard = React.memo(function FeeInvoiceCard({
         <View className="flex-row items-center justify-between">
           <Text className="text-xs font-bold text-navy dark:text-slate-100">{t('Balance')}</Text>
           <Text
-            className={`text-sm font-extrabold ${
+            className={`text-sm font-bold ${
               totals.balance > 0
                 ? 'text-rose-600 dark:text-rose-400'
                 : 'text-emerald-600 dark:text-emerald-400'

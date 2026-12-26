@@ -52,7 +52,7 @@ export function Avatar({
         <View
           className={`${styles.box} items-center justify-center rounded-full ${bgClass} ${bordered ? '' : 'border-0'}`}
         >
-          <Text className={`font-extrabold ${styles.text} ${textClass}`}>
+          <Text className={`font-bold ${styles.text} ${textClass}`}>
             {initialsFor(name)}
           </Text>
         </View>

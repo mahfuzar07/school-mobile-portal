@@ -35,9 +35,11 @@ Every module owns one consistent color accent across Home, Academic Hub, and Dra
 
 ## 2. Layout & Screen Patterns (2026 EdTech Bento Standard)
 
-1. **Minimalist Squircle Header (`ScreenHeader.tsx`):**
-   - Safe-area top inset (`Math.max(insets.top, 12) + 8`), calm editorial surface (zero heavy top strip or decorative blobs), crisp `rounded-b-[24px]` curve.
-   - All icon buttons (`Menu`, `Back`, `Bell`, `Settings`) share `HeaderIconButton`: `44×44px` **squircle (`rounded-2xl`)**, hairline border, subtle shadow, and WCAG AA stroke (`#c2410c` light / `#fe8f28` dark, `size={19}`, `strokeWidth={2.2}`).
+1. **Calm Transparent-Icon Header (`ScreenHeader.tsx` / `ChatRoomHeader.tsx`):**
+   - Safe-area top inset with slightly taller vertical rhythm (`Math.max(insets.top, 14) + 16`, bottom padding `20`), warm editorial surface (`#fdfbf8` / `#151b2b`), and a hairline bottom divider.
+   - All header icon buttons (`Menu`, `Back`, `Bell`, call/options) are **transparent and borderless** at rest (`h-11 w-11`, `rounded-full`, no background, border or shadow) with a soft pressed tint (`active:bg-black/5 dark:active:bg-white/10`), localized accessibility labels, and brand stroke color (`#ea580c` light / `#fe8f28` dark, `size={20}`, `strokeWidth={2}`).
+   - **Single typography system:** system font on every screen (no custom font assets). Titles use the Profile hierarchy (`font-bold`), section headings `font-semibold`, body/metadata `font-medium`; `font-extrabold`/`font-black` are not used. Bottom navigation icons are `19px` (`strokeWidth` `2.15` active / `1.8` inactive) with `11px` labels.
+   - **Profile tab content:** grouped `ProfileSectionCard` surfaces (`ProfilePersonalTab`, `ProfileAcademicTab`, `ProfileContactsTab`, `ProfileDocumentsTab`, `ProfileHistoryTab`, `ProfileTeacherView`) with soft inner cards and divider lines only **between** rows (no border on the last item).
 2. **SVG Gradient Hero Surfaces (`GradientCard.tsx`):**
    - OTA-safe `react-native-svg` linear + radial ambient glow heroes (`heroNavy` & `spotlightNavy`) powering `HomeSpotlightCard`, `AcademicHeroCard`, and `TeacherWorkspaceScreen` with frosted glass KPI chips (`tabular-nums`).
    - Paired with bespoke 3D studio artwork (`assets/images/hero-academic-3d.png`) blended seamlessly inside deep navy hero cards.

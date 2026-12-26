@@ -159,7 +159,7 @@ export default function LearningScreen() {
                   <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
                     {t('Syllabus progress')}
                   </Text>
-                  <Text className="mt-1 text-2xl font-extrabold text-navy dark:text-slate-100">
+                  <Text className="mt-1 text-2xl font-bold text-navy dark:text-slate-100">
                     {completedCount}/{syllabus.length}
                   </Text>
                 </View>

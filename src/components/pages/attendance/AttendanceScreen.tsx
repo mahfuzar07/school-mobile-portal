@@ -144,7 +144,7 @@ export default function AttendanceScreen() {
           <View
             className={`h-12 w-12 items-center justify-center rounded-2xl ${meta.bg}`}
           >
-            <Text className={`text-base font-extrabold ${meta.text}`}>
+            <Text className={`text-base font-bold ${meta.text}`}>
               {date ? date.getDate() : '—'}
             </Text>
             <Text className={`text-[9px] font-bold uppercase ${meta.text}`}>
@@ -219,7 +219,7 @@ export default function AttendanceScreen() {
             <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
               {t('Overall attendance')}
             </Text>
-            <Text className="mt-1 text-2xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+            <Text className="mt-1 text-2xl font-bold tracking-tight text-navy dark:text-slate-100">
               {summary.attended}/{summary.total} {t('days attended')}
             </Text>
             <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
@@ -234,7 +234,7 @@ export default function AttendanceScreen() {
             trackColor="rgba(148,163,184,0.22)"
             label={`${summary.percentage}%`}
             sublabel={t('Attend')}
-            labelClassName="text-base font-extrabold text-navy dark:text-slate-100"
+            labelClassName="text-base font-bold text-navy dark:text-slate-100"
             sublabelClassName="text-[9px] font-bold uppercase tracking-wider text-navy-muted dark:text-slate-400"
           />
         </View>

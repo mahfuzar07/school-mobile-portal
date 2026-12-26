@@ -130,7 +130,7 @@ export default function HomeworkScreen() {
                   <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
                     {t('Homework completion')}
                   </Text>
-                  <Text className="mt-1 text-2xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+                  <Text className="mt-1 text-2xl font-bold tracking-tight text-navy dark:text-slate-100">
                     {submittedCount}/{homework.length}
                   </Text>
                 </View>

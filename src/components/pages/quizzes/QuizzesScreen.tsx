@@ -165,7 +165,7 @@ export default function QuizzesScreen() {
               <Text className="text-[10px] font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
                 {t('Quiz submitted')}
               </Text>
-              <Text className="text-4xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+              <Text className="text-4xl font-bold tracking-tight text-navy dark:text-slate-100">
                 {resultPct}%
               </Text>
               <Text className="text-sm font-semibold text-navy-muted dark:text-slate-300">
@@ -205,7 +205,7 @@ export default function QuizzesScreen() {
                     <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
                       {t('Quiz progress')}
                     </Text>
-                    <Text className="mt-1 text-lg font-extrabold text-navy dark:text-slate-100">
+                    <Text className="mt-1 text-lg font-bold text-navy dark:text-slate-100">
                       {answeredCount}/{questions.length} {t('answered')}
                     </Text>
                   </View>
@@ -457,7 +457,7 @@ export default function QuizzesScreen() {
                             {t('Score')}: {Number(attempt.scoreObtained)}/
                             {Number(attempt.maxScore)}
                           </Text>
-                          <Text className="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">
+                          <Text className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
                             {quizPct}%
                           </Text>
                         </View>

@@ -150,7 +150,7 @@ export default function FeesScreen() {
                       <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
                         {t('Total outstanding')}
                       </Text>
-                      <Text className="mt-1 text-3xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+                      <Text className="mt-1 text-3xl font-bold tracking-tight text-navy dark:text-slate-100">
                         {money(overallTotals.balance)}
                       </Text>
                       <Text className="mt-1 text-[11px] text-navy-muted dark:text-slate-400">

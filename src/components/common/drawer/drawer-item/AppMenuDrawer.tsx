@@ -175,7 +175,7 @@ export default function AppMenuDrawer() {
         <View className="flex-row items-center gap-3">
           <Avatar name={displayName} size="md" />
           <View className="flex-1">
-            <Text numberOfLines={1} className="text-base font-extrabold text-white">
+            <Text numberOfLines={1} className="text-base font-bold text-white">
               {displayName}
             </Text>
             <Text numberOfLines={1} className="mt-0.5 text-[11px] font-medium text-slate-300">

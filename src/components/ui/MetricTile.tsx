@@ -87,7 +87,7 @@ export function MetricTile({
       <Text
         numberOfLines={1}
         style={{ fontVariant: ['tabular-nums'] }}
-        className={`font-extrabold tracking-tight ${styles.value} ${
+        className={`font-bold tracking-tight ${styles.value} ${
           compact ? 'text-xl' : 'text-2xl'
         }`}
       >

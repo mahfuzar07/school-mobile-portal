@@ -127,7 +127,7 @@ export default function TeacherWorkspaceScreen({
               <Text className="text-[9.5px] font-bold uppercase tracking-widest text-orange-300">
                 {t('Teacher dashboard')}
               </Text>
-              <Text className="mt-1 text-xl font-extrabold tracking-tight text-white">
+              <Text className="mt-1 text-xl font-bold tracking-tight text-white">
                 {t('Faculty Schedule')}
               </Text>
               <Text className="mt-1 text-xs leading-5 text-slate-200">
@@ -146,7 +146,7 @@ export default function TeacherWorkspaceScreen({
               </Text>
               <Text
                 style={{ fontVariant: ['tabular-nums'] }}
-                className="mt-0.5 text-lg font-extrabold text-white"
+                className="mt-0.5 text-lg font-bold text-white"
               >
                 {todaySlotsCount}
               </Text>
@@ -157,7 +157,7 @@ export default function TeacherWorkspaceScreen({
               </Text>
               <Text
                 style={{ fontVariant: ['tabular-nums'] }}
-                className="mt-0.5 text-lg font-extrabold text-orange-300"
+                className="mt-0.5 text-lg font-bold text-orange-300"
               >
                 {slots.length}
               </Text>
@@ -282,7 +282,7 @@ export default function TeacherWorkspaceScreen({
                   className={`flex-row gap-3 py-3 ${isTodaySlot ? 'border-primary/40' : ''}`}
                 >
                   <View className="w-[62px] items-center rounded-2xl bg-primary-soft px-2 py-2.5 dark:bg-primary/10">
-                    <Text className="text-sm font-extrabold text-primary-text dark:text-primary">
+                    <Text className="text-sm font-bold text-primary-text dark:text-primary">
                       {slot.startTime.slice(0, 5)}
                     </Text>
                     <Text className="mt-0.5 text-[10px] font-medium text-navy-muted dark:text-slate-400">

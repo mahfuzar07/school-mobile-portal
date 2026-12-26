@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Bell, Menu, type LucideIcon } from 'lucide-react-native';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,25 +43,16 @@ function HeaderIconButton({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      className="h-[46px] w-[46px] items-center justify-center rounded-2xl border border-[#e9dfd3] bg-white active:opacity-80 dark:border-white/12 dark:bg-[#182034]"
-      style={
-        Platform.OS === 'ios'
-          ? {
-              shadowColor: isDark ? '#000000' : '#7c2d12',
-              shadowOpacity: isDark ? 0.25 : 0.05,
-              shadowRadius: 6,
-              shadowOffset: { width: 0, height: 2 },
-            }
-          : undefined
-      }
+      className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10"
+      hitSlop={4}
     >
       <Icon
         size={20}
-        strokeWidth={2.2}
+        strokeWidth={2}
         color={isDark ? PORTAL_COLORS.primary : '#ea580c'}
       />
       {badgeCount > 0 ? (
-        <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-[1.5px] border-white bg-[#ea580c] dark:border-[#182034]" />
+        <View className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-[1.5px] border-[#fdfbf8] bg-[#ea580c] dark:border-[#151b2b]" />
       ) : null}
     </Pressable>
   );
@@ -118,8 +109,8 @@ export function ScreenHeader({
     <View
       className="border-b border-[#ece5dc] bg-[#fdfbf8] px-5 dark:border-white/10 dark:bg-[#151b2b]"
       style={{
-        paddingTop: Math.max(insets.top, 14) + 14,
-        paddingBottom: 18,
+        paddingTop: Math.max(insets.top, 14) + 16,
+        paddingBottom: 20,
       }}
     >
       <View className="flex-row items-center gap-3">
@@ -159,7 +150,7 @@ export function ScreenHeader({
         <View className="flex-1">
           <Text
             numberOfLines={1}
-            className="text-[18.5px] font-extrabold tracking-tight text-navy dark:text-slate-100"
+            className="text-[19px] font-bold tracking-tight text-navy dark:text-slate-100"
           >
             {t(title)}
           </Text>
@@ -190,7 +181,7 @@ export function ScreenHeader({
       </View>
 
       {headerMeta ? (
-        <View className="mt-3.5 flex-row flex-wrap items-center gap-2">
+        <View className="mt-4 flex-row flex-wrap items-center gap-2">
           {headerMeta}
         </View>
       ) : null}

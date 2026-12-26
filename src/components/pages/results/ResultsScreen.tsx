@@ -200,14 +200,14 @@ export default function ResultsScreen() {
           trackColor="rgba(148,163,184,0.22)"
           label={`${summary.averagePercent}%`}
           sublabel={t('Avg score')}
-          labelClassName="text-base font-extrabold text-navy dark:text-slate-100"
+          labelClassName="text-base font-bold text-navy dark:text-slate-100"
           sublabelClassName="text-[8.5px] font-bold uppercase tracking-wider text-navy-muted dark:text-slate-400"
         />
         <View className="flex-1 gap-1.5">
           <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
             {t('Latest GPA')}
           </Text>
-          <Text className="text-3xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+          <Text className="text-3xl font-bold tracking-tight text-navy dark:text-slate-100">
             {summary.latestGpa}
           </Text>
           <Text className="text-xs text-navy-muted dark:text-slate-400">

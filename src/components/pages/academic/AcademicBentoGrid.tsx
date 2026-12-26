@@ -83,7 +83,7 @@ function AcademicBentoGridComponent({
                 </View>
               </View>
               <View className="gap-0.5">
-                <Text numberOfLines={1} className="text-[14px] font-extrabold text-navy dark:text-slate-100">
+                <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
                   {t('Homework')}
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-navy-muted dark:text-slate-400">
@@ -120,7 +120,7 @@ function AcademicBentoGridComponent({
                 </View>
               </View>
               <View className="gap-0.5">
-                <Text numberOfLines={1} className="text-[14px] font-extrabold text-navy dark:text-slate-100">
+                <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
                   {t('Exam Results')}
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-navy-muted dark:text-slate-400">
@@ -155,7 +155,7 @@ function AcademicBentoGridComponent({
                 </View>
               </View>
               <View className="gap-0.5">
-                <Text numberOfLines={1} className="text-[14px] font-extrabold text-navy dark:text-slate-100">
+                <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
                   {t('Quizzes')}
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-navy-muted dark:text-slate-400">
@@ -186,7 +186,7 @@ function AcademicBentoGridComponent({
                 </View>
               </View>
               <View className="gap-0.5">
-                <Text numberOfLines={1} className="text-[14px] font-extrabold text-navy dark:text-slate-100">
+                <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
                   {t('Class Routine')}
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-navy-muted dark:text-slate-400">
@@ -212,7 +212,7 @@ function AcademicBentoGridComponent({
                 <BookOpen size={20} color={MODULE_ACCENTS.cyan.iconColor} strokeWidth={2.2} />
               </View>
               <View className="flex-1">
-                <Text numberOfLines={1} className="text-[14px] font-extrabold text-navy dark:text-slate-100">
+                <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
                   {t('Study Materials & Syllabus')}
                 </Text>
                 <Text numberOfLines={1} className="mt-0.5 text-[11px] text-navy-muted dark:text-slate-400">
