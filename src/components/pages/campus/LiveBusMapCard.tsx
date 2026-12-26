@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, UIManager, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { ExternalLink, MapPin, Navigation, Radio, RefreshCw } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
@@ -25,9 +25,13 @@ type WebViewComponentType = React.ComponentType<{
 
 let CachedWebView: WebViewComponentType | null = null;
 try {
-  // Loaded dynamically so older APK runtimes without react-native-webview keep running.
-  const mod = require('react-native-webview') as { WebView?: WebViewComponentType };
-  CachedWebView = mod.WebView ?? null;
+  // Loaded dynamically AND verified against UIManager so older APK runtimes
+  // without native RNCWebView linked never crash and degrade to Google Maps fallback.
+  const hasNativeWebView = Boolean(UIManager.getViewManagerConfig?.('RNCWebView'));
+  if (hasNativeWebView) {
+    const mod = require('react-native-webview') as { WebView?: WebViewComponentType };
+    CachedWebView = mod.WebView ?? null;
+  }
 } catch {
   CachedWebView = null;
 }
