@@ -2,8 +2,10 @@ import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type {
   PortalAttendanceRecord,
+  PortalCalendarEvent,
   PortalCampusServices,
   PortalCertificate,
+  PortalExamination,
   PortalExamResult,
   PortalFeeInvoice,
   PortalHomeworkItem,
@@ -138,6 +140,29 @@ export function usePortalCampusServices() {
     api: apiEndpoint.portal.campusServices,
     queryParams: studentQuery(selectedStudentId),
     responseType: 'single',
+    enabled: Boolean(selectedStudentId),
+    staleTime: 2 * 60 * 1000,
+  });
+}
+
+export function usePortalExaminations() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalExamination, 'array'>({
+    key: ['portal-examinations', selectedStudentId],
+    api: apiEndpoint.portal.examinations,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
+    enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function usePortalCalendar() {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  return useAppData<PortalCalendarEvent, 'array'>({
+    key: ['portal-calendar', selectedStudentId],
+    api: apiEndpoint.portal.calendar,
+    queryParams: studentQuery(selectedStudentId),
+    responseType: 'array',
     enabled: Boolean(selectedStudentId),
     staleTime: 2 * 60 * 1000,
   });

@@ -1,17 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { Tabs } from '@/components/ui/tabs';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { TeacherTimetableSlot } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import TeacherAttendancePanel from './TeacherAttendancePanel';
+import { TeacherAttendanceSummaryPanel } from './TeacherAttendanceSummaryPanel';
 
 export default function TeacherAttendanceScreen() {
   const user = useAuthStore((s) => s.user);
   const teacherProfileId = user?.teacherProfile?.id;
+  const [tab, setTab] = useState<'register' | 'summary'>('register');
 
   const slotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
     key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
@@ -24,8 +27,19 @@ export default function TeacherAttendanceScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Take Attendance"
-        subtitle="Daily student register for your classes"
+        subtitle="Daily register & class attendance summary"
       />
+      <View className="px-5 pt-3">
+        <Tabs
+          items={[
+            { value: 'register', label: 'Take Register' },
+            { value: 'summary', label: 'Class Summary' },
+          ]}
+          value={tab}
+          onChange={setTab}
+          accessibilityLabel="Attendance sections"
+        />
+      </View>
       <ScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 28 }}
@@ -44,8 +58,10 @@ export default function TeacherAttendanceScreen() {
             error={slotsQuery.error?.message ?? 'Could not load assigned classes.'}
             onRetry={() => void slotsQuery.refetch()}
           />
-        ) : (
+        ) : tab === 'register' ? (
           <TeacherAttendancePanel slots={slotsQuery.data ?? []} />
+        ) : (
+          <TeacherAttendanceSummaryPanel slots={slotsQuery.data ?? []} />
         )}
       </ScrollView>
     </View>

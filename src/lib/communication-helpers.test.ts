@@ -5,6 +5,7 @@ import {
   communicationErrorKey,
   formatCallDuration,
   formatCommunicationBytes,
+  isSelfInitiatedCall,
   mergeCommunicationMessages,
   policyDenialKey,
   removeOptimisticMessage,
@@ -185,5 +186,33 @@ test('policy and socket error keys map to localized message keys', () => {
   assert.equal(
     communicationErrorKey(new Error('Network down')),
     'Network down',
+  );
+});
+
+test('isSelfInitiatedCall blocks caller phone from ringing as incoming', () => {
+  assert.equal(
+    isSelfInitiatedCall({ direction: 'OUTBOUND', callerKey: 'STUDENT:s1' }, null),
+    true,
+  );
+  assert.equal(
+    isSelfInitiatedCall(
+      { direction: 'INBOUND', callerKey: 'TEACHER:t1' },
+      { type: 'TEACHER', teacherProfile: { id: 't1' } },
+    ),
+    true,
+  );
+  assert.equal(
+    isSelfInitiatedCall(
+      { direction: 'INBOUND', callerKey: 'PARENT:p1' },
+      { type: 'PARENT', parentProfile: { id: 'p1' } },
+    ),
+    true,
+  );
+  assert.equal(
+    isSelfInitiatedCall(
+      { direction: 'INBOUND', callerKey: 'TEACHER:t1' },
+      { type: 'STUDENT', studentProfile: { id: 's1' } },
+    ),
+    false,
   );
 });

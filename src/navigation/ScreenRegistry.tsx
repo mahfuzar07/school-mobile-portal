@@ -19,7 +19,9 @@ import ResultsScreen from '@/components/pages/results/ResultsScreen';
 import TeacherAttendanceScreen from '@/components/pages/teacher/TeacherAttendanceScreen';
 import TeacherExamMarksScreen from '@/components/pages/teacher/TeacherExamMarksScreen';
 import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScreen';
+import TeacherLearningScreen from '@/components/pages/teacher/TeacherLearningScreen';
 import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
+import TeacherQuizzesScreen from '@/components/pages/teacher/TeacherQuizzesScreen';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
 import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
 import type { AppRoute } from '@/stores/useMobileNavigationStore';
@@ -77,6 +79,10 @@ export function ScreenRegistry({
       return <TeacherLeavesScreen />;
     case 'teacher-exams':
       return <TeacherExamMarksScreen />;
+    case 'teacher-learning':
+      return <TeacherLearningScreen />;
+    case 'teacher-quizzes':
+      return <TeacherQuizzesScreen />;
     case 'fees':
       return <FeesScreen />;
     case 'notices':

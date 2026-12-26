@@ -9,7 +9,9 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { resolveNotificationTargetRoute } from '@/lib/notification-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 
@@ -19,6 +21,8 @@ interface NotificationItem {
   message: string;
   type: string;
   priority?: string;
+  actionUrl?: string | null;
+  metadata?: Record<string, unknown> | null;
   isRead: boolean;
   createdAt: string;
 }
@@ -50,6 +54,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
   const queryClient = useQueryClient();
   const userType = useAuthStore((s) => s.user?.type);
   const userId = useAuthStore((s) => s.user?.id);
+  const openScreen = useMobileNavigationStore((s) => s.openScreen);
   const isTeacher = userType === 'TEACHER';
 
   const notifications = useQuery({
@@ -58,7 +63,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
       apiRequest<NotificationResponse>(
         isTeacher
           ? `${apiEndpoint.employeeNotifications.list}?limit=50`
-          : `${apiEndpoint.notifications.list}?type=SYSTEM&limit=50`,
+          : `${apiEndpoint.notifications.list}?limit=50`,
       ),
     enabled: Boolean(userId),
     refetchInterval: 30_000,
@@ -155,6 +160,10 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
               key={item.id}
               onPress={() => {
                 if (!item.isRead) markRead.mutate(item.id);
+                const target = resolveNotificationTargetRoute(item, userType);
+                if (target && target !== 'notifications') {
+                  openScreen(target);
+                }
               }}
               accessibilityRole="button"
               accessibilityLabel={

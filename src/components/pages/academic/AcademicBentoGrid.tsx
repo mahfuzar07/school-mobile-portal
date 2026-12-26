@@ -27,6 +27,7 @@ interface AcademicBentoGridProps {
   homeworkDonePct: number;
   latestGpa: string;
   latestGrade: string | null;
+  upcomingExamsCount?: number;
   quizzesOpen: number;
   todayClassesCount: number;
   materialsEnabled: boolean;
@@ -39,6 +40,7 @@ function AcademicBentoGridComponent({
   homeworkDonePct,
   latestGpa,
   latestGrade,
+  upcomingExamsCount = 0,
   quizzesOpen,
   todayClassesCount,
   materialsEnabled,
@@ -116,16 +118,18 @@ function AcademicBentoGridComponent({
                 </View>
                 <View className={`rounded-full px-2.5 py-0.5 ${MODULE_ACCENTS.orange.badgeBg}`}>
                   <Text className={`text-[10px] font-bold ${MODULE_ACCENTS.orange.badgeText}`}>
-                    {latestGrade ?? t('View')}
+                    {upcomingExamsCount > 0
+                      ? `${upcomingExamsCount} ${t('upcoming')}`
+                      : latestGrade ?? t('View')}
                   </Text>
                 </View>
               </View>
               <View className="gap-0.5">
                 <Text numberOfLines={1} className="text-[14px] font-bold text-navy dark:text-slate-100">
-                  {t('Exam Results')}
+                  {t('Exams & Results')}
                 </Text>
                 <Text numberOfLines={1} className="text-[11px] text-navy-muted dark:text-slate-400">
-                  {latestGpa !== '—' ? `${t('GPA')} ${latestGpa}` : t('Grades & marksheet')}
+                  {latestGpa !== '—' ? `${t('GPA')} ${latestGpa}` : t('Routines & marksheet')}
                 </Text>
               </View>
               <View className="h-1.5" />

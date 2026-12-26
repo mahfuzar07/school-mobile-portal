@@ -13,8 +13,10 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { usePortalResults } from '@/hooks/use-portal-data';
+import { usePortalExaminations, usePortalResults } from '@/hooks/use-portal-data';
 import { formatGpa, formatShortDate } from '@/lib/formatters';
+import { Tabs } from '@/components/ui/tabs';
+import { ExamsScheduleList } from './ExamsScheduleList';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
@@ -33,6 +35,11 @@ export default function ResultsScreen() {
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const { data: results = [], isLoading, isFetching, error, refetch } =
     usePortalResults();
+  const examsQuery = usePortalExaminations();
+  const exams = useMemo(() => examsQuery.data ?? [], [examsQuery.data]);
+  const [selectedTab, setSelectedTab] = useState<'exams' | 'results' | null>(null);
+  const activeTab: 'exams' | 'results' =
+    selectedTab ?? (exams.length > 0 || results.length === 0 ? 'exams' : 'results');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const activeExpandedId = expandedId ?? results[0]?.id ?? null;
 
@@ -224,12 +231,33 @@ export default function ResultsScreen() {
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
-        title="Exam Results"
-        subtitle="Published results & academic performance"
+        title="Exams & Results"
+        subtitle="Exam schedules & published results"
         onBackPress={() => goBack(userType)}
       />
 
-      {isLoading || error ? (
+      <View className="px-5 pt-3">
+        <Tabs
+          items={[
+            { value: 'exams', label: 'Examinations' },
+            { value: 'results', label: 'Results' },
+          ]}
+          value={activeTab}
+          onChange={setSelectedTab}
+          accessibilityLabel="Exams and results sections"
+        />
+      </View>
+
+      {activeTab === 'exams' ? (
+        <ExamsScheduleList
+          exams={exams}
+          isLoading={examsQuery.isLoading}
+          isFetching={examsQuery.isFetching}
+          error={examsQuery.error ?? null}
+          onRefresh={() => void examsQuery.refetch()}
+          onOpenResults={() => setSelectedTab('results')}
+        />
+      ) : isLoading || error ? (
         <View className="flex-1 px-5 pt-4">
           <EmptyState
             loading={isLoading}

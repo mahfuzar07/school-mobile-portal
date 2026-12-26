@@ -44,6 +44,35 @@ export function policyDenialKey(
     : 'This communication is not allowed.';
 }
 
+/**
+ * Pure guard preventing a caller's own device from ever ringing as an incoming
+ * call due to echo events or multi-socket room membership.
+ */
+export function isSelfInitiatedCall(
+  call: { direction?: string | null; callerKey?: string | null } | null | undefined,
+  currentUser: {
+    type?: string | null;
+    studentProfile?: { id?: string | null } | null;
+    parentProfile?: { id?: string | null } | null;
+    teacherProfile?: { id?: string | null } | null;
+  } | null | undefined,
+): boolean {
+  if (!call) return false;
+  if (call.direction === 'OUTBOUND') return true;
+  const callerKey = call.callerKey?.trim();
+  if (!callerKey || !currentUser) return false;
+  if (currentUser.type === 'STUDENT' && currentUser.studentProfile?.id) {
+    return callerKey === `STUDENT:${currentUser.studentProfile.id}`;
+  }
+  if (currentUser.type === 'PARENT' && currentUser.parentProfile?.id) {
+    return callerKey === `PARENT:${currentUser.parentProfile.id}`;
+  }
+  if (currentUser.type === 'TEACHER' && currentUser.teacherProfile?.id) {
+    return callerKey === `TEACHER:${currentUser.teacherProfile.id}`;
+  }
+  return false;
+}
+
 export function capabilityForFeature(
   capabilities: CommunicationCapabilities,
   feature: 'chat' | 'document' | 'voiceCall' | 'videoCall',

@@ -67,6 +67,7 @@
         "RECORD_AUDIO",
         "MODIFY_AUDIO_SETTINGS",
         "ACCESS_NETWORK_STATE",
+        "POST_NOTIFICATIONS",
         "REQUEST_INSTALL_PACKAGES"
       ]
     },

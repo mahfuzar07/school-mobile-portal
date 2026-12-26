@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import {
   Award,
+  BookOpen,
   CalendarCheck,
   CalendarDays,
   ChevronRight,
@@ -11,6 +12,7 @@ import {
   Clock,
   MapPin,
   NotebookPen,
+  Timer,
 } from 'lucide-react-native';
 import { HomeLatestNoticesSection } from '@/components/pages/home/HomeLatestNoticesSection';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
@@ -87,6 +89,8 @@ export default function TeacherWorkspaceScreen({
     { label: 'Homework', route: 'teacher-homework', Icon: ClipboardList, feature: 'academics_learning' },
     { label: 'Exam Marks', route: 'teacher-exams', Icon: Award, feature: 'academics_exams' },
     { label: 'Leaves', route: 'teacher-leaves', Icon: NotebookPen },
+    { label: 'Materials', route: 'teacher-learning', Icon: BookOpen, feature: 'academics_learning' },
+    { label: 'Quizzes', route: 'teacher-quizzes', Icon: Timer, feature: 'academics_learning' },
   ];
   const visibleActions = quickActions.filter((action) =>
     isFeatureEnabled(action.feature),

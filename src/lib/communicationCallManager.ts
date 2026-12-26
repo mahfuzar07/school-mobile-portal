@@ -3,7 +3,7 @@ import {
   emitCommunicationFireAndForget,
   type CommunicationSocketAck,
 } from './communicationSocket';
-import { communicationErrorKey } from './communication-helpers';
+import { communicationErrorKey, isSelfInitiatedCall } from './communication-helpers';
 import {
   activateCallMediaId,
   beginCallMedia,
@@ -21,6 +21,7 @@ import {
   WEBRTC_UNAVAILABLE,
   type CommunicationSignalData,
 } from './communicationCallMedia';
+import { useAuthStore } from '@/stores/useAuthStore';
 import {
   useCommunicationCallStore,
   type CommunicationCallUiState,
@@ -202,6 +203,8 @@ export function handleIncomingCallEvent(payload: unknown): void {
   const event = payload as IncomingCallPayload | null;
   const call = event?.call;
   if (!call?.id) return;
+  // Never ring the caller's own phone on outbound or echoed self-call events.
+  if (isSelfInitiatedCall(call, useAuthStore.getState().user)) return;
   const state = currentState();
   if (state.status === 'incoming' && state.call?.id === call.id) return;
   if (state.status !== 'idle') {
@@ -370,7 +373,7 @@ export async function startOutgoingCall(
       error: null,
       notice: null,
     });
-    startOutgoingRingback();
+    startOutgoingRingback(kind);
     armRingFallback(ack.call.id, 'outgoing');
   } catch (error) {
     setState({ error: communicationErrorKey(error) });

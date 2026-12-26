@@ -1,12 +1,17 @@
 import { useTranslation } from 'react-i18next';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { ArrowLeft, Building2, DownloadCloud, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
+import { ArrowLeft, Bell, Building2, DownloadCloud, KeyRound, LogOut, MoonStar, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
+import {
+  getPushPermissionStatus,
+  registerPushToken,
+  type PushPermissionStatus,
+} from '@/lib/pushRegistration';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useTenantStore } from '@/stores/useTenantStore';
@@ -35,6 +40,41 @@ export default function SettingsScreen({
   const releaseUpdate = useAppUpdateStore((s) => s.releaseUpdate);
   const checkForUpdates = useAppUpdateStore((s) => s.checkForUpdates);
   const installedVersion = getInstalledAppVersion();
+  const [pushStatus, setPushStatus] = useState<PushPermissionStatus>('undetermined');
+  const [updatingPush, setUpdatingPush] = useState(false);
+
+  useEffect(() => {
+    void getPushPermissionStatus().then(setPushStatus);
+  }, []);
+
+  async function handleEnablePush() {
+    setUpdatingPush(true);
+    try {
+      const token = await registerPushToken();
+      const next = await getPushPermissionStatus();
+      setPushStatus(next);
+      if (token) {
+        showToast({ message: t('Push notifications enabled.'), type: 'success' });
+      } else if (next === 'granted') {
+        showToast({
+          message: t('Notifications enabled. Realtime alerts are active.'),
+          type: 'success',
+        });
+      } else if (next === 'denied') {
+        showToast({
+          message: t('Enable notifications in your phone settings.'),
+          type: 'error',
+        });
+      } else {
+        showToast({
+          message: t('Push notifications require a physical device build.'),
+          type: 'info',
+        });
+      }
+    } finally {
+      setUpdatingPush(false);
+    }
+  }
 
   async function handleCheckUpdates() {
     const result = await checkForUpdates({ manual: true });
@@ -149,6 +189,57 @@ export default function SettingsScreen({
                 {t("Access refreshes automatically when you open the app, so you only need to sign in again after you sign out or the session expires.")}
               </Text>
             </View>
+          </AppCard>
+        </View>
+
+        <View className="gap-2">
+          <Text className="px-1 text-xs font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">{t('Notifications')}</Text>
+          <AppCard className="gap-3">
+            <View className="flex-row items-center gap-3">
+              <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-white/10">
+                <Bell size={18} color={PORTAL_COLORS.primary} />
+              </View>
+              <View className="flex-1">
+                <Text className="text-sm font-semibold text-navy dark:text-slate-100">
+                  {t('Push notifications')}
+                </Text>
+                <Text className="mt-0.5 text-xs text-navy-muted dark:text-slate-400">
+                  {t('Get instant alerts for exams, results, notices and calls.')}
+                </Text>
+              </View>
+              <StatusBadge
+                label={
+                  pushStatus === 'granted'
+                    ? 'Enabled'
+                    : pushStatus === 'denied'
+                      ? 'Disabled'
+                      : 'Not set'
+                }
+                tone={
+                  pushStatus === 'granted'
+                    ? 'success'
+                    : pushStatus === 'denied'
+                      ? 'danger'
+                      : 'warning'
+                }
+              />
+            </View>
+            <Pressable
+              disabled={updatingPush}
+              onPress={() => void handleEnablePush()}
+              className="flex-row items-center justify-center gap-2 rounded-xl border border-canvas-border bg-canvas py-2.5 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
+            >
+              {updatingPush ? (
+                <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
+              ) : (
+                <>
+                  <Bell size={14} color={PORTAL_COLORS.primary} />
+                  <Text className="text-xs font-semibold text-primary">
+                    {t(pushStatus === 'granted' ? 'Refresh push token' : 'Enable notifications')}
+                  </Text>
+                </>
+              )}
+            </Pressable>
           </AppCard>
         </View>
 

@@ -14,7 +14,7 @@ import {
   setOnSessionExpired,
 } from '../lib/apiClient';
 import { apiEndpoint } from '../lib/constants/apiEndpoint';
-import { registerPushToken } from '../lib/pushRegistration';
+import { registerPushToken, unregisterPushToken } from '../lib/pushRegistration';
 import { disconnectSchoolChatSocket } from '../lib/socketClient';
 import { resetCommunicationClient } from '../lib/communicationRealtime';
 import { doesSessionMatchTenant } from '../lib/tenant-helpers';
@@ -237,6 +237,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
           user: teacher,
           selectedStudentId: null,
         });
+        void registerPushToken();
         return;
       }
       const user = await apiRequest<MobileUser>(apiEndpoint.auth.me, {
@@ -255,6 +256,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
         user,
         selectedStudentId: studentId,
       });
+      void registerPushToken();
     } catch (err) {
       const status = err instanceof ApiRequestError ? err.status : null;
       if (status === 403) {
@@ -493,6 +495,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
   signOut: async () => {
     const [refreshToken, scope] = await Promise.all([getRefreshToken(), getAuthScope()]);
+    await unregisterPushToken().catch(() => undefined);
     try {
       await apiRequest(
         scope === 'staff' ? apiEndpoint.employeeAuth.logout : apiEndpoint.auth.logout,

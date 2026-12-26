@@ -23,7 +23,9 @@ export type AppRoute =
   | 'teacher-attendance'
   | 'teacher-homework'
   | 'teacher-leaves'
-  | 'teacher-exams';
+  | 'teacher-exams'
+  | 'teacher-learning'
+  | 'teacher-quizzes';
 
 const ROOT_TABS = new Set<AppRoute>([
   'home',
@@ -50,6 +52,8 @@ export const ACADEMIC_SUB_ROUTES = new Set<AppRoute>([
 export const TEACHER_SUB_ROUTES = new Set<AppRoute>([
   'teacher-leaves',
   'teacher-exams',
+  'teacher-learning',
+  'teacher-quizzes',
 ]);
 
 export function isSubRoute(route: AppRoute): boolean {

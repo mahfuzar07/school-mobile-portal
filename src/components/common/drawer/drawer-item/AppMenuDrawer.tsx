@@ -100,7 +100,9 @@ const TEACHER_SECTIONS: DrawerSection[] = [
     links: [
       { route: 'teacher-attendance', label: 'Take Attendance', Icon: CalendarCheck },
       { route: 'teacher-homework', label: 'Homework & Grading', Icon: ClipboardList, feature: 'academics_learning' },
-      { route: 'teacher-exams', label: 'Exam Marks', Icon: Award, feature: 'academics_exams' },
+      { route: 'teacher-learning', label: 'Materials & Syllabus', Icon: BookOpen, feature: 'academics_learning' },
+      { route: 'teacher-quizzes', label: 'Online Quizzes', Icon: Timer, feature: 'academics_learning' },
+      { route: 'teacher-exams', label: 'Exams & Marks', Icon: Award, feature: 'academics_exams' },
       { route: 'teacher-leaves', label: 'Leave Requests', Icon: NotebookPen },
     ],
   },

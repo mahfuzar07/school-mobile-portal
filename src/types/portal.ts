@@ -593,3 +593,115 @@ export interface SchoolMessage {
   body: string;
   createdAt: string;
 }
+
+export interface PortalExamSchedule {
+  id: string;
+  examDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  writtenMax: string | number;
+  mcqMax: string | number;
+  practicalMax: string | number;
+  passMarks: string | number;
+  schoolSubject: { id: string; name: string; code: string | null };
+  schoolRoom: { id: string; name: string; code: string | null } | null;
+}
+
+export interface PortalExamination {
+  id: string;
+  name: string;
+  examType: string;
+  startsOn: string;
+  endsOn: string;
+  isFinalExam: boolean;
+  isPublished: boolean;
+  publishedAt: string | null;
+  academicSession?: { id: string; name: string } | null;
+  academicTerm?: { id: string; name: string } | null;
+  schedules: PortalExamSchedule[];
+  results: Array<{
+    id: string;
+    gpa: string | number;
+    letterGrade: string;
+    percentage: string | number;
+    passed: boolean;
+    publishedAt: string;
+  }>;
+}
+
+export interface PortalCalendarEvent {
+  id: string;
+  title: string;
+  description: string | null;
+  startsOn: string;
+  endsOn: string | null;
+  eventType: string;
+  isHoliday: boolean;
+  affectsAttendance: boolean;
+  academicSession?: { id: string; name: string } | null;
+}
+
+export interface TeacherAttendanceSummaryResponse {
+  from: string;
+  to: string;
+  totals: Record<string, number>;
+  totalMarked: number;
+  classAttendancePct: number | null;
+  students: Array<{
+    student: {
+      id: string;
+      admissionNumber: string;
+      firstName: string;
+      lastName: string;
+    };
+    PRESENT: number;
+    ABSENT: number;
+    LATE: number;
+    EXCUSED: number;
+    markedDays: number;
+    attendancePct: number | null;
+  }>;
+}
+
+export interface TeacherSyllabusItem {
+  id: string;
+  title: string;
+  description: string | null;
+  attachmentUrl: string | null;
+  sortOrder: number;
+  completedAt: string | null;
+  schoolClass?: { id: string; name: string } | null;
+  schoolSubject?: { id: string; name: string; code: string | null } | null;
+}
+
+export interface TeacherStudyMaterial {
+  id: string;
+  title: string;
+  description: string | null;
+  fileUrl: string;
+  materialType: 'PDF' | 'NOTES' | 'VIDEO_LINK' | 'SLIDES';
+  createdAt: string;
+  schoolClass?: { id: string; name: string } | null;
+  schoolSubject?: { id: string; name: string; code: string | null } | null;
+}
+
+export interface TeacherQuizItem {
+  id: string;
+  title: string;
+  instructions: string | null;
+  durationMinutes: number;
+  isPublished: boolean;
+  createdAt: string;
+  schoolClass?: { id: string; name: string } | null;
+  schoolSubject?: { id: string; name: string } | null;
+  _count?: { questions: number; attempts: number };
+}
+
+export interface TeacherQuestionBankItem {
+  id: string;
+  questionText: string;
+  questionType: string;
+  optionsJson: unknown;
+  correctAnswer: string;
+  marks: number;
+}

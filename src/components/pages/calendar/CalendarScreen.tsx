@@ -2,30 +2,46 @@ import { useTranslation } from 'react-i18next';
 import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react-native';
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Palmtree } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppData } from '@/hooks/use-appdata';
+import { usePortalCalendar } from '@/hooks/use-portal-data';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type { PublicSchoolNotice } from '@/types/portal';
+import type { PortalCalendarEvent, PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
-const FILTERS = ['All', 'Events', 'Notices'] as const;
+const FILTERS = ['All', 'Holidays', 'Events', 'Notices'] as const;
+type CalendarKind = 'HOLIDAY' | 'EVENT' | 'NOTICE';
+
+interface UnifiedCalendarItem {
+  id: string;
+  title: string;
+  description: string | null;
+  kind: CalendarKind;
+  startsAt: string | null;
+  endsAt: string | null;
+  eventType?: string;
+  affectsAttendance?: boolean;
+  notice?: PublicSchoolNotice;
+}
 
 export default function CalendarScreen() {
   const { t, i18n } = useTranslation();
   const weekdays = useMemo(
-    () => Array.from({ length: 7 }, (_, index) =>
-      new Intl.DateTimeFormat(getAppLocale(), { weekday: 'short' }).format(
-        new Date(2024, 0, 7 + index),
+    () =>
+      Array.from({ length: 7 }, (_, index) =>
+        new Intl.DateTimeFormat(getAppLocale(), { weekday: 'short' }).format(
+          new Date(2024, 0, 7 + index),
+        ),
       ),
-    ),
     [i18n.resolvedLanguage],
   );
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
@@ -33,20 +49,60 @@ export default function CalendarScreen() {
   const [selectedDayNumber, setSelectedDayNumber] = useState<number | null>(null);
   const isDark = useThemeStore((s) => s.isDark);
   const userType = useAuthStore((s) => s.user?.type);
+  const isTeacher = userType === 'TEACHER';
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const openModal = useLayoutStore((s) => s.openModal);
 
-  const {
-    data: notices = [],
-    isLoading,
-    isFetching,
-    error,
-    refetch,
-  } = useAppData<PublicSchoolNotice, 'array'>({
+  const noticesQuery = useAppData<PublicSchoolNotice, 'array'>({
     key: 'portal-published-notices',
     api: apiEndpoint.portal.notices,
     responseType: 'array',
   });
+
+  const portalCalendarQuery = usePortalCalendar();
+  const teacherCalendarQuery = useAppData<PortalCalendarEvent, 'array'>({
+    key: ['teacher-school-calendar'],
+    api: apiEndpoint.staffOps.calendar,
+    responseType: 'array',
+    enabled: isTeacher,
+    staleTime: 2 * 60 * 1000,
+  });
+
+  const activeCalendarQuery = isTeacher ? teacherCalendarQuery : portalCalendarQuery;
+  const calendarEvents = useMemo(
+    () => activeCalendarQuery.data ?? [],
+    [activeCalendarQuery.data],
+  );
+  const notices = useMemo(() => noticesQuery.data ?? [], [noticesQuery.data]);
+
+  const items = useMemo<UnifiedCalendarItem[]>(() => {
+    const fromCalendar: UnifiedCalendarItem[] = calendarEvents.map((ev) => ({
+      id: `cal:${ev.id}`,
+      title: ev.title,
+      description: ev.description,
+      kind: ev.isHoliday || ev.eventType === 'HOLIDAY' || ev.eventType === 'VACATION'
+        ? 'HOLIDAY'
+        : 'EVENT',
+      startsAt: ev.startsOn,
+      endsAt: ev.endsOn,
+      eventType: ev.eventType,
+      affectsAttendance: ev.affectsAttendance,
+    }));
+    const fromNotices: UnifiedCalendarItem[] = notices.map((notice) => ({
+      id: `notice:${notice.id}`,
+      title: notice.title,
+      description: notice.content,
+      kind: notice.type === 'EVENT' ? 'EVENT' : 'NOTICE',
+      startsAt: notice.startsAt ?? notice.publishedAt,
+      endsAt: notice.endsAt,
+      notice,
+    }));
+    return [...fromCalendar, ...fromNotices].sort((a, b) => {
+      const ta = a.startsAt ? new Date(a.startsAt).getTime() : 0;
+      const tb = b.startsAt ? new Date(b.startsAt).getTime() : 0;
+      return tb - ta;
+    });
+  }, [calendarEvents, notices]);
 
   const year = cursor.getFullYear();
   const month = cursor.getMonth();
@@ -66,38 +122,53 @@ export default function CalendarScreen() {
   }, [year, month]);
 
   const eventDays = useMemo(() => {
-    const days = new Map<number, Set<PublicSchoolNotice['type']>>();
-    for (const item of notices) {
-      const raw = item.startsAt ?? item.publishedAt;
-      if (!raw) continue;
-      const dt = new Date(raw);
-      if (dt.getFullYear() === year && dt.getMonth() === month) {
-        const current = days.get(dt.getDate()) ?? new Set<PublicSchoolNotice['type']>();
-        current.add(item.type);
-        days.set(dt.getDate(), current);
+    const days = new Map<number, Set<CalendarKind>>();
+    for (const item of items) {
+      if (!item.startsAt) continue;
+      const start = new Date(item.startsAt);
+      const end = item.endsAt ? new Date(item.endsAt) : start;
+      if (Number.isNaN(start.getTime())) continue;
+      const safeEnd = Number.isNaN(end.getTime()) ? start : end;
+      const monthStart = new Date(year, month, 1);
+      const monthEnd = new Date(year, month + 1, 0);
+      if (safeEnd < monthStart || start > monthEnd) continue;
+      const fromDay = start < monthStart ? 1 : start.getDate();
+      const toDay = safeEnd > monthEnd ? monthEnd.getDate() : safeEnd.getDate();
+      for (let d = fromDay; d <= toDay; d += 1) {
+        const current = days.get(d) ?? new Set<CalendarKind>();
+        current.add(item.kind);
+        days.set(d, current);
       }
     }
     return days;
-  }, [notices, year, month]);
+  }, [items, year, month]);
 
   const filteredEvents = useMemo(() => {
-    let base = notices;
-    if (filter === 'Events') base = notices.filter((notice) => notice.type === 'EVENT');
-    else if (filter === 'Notices') base = notices.filter((notice) => notice.type === 'NOTICE');
+    let base = items;
+    if (filter === 'Holidays') base = items.filter((item) => item.kind === 'HOLIDAY');
+    else if (filter === 'Events') base = items.filter((item) => item.kind === 'EVENT');
+    else if (filter === 'Notices') base = items.filter((item) => item.kind === 'NOTICE');
     if (selectedDayNumber !== null) {
-      base = base.filter((notice) => {
-        const raw = notice.startsAt ?? notice.publishedAt;
-        if (!raw) return false;
-        const dt = new Date(raw);
-        return (
-          dt.getFullYear() === year &&
-          dt.getMonth() === month &&
-          dt.getDate() === selectedDayNumber
-        );
+      const target = new Date(year, month, selectedDayNumber);
+      base = base.filter((item) => {
+        if (!item.startsAt) return false;
+        const start = new Date(item.startsAt);
+        const end = item.endsAt ? new Date(item.endsAt) : start;
+        const startDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+        const endDay = new Date(end.getFullYear(), end.getMonth(), end.getDate());
+        return target >= startDay && target <= endDay;
       });
     }
     return base;
-  }, [notices, filter, selectedDayNumber, year, month]);
+  }, [items, filter, selectedDayNumber, year, month]);
+
+  const isLoading = noticesQuery.isLoading && activeCalendarQuery.isLoading;
+  const isFetching = noticesQuery.isFetching || activeCalendarQuery.isFetching;
+  const error = noticesQuery.error && activeCalendarQuery.error ? noticesQuery.error : null;
+
+  const refetchAll = async () => {
+    await Promise.all([noticesQuery.refetch(), activeCalendarQuery.refetch()]);
+  };
 
   const today = new Date();
   const isCurrentMonth =
@@ -107,7 +178,7 @@ export default function CalendarScreen() {
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Calendar"
-        subtitle="Manage your academic schedule & events"
+        subtitle="Holidays, school events & notices"
         onBackPress={() => goBack(userType)}
       />
 
@@ -117,7 +188,7 @@ export default function CalendarScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isFetching && !isLoading}
-            onRefresh={() => void refetch()}
+            onRefresh={() => void refetchAll()}
             tintColor={PORTAL_COLORS.primary}
           />
         }
@@ -214,7 +285,9 @@ export default function CalendarScreen() {
                             ? 'text-white'
                             : isToday
                               ? 'text-primary'
-                              : 'text-navy dark:text-slate-200'
+                              : markers?.has('HOLIDAY')
+                                ? 'text-rose-600 dark:text-rose-400'
+                                : 'text-navy dark:text-slate-200'
                         }`}
                       >
                         {day}
@@ -224,6 +297,7 @@ export default function CalendarScreen() {
                     <View className="h-8 w-8" />
                   )}
                   <View className="mt-0.5 h-1.5 flex-row items-center gap-0.5">
+                    {markers?.has('HOLIDAY') ? <View className="h-1.5 w-1.5 rounded-full bg-rose-500" /> : null}
                     {markers?.has('EVENT') ? <View className="h-1.5 w-1.5 rounded-full bg-primary" /> : null}
                     {markers?.has('NOTICE') ? <View className="h-1.5 w-1.5 rounded-full bg-sky-500" /> : null}
                     {!markers?.size ? <View className="h-1.5 w-1.5 rounded-full bg-transparent" /> : null}
@@ -258,41 +332,83 @@ export default function CalendarScreen() {
             <EmptyState
               loading={isLoading}
               error={error?.message ?? null}
-              onRetry={() => void refetch()}
+              onRetry={() => void refetchAll()}
             />
           ) : filteredEvents.length ? (
-            filteredEvents.map((item) => (
-              <Pressable
-                key={item.id}
-                onPress={() =>
-                  openModal({ modalType: 'notice-detail', modalData: item })
-                }
-              >
+            filteredEvents.map((item) => {
+              const cardContent = (
                 <AppCard className="flex-row items-center gap-3 py-3.5">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10">
-                    {item.type === 'EVENT' ? <CalendarDays size={19} color={PORTAL_COLORS.primary} /> : <Bell size={18} color={PORTAL_COLORS.primary} />}
+                  <View
+                    className={`h-11 w-11 items-center justify-center rounded-2xl ${
+                      item.kind === 'HOLIDAY'
+                        ? 'bg-rose-500/12'
+                        : 'bg-primary-soft dark:bg-white/10'
+                    }`}
+                  >
+                    {item.kind === 'HOLIDAY' ? (
+                      <Palmtree size={19} color="#e11d48" />
+                    ) : item.kind === 'EVENT' ? (
+                      <CalendarDays size={19} color={PORTAL_COLORS.primary} />
+                    ) : (
+                      <Bell size={18} color={PORTAL_COLORS.primary} />
+                    )}
                   </View>
                   <View className="flex-1 gap-1">
-                    <Text className="text-[10px] font-semibold uppercase tracking-wider text-primary">
-                      {t(item.type === 'EVENT' ? 'School event' : 'Notice')}
-                    </Text>
+                    <View className="flex-row items-center gap-1.5">
+                      <Text
+                        className={`text-[10px] font-semibold uppercase tracking-wider ${
+                          item.kind === 'HOLIDAY' ? 'text-rose-600 dark:text-rose-400' : 'text-primary'
+                        }`}
+                      >
+                        {t(
+                          item.kind === 'HOLIDAY'
+                            ? 'Holiday'
+                            : item.kind === 'EVENT'
+                              ? 'School event'
+                              : 'Notice',
+                        )}
+                      </Text>
+                      {item.kind === 'HOLIDAY' ? (
+                        <StatusBadge label="Off day" tone="danger" />
+                      ) : null}
+                    </View>
                     <Text numberOfLines={1} className="text-sm font-semibold text-navy dark:text-slate-100">
                       {item.title}
                     </Text>
-                    {item.startsAt || item.publishedAt ? (
+                    {item.description && !item.notice ? (
+                      <Text numberOfLines={2} className="text-[11px] text-navy-muted dark:text-slate-400">
+                        {item.description}
+                      </Text>
+                    ) : null}
+                    {item.startsAt ? (
                       <View className="flex-row items-center gap-1">
                         <Clock size={12} color={PORTAL_COLORS.navyMuted} />
                         <Text className="text-[11px] text-navy-muted dark:text-slate-400">
-                          {new Date(
-                            item.startsAt ?? item.publishedAt ?? '',
-                          ).toLocaleDateString(getAppLocale())}
+                          {new Date(item.startsAt).toLocaleDateString(getAppLocale())}
+                          {item.endsAt && item.endsAt.slice(0, 10) !== item.startsAt.slice(0, 10)
+                            ? ` – ${new Date(item.endsAt).toLocaleDateString(getAppLocale())}`
+                            : ''}
                         </Text>
                       </View>
                     ) : null}
                   </View>
                 </AppCard>
-              </Pressable>
-            ))
+              );
+
+              if (item.notice) {
+                return (
+                  <Pressable
+                    key={item.id}
+                    onPress={() =>
+                      openModal({ modalType: 'notice-detail', modalData: item.notice })
+                    }
+                  >
+                    {cardContent}
+                  </Pressable>
+                );
+              }
+              return <View key={item.id}>{cardContent}</View>;
+            })
           ) : (
             <EmptyState emptyText="No events scheduled for this filter." />
           )}

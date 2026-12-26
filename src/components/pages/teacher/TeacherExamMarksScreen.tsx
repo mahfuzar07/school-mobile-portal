@@ -10,7 +10,7 @@ import {
 import { TextInput } from '@/components/ui/AppTextInput';
 import { Text } from '@/components/ui/AppText';
 import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
-import { Save } from 'lucide-react-native';
+import { CalendarPlus, Plus, Save, Send } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
@@ -25,8 +25,10 @@ import type {
   TeacherExamination,
   TeacherExamSchedule,
   TeacherMarkSheetResponse,
+  TeacherTimetableSlot,
 } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
+import { TeacherExamComposer } from './TeacherExamComposer';
 
 interface MarkDraft {
   writtenMarks: string;
@@ -38,12 +40,25 @@ interface MarkDraft {
 export default function TeacherExamMarksScreen() {
   const { t } = useTranslation();
   const showToast = useLayoutStore((s) => s.showToast);
-  const userType = useAuthStore((s) => s.user?.type);
+  const user = useAuthStore((s) => s.user);
+  const userType = user?.type;
+  const teacherProfileId = user?.teacherProfile?.id;
+  const canManageExams =
+    user?.permissions?.includes('*') || user?.permissions?.includes('exam:manage');
   const goBack = useMobileNavigationStore((s) => s.goBack);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
+  const [composerMode, setComposerMode] = useState<'exam' | 'schedule' | null>(null);
   const [drafts, setDrafts] = useState<Record<string, MarkDraft>>({});
   const [saving, setSaving] = useState(false);
+
+  const slotsQuery = useAppData<TeacherTimetableSlot, 'array'>({
+    key: ['teacher-mobile-timetable', user?.id, teacherProfileId ?? 'all'],
+    api: apiEndpoint.staffOps.timetable,
+    queryParams: teacherProfileId ? { teacherId: teacherProfileId } : undefined,
+    responseType: 'array',
+    enabled: canManageExams,
+  });
 
   const examsQuery = useAppData<TeacherExamination, 'array'>({
     key: ['teacher-examinations'],
@@ -91,7 +106,7 @@ export default function TeacherExamMarksScreen() {
     setDrafts(next);
   }, [markSheet?.schedule.id, markSheet?.entries]);
 
-  async function saveMarks() {
+  async function saveMarks(submitForApproval = false) {
     if (!markSheet || !activeScheduleId) return;
     const entries = markSheet.entries.map((row) => {
       const draft = drafts[row.student.id] ?? {
@@ -112,9 +127,14 @@ export default function TeacherExamMarksScreen() {
     try {
       await apiRequest(apiEndpoint.staffOps.examMarks(activeScheduleId), {
         method: 'POST',
-        body: JSON.stringify({ entries }),
+        body: JSON.stringify({ entries, submitForApproval }),
       });
-      showToast({ message: t('Exam marks saved successfully.'), type: 'success' });
+      showToast({
+        message: submitForApproval
+          ? t('Marks submitted for approval.')
+          : t('Exam marks saved successfully.'),
+        type: 'success',
+      });
       await markSheetQuery.refetch();
     } catch (err) {
       showToast({
@@ -129,9 +149,21 @@ export default function TeacherExamMarksScreen() {
   return (
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
-        title="Exam Marks"
-        subtitle="Enter written, MCQ & practical marks"
+        title="Exams & Marks"
+        subtitle="Create exams, schedules & enter marks"
         onBackPress={() => goBack(userType)}
+        rightSlot={
+          canManageExams ? (
+            <Pressable
+              onPress={() => setComposerMode((m) => (m === 'exam' ? null : 'exam'))}
+              accessibilityRole="button"
+              accessibilityLabel={t('Create Examination')}
+              className="h-10 w-10 items-center justify-center rounded-full bg-primary"
+            >
+              <Plus size={18} color="#ffffff" />
+            </Pressable>
+          ) : null
+        }
       />
       <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
@@ -145,6 +177,24 @@ export default function TeacherExamMarksScreen() {
           />
         }
       >
+        {composerMode ? (
+          <TeacherExamComposer
+            mode={composerMode}
+            activeExam={exams.find((e) => e.id === activeExamId) ?? null}
+            slots={slotsQuery.data ?? []}
+            onClose={() => setComposerMode(null)}
+            onExamCreated={async (examId) => {
+              setComposerMode(null);
+              await examsQuery.refetch();
+              if (examId) setSelectedExamId(examId);
+            }}
+            onScheduleCreated={async () => {
+              setComposerMode(null);
+              await schedulesQuery.refetch();
+            }}
+          />
+        ) : null}
+
         {examsQuery.isLoading ? (
           <EmptyState loading />
         ) : examsQuery.isError ? (
@@ -191,11 +241,26 @@ export default function TeacherExamMarksScreen() {
               </ScrollView>
             </View>
 
-            {schedules.length ? (
-              <View className="gap-1.5">
-                <Text className="px-1 text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
+            <View className="gap-1.5">
+              <View className="flex-row items-center justify-between px-1">
+                <Text className="text-[10px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
                   {t('Subject schedule')}
                 </Text>
+                {canManageExams && activeExamId ? (
+                  <Pressable
+                    onPress={() =>
+                      setComposerMode((m) => (m === 'schedule' ? null : 'schedule'))
+                    }
+                    className="flex-row items-center gap-1"
+                  >
+                    <CalendarPlus size={13} color={PORTAL_COLORS.primary} />
+                    <Text className="text-[11px] font-bold text-primary">
+                      {t('Add Schedule')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {schedules.length ? (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View className="flex-row gap-2">
                     {schedules.map((sch) => {
@@ -222,10 +287,10 @@ export default function TeacherExamMarksScreen() {
                     })}
                   </View>
                 </ScrollView>
-              </View>
-            ) : (
-              <EmptyState emptyText="No exam schedules added for this examination." />
-            )}
+              ) : (
+                <EmptyState emptyText="No exam schedules added for this examination." />
+              )}
+            </View>
 
             {markSheetQuery.isLoading ? (
               <EmptyState loading />
@@ -342,26 +407,44 @@ export default function TeacherExamMarksScreen() {
                   );
                 })}
 
-                <Pressable
-                  disabled={saving || markSheet.schedule.isPublished || !markSheet.entries.length}
-                  onPress={() => void saveMarks()}
-                  className={`flex-row items-center justify-center gap-2 rounded-2xl py-3.5 ${
-                    saving || markSheet.schedule.isPublished || !markSheet.entries.length
-                      ? 'bg-primary/45'
-                      : 'bg-primary active:opacity-85'
-                  }`}
-                >
-                  {saving ? (
-                    <ActivityIndicator color="#ffffff" />
-                  ) : (
-                    <>
-                      <Save size={15} color="#ffffff" />
-                      <Text className="text-sm font-bold text-white">
-                        {markSheet.schedule.isPublished ? t('Results Published') : t('Save Marks')}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
+                <View className="flex-row gap-2.5">
+                  <Pressable
+                    disabled={saving || markSheet.schedule.isPublished || !markSheet.entries.length}
+                    onPress={() => void saveMarks(false)}
+                    className={`flex-1 flex-row items-center justify-center gap-2 rounded-2xl border border-primary/30 bg-primary-soft py-3.5 ${
+                      saving || markSheet.schedule.isPublished || !markSheet.entries.length
+                        ? 'opacity-45'
+                        : 'active:opacity-85'
+                    }`}
+                  >
+                    <Save size={15} color={PORTAL_COLORS.primary} />
+                    <Text className="text-xs font-bold text-primary">
+                      {t('Save Draft')}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    disabled={saving || markSheet.schedule.isPublished || !markSheet.entries.length}
+                    onPress={() => void saveMarks(true)}
+                    className={`flex-1 flex-row items-center justify-center gap-2 rounded-2xl py-3.5 ${
+                      saving || markSheet.schedule.isPublished || !markSheet.entries.length
+                        ? 'bg-primary/45'
+                        : 'bg-primary active:opacity-85'
+                    }`}
+                  >
+                    {saving ? (
+                      <ActivityIndicator color="#ffffff" size="small" />
+                    ) : (
+                      <>
+                        <Send size={14} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">
+                          {markSheet.schedule.isPublished
+                            ? t('Results Published')
+                            : t('Submit for Approval')}
+                        </Text>
+                      </>
+                    )}
+                  </Pressable>
+                </View>
               </>
             ) : null}
           </>

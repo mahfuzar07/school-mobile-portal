@@ -9,6 +9,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import {
+  usePortalExaminations,
   usePortalHomework,
   usePortalQuizzes,
   usePortalResults,
@@ -17,6 +18,7 @@ import {
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { getAppLocale } from '@/i18n';
 import { formatGpa, getNextTodaySlot } from '@/lib/formatters';
+import { resolveExaminationStatus } from '@/lib/notification-helpers';
 import { getDayEnumFromDate } from '@/lib/teacher-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
 import type { AppRoute } from '@/stores/useMobileNavigationStore';
@@ -35,11 +37,24 @@ export default function AcademicScreen({
 
   const userType = useAuthStore((s) => s.user?.type);
   const resultsQuery = usePortalResults();
+  const examinationsQuery = usePortalExaminations();
   const homeworkQuery = usePortalHomework();
   const quizzesQuery = usePortalQuizzes();
   const timetableQuery = usePortalTimetable();
 
   const results = useMemo(() => resultsQuery.data ?? [], [resultsQuery.data]);
+  const examinations = useMemo(
+    () => examinationsQuery.data ?? [],
+    [examinationsQuery.data],
+  );
+  const upcomingExamsCount = useMemo(
+    () =>
+      examinations.filter((exam) => {
+        const s = resolveExaminationStatus(exam);
+        return s === 'UPCOMING' || s === 'ONGOING';
+      }).length,
+    [examinations],
+  );
   const homework = useMemo(() => homeworkQuery.data ?? [], [homeworkQuery.data]);
   const quizzes = useMemo(() => quizzesQuery.data ?? [], [quizzesQuery.data]);
   const timetable = useMemo(() => timetableQuery.data ?? [], [timetableQuery.data]);
@@ -81,6 +96,7 @@ export default function AcademicScreen({
   const refetchAll = async () => {
     await Promise.all([
       resultsQuery.refetch(),
+      examinationsQuery.refetch(),
       homeworkQuery.refetch(),
       quizzesQuery.refetch(),
       timetableQuery.refetch(),
@@ -130,6 +146,7 @@ export default function AcademicScreen({
               homeworkDonePct={homeworkDonePct}
               latestGpa={formatGpa(latestResult?.gpa, locale)}
               latestGrade={latestResult?.letterGrade ?? null}
+              upcomingExamsCount={upcomingExamsCount}
               quizzesOpen={quizzesOpen}
               todayClassesCount={todayClassesCount}
               materialsEnabled={isFeatureEnabled('academics_learning')}

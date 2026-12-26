@@ -57,7 +57,7 @@ export default function TeacherLeavesScreen() {
   const myLeavesQuery = useAppData<TeacherLeaveItem, 'array'>({
     key: ['teacher-my-leaves', user?.id],
     api: apiEndpoint.staffOps.leaves,
-    queryParams: { subjectType: 'EMPLOYEE' },
+    queryParams: { subjectType: 'STAFF' },
     responseType: 'array',
   });
 
@@ -81,7 +81,7 @@ export default function TeacherLeavesScreen() {
       await apiRequest(apiEndpoint.staffOps.leaves, {
         method: 'POST',
         body: JSON.stringify({
-          subjectType: 'EMPLOYEE',
+          subjectType: 'STAFF',
           employeeId: user.id,
           category,
           startsOn,

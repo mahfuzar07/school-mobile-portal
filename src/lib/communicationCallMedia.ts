@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import type {
   CommunicationCallKind,
   CommunicationIceServer,
@@ -50,6 +51,7 @@ let pendingCandidates: SerializedIceCandidate[] = [];
 let callGeneration = 0;
 let activeCallId: string | null = null;
 let signalChain: Promise<void> = Promise.resolve();
+let audioSessionActive = false;
 
 function loadWebrtc(): WebrtcModule {
   if (webrtcModule) return webrtcModule;
@@ -118,11 +120,26 @@ export function startIncomingRingtone(): void {
   }
 }
 
-export function startOutgoingRingback(): void {
+export function startOutgoingRingback(kind: CommunicationCallKind = 'VOICE'): void {
   const inCall = getInCall();
   if (!inCall) return;
   try {
-    inCall.startRingback('_DEFAULT_');
+    if (!audioSessionActive) {
+      inCall.start({
+        media: kind === 'VIDEO' ? 'video' : 'audio',
+        auto: true,
+      });
+      audioSessionActive = true;
+    }
+    inCall.setKeepScreenOn(true);
+    inCall.setSpeakerphoneOn(kind === 'VIDEO');
+    // Android maps '_DEFAULT_' to Settings.System.DEFAULT_RINGTONE_URI (the loud
+    // incoming ringtone!), whereas '_DTMF_' uses ToneGenerator.RINGBACK in the
+    // call audio stream. On iOS, InCallManager rewrites '_DTMF_' back to
+    // '_DEFAULT_', so leave ringback silent on iOS.
+    if (Platform.OS === 'android') {
+      inCall.startRingback('_DTMF_');
+    }
   } catch {
     // Native audio module may be unavailable in Expo Go.
   }
@@ -132,10 +149,13 @@ function startCallAudio(kind: CommunicationCallKind): void {
   const inCall = getInCall();
   if (!inCall) return;
   try {
-    inCall.start({
-      media: kind === 'VIDEO' ? 'video' : 'audio',
-      auto: true,
-    });
+    if (!audioSessionActive) {
+      inCall.start({
+        media: kind === 'VIDEO' ? 'video' : 'audio',
+        auto: true,
+      });
+      audioSessionActive = true;
+    }
     inCall.setKeepScreenOn(true);
     inCall.setSpeakerphoneOn(kind === 'VIDEO');
   } catch {
@@ -144,6 +164,7 @@ function startCallAudio(kind: CommunicationCallKind): void {
 }
 
 function stopCallAudio(): void {
+  audioSessionActive = false;
   const inCall = getInCall();
   if (!inCall) return;
   try {
