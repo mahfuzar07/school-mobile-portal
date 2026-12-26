@@ -115,7 +115,7 @@ export default function NotificationsScreen({ onBack }: { onBack: () => void }) 
               disabled={markAllRead.isPending}
               accessibilityRole="button"
               accessibilityLabel={t('Mark all notifications as read')}
-              className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark"
+              className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10"
             >
               <CheckCheck size={18} color={PORTAL_COLORS.primary} />
             </Pressable>

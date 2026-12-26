@@ -61,10 +61,15 @@ export function BottomTabBar({
   const baseTabs = userType === 'TEACHER' ? TEACHER_TABS : STUDENT_TABS;
   const tabs = filterTabsByEntitlements(baseTabs, entitlements);
 
+  const backgroundColor = isDark ? '#151b2b' : '#ffffff';
+
   return (
     <View
-      className="flex-row items-center border-t border-[#ece5dc] bg-white px-2 pt-2.5 dark:border-white/10 dark:bg-[#151b2b]"
-      style={{ paddingBottom: Math.max(insets.bottom, 8) }}
+      className="flex-row items-stretch border-t border-[#e5e7eb] bg-white px-1 dark:border-white/10 dark:bg-[#151b2b]"
+      style={{
+        paddingBottom: Math.max(insets.bottom, 8),
+        backgroundColor,
+      }}
       accessibilityRole="tablist"
     >
       {tabs.map(({ key, label, Icon }) => {
@@ -83,26 +88,19 @@ export function BottomTabBar({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={t(label)}
-            className="min-h-[54px] flex-1 items-center justify-between pt-0.5 active:opacity-75"
+            className="min-h-[56px] flex-1 items-center justify-center gap-1 px-1 py-1.5 active:opacity-75"
           >
-            <View className="items-center gap-1">
-              <Icon size={19} color={color} strokeWidth={active ? 2.15 : 1.8} />
-              <Text
-                numberOfLines={1}
-                className={`text-[11px] ${
-                  active
-                    ? 'font-bold text-[#ea580c] dark:text-primary'
-                    : 'font-medium text-[#64748b] dark:text-slate-400'
-                }`}
-              >
-                {t(label)}
-              </Text>
-            </View>
-            {active ? (
-              <View className="mt-1.5 h-[3.5px] w-11 rounded-full bg-[#ea580c] dark:bg-primary" />
-            ) : (
-              <View className="mt-1.5 h-[3.5px] w-11" />
-            )}
+            <Icon size={19} color={color} strokeWidth={active ? 2.1 : 1.8} />
+            <Text
+              numberOfLines={1}
+              className={`text-[11px] ${
+                active
+                  ? 'font-semibold text-[#ea580c] dark:text-primary'
+                  : 'font-medium text-[#64748b] dark:text-slate-400'
+              }`}
+            >
+              {t(label)}
+            </Text>
           </Pressable>
         );
       })}

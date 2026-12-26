@@ -48,3 +48,4 @@ next-env.d.ts
 # local build artifacts
 build-output/
 *.apk
+dist/

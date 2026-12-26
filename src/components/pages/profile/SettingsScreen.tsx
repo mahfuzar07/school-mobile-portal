@@ -71,7 +71,7 @@ export default function SettingsScreen({
         title="Settings"
         subtitle="Account and app preferences"
         rightSlot={
-          <Pressable onPress={onBack} accessibilityLabel={t('Back to profile')} className="h-10 w-10 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-dark">
+          <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel={t('Back to profile')} hitSlop={4} className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10">
             <ArrowLeft size={18} color={PORTAL_COLORS.primary} />
           </Pressable>
         }

@@ -13,7 +13,7 @@ export function AuthBackButton({ onPress }: { onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={t('Go back')}
       onPress={onPress}
-      className="h-11 w-11 items-center justify-center rounded-full border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card"
+      className="h-11 w-11 items-center justify-center rounded-full active:bg-black/5 dark:active:bg-white/10"
     >
       <ArrowLeft size={19} color={isDark ? '#e8edf5' : PORTAL_COLORS.navy} />
     </Pressable>
