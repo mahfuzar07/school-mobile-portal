@@ -2,61 +2,43 @@ import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
 import { AppState, BackHandler, Linking, Pressable, Text, View } from 'react-native';
 import { AlertTriangle, Lock } from 'lucide-react-native';
-import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
-import ToastBanner from '@/components/common/ToastBanner';
 import AppUpdateModal from '@/components/common/AppUpdateModal';
+import ToastBanner from '@/components/common/ToastBanner';
 import DrawerWrapper from '@/components/common/drawer/DrawerWrapper';
 import ModalWrapper from '@/components/common/modal/ModalWrapper';
-import {
-  BottomTabBar,
-} from '@/components/navigation/BottomTabBar';
-import AcademicScreen from '@/components/pages/academic/AcademicScreen';
-import AttendanceScreen from '@/components/pages/attendance/AttendanceScreen';
-import CertificatesScreen from '@/components/pages/certificates/CertificatesScreen';
-import CampusServicesScreen from '@/components/pages/campus/CampusServicesScreen';
-import HomeworkScreen from '@/components/pages/homework/HomeworkScreen';
-import LearningScreen from '@/components/pages/learning/LearningScreen';
-import LeavesScreen from '@/components/pages/leaves/LeavesScreen';
-import QuizzesScreen from '@/components/pages/quizzes/QuizzesScreen';
-import ResultsScreen from '@/components/pages/results/ResultsScreen';
-import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
+import { BottomTabBar } from '@/components/navigation/BottomTabBar';
+import ForgotPasswordScreen from '@/components/pages/auth/ForgotPasswordScreen';
 import LoginScreen from '@/components/pages/auth/LoginScreen';
+import RoleSelectScreen from '@/components/pages/auth/RoleSelectScreen';
 import SchoolSelectScreen from '@/components/pages/auth/SchoolSelectScreen';
 import WelcomeScreen from '@/components/pages/auth/WelcomeScreen';
-import RoleSelectScreen from '@/components/pages/auth/RoleSelectScreen';
-import ForgotPasswordScreen from '@/components/pages/auth/ForgotPasswordScreen';
-import CalendarScreen from '@/components/pages/calendar/CalendarScreen';
-import FeesScreen from '@/components/pages/fees/FeesScreen';
-import HomeScreen from '@/components/pages/home/HomeScreen';
-import MessagesScreen from '@/components/pages/messages/MessagesScreen';
 import CommunicationCallOverlay from '@/components/pages/messages/CommunicationCallOverlay';
 import CommunicationRuntime from '@/components/pages/messages/CommunicationRuntime';
-import NoticesScreen from '@/components/pages/notices/NoticesScreen';
-import NotificationsScreen from '@/components/pages/notices/NotificationsScreen';
-import ProfileScreen from '@/components/pages/profile/ProfileScreen';
-import SettingsScreen from '@/components/pages/profile/SettingsScreen';
 import { AppCard } from '@/components/ui/AppCard';
 import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
-import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
-import TeacherAttendanceScreen from '@/components/pages/teacher/TeacherAttendanceScreen';
-import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScreen';
-import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
-import TeacherExamMarksScreen from '@/components/pages/teacher/TeacherExamMarksScreen';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
+import { initializeAppLanguage } from '@/i18n';
+import { ensureFreshAccessToken } from '@/lib/apiClient';
+import { extractSchoolFromDeepLink } from '@/lib/tenant-helpers';
+import { ScreenRegistry } from '@/navigation/ScreenRegistry';
 import { QueryProvider } from '@/providers/QueryProvider';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
-import { useMobileNavigationStore, type AppRoute } from '@/stores/useMobileNavigationStore';
+import {
+  ACADEMIC_SUB_ROUTES,
+  TEACHER_SUB_ROUTES,
+  isSubRoute,
+  useMobileNavigationStore,
+  type AppRoute,
+} from '@/stores/useMobileNavigationStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import { useThemeStore } from '@/stores/useThemeStore';
-import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import { extractSchoolFromDeepLink } from '@/lib/tenant-helpers';
-import { ensureFreshAccessToken } from '@/lib/apiClient';
 import type { AuthRole } from '@/types/auth';
-import { initializeAppLanguage } from '@/i18n';
 import { useTranslation } from 'react-i18next';
 
 type AuthFlow = 'welcome' | 'school-select' | 'role-select' | 'login' | 'forgot';
@@ -75,6 +57,8 @@ function RootShell() {
   const hydrateTheme = useThemeStore((s) => s.hydrate);
   const activeTab = useMobileNavigationStore((s) => s.activeTab);
   const setActiveTab = useMobileNavigationStore((s) => s.setActiveTab);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
+
   const [authFlow, setAuthFlow] = useState<AuthFlow>('welcome');
   const [authRole, setAuthRole] = useState<AuthRole>('STUDENT');
   const [schoolSelectReturn, setSchoolSelectReturn] = useState<SchoolSelectReturn>('role-select');
@@ -96,30 +80,33 @@ function RootShell() {
       SecureStore.getItemAsync(ONBOARDING_KEY),
       SecureStore.getItemAsync(AUTH_ROLE_KEY),
       Linking.getInitialURL().catch(() => null),
-    ]).then(async ([savedTenant, complete, savedRole, initialUrl]) => {
-      let hasTenant = Boolean(savedTenant);
-      const deepLinkSchool = extractSchoolFromDeepLink(initialUrl);
-      if (deepLinkSchool && complete !== 'true') {
-        const linked = await useTenantStore
-          .getState()
-          .resolveSchool(deepLinkSchool)
-          .catch(() => null);
-        if (linked) hasTenant = true;
-      }
-      if (cancelled) return;
-      if (complete === 'true' && isAuthRole(savedRole)) {
-        setAuthRole(savedRole);
-        setAuthFlow('login');
-      } else if (hasTenant || complete === 'true') {
-        setAuthFlow('role-select');
-      } else {
-        setAuthFlow('welcome');
-      }
-    }).catch(() => {
-      if (!cancelled) setAuthFlow('welcome');
-    }).finally(() => {
-      if (!cancelled) setAuthFlowReady(true);
-    });
+    ])
+      .then(async ([savedTenant, complete, savedRole, initialUrl]) => {
+        let hasTenant = Boolean(savedTenant);
+        const deepLinkSchool = extractSchoolFromDeepLink(initialUrl);
+        if (deepLinkSchool && complete !== 'true') {
+          const linked = await useTenantStore
+            .getState()
+            .resolveSchool(deepLinkSchool)
+            .catch(() => null);
+          if (linked) hasTenant = true;
+        }
+        if (cancelled) return;
+        if (complete === 'true' && isAuthRole(savedRole)) {
+          setAuthRole(savedRole);
+          setAuthFlow('login');
+        } else if (hasTenant || complete === 'true') {
+          setAuthFlow('role-select');
+        } else {
+          setAuthFlow('welcome');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAuthFlow('welcome');
+      })
+      .finally(() => {
+        if (!cancelled) setAuthFlowReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -128,15 +115,11 @@ function RootShell() {
   useEffect(() => {
     const subscription = Linking.addEventListener('url', ({ url }) => {
       const linkSchool = extractSchoolFromDeepLink(url);
-      if (!linkSchool) return;
-      if (useAuthStore.getState().status === 'authenticated') return;
+      if (!linkSchool || useAuthStore.getState().status === 'authenticated') return;
       void useTenantStore
         .getState()
         .resolveSchool(linkSchool)
-        .then(
-          () => setAuthFlow('role-select'),
-          () => undefined,
-        );
+        .then(() => setAuthFlow('role-select'), () => undefined);
     });
     return () => subscription.remove();
   }, []);
@@ -162,67 +145,35 @@ function RootShell() {
       else return false;
       return true;
     }
-    if (activeTab === 'settings') {
-      setActiveTab('profile');
-      return true;
-    }
     if (activeTab !== 'home') {
-      const isAcademicModule = [
-        'attendance',
-        'timetable',
-        'results',
-        'homework',
-        'quizzes',
-        'certificates',
-        'learning',
-        'leaves',
-        'campus',
-      ].includes(activeTab);
-      setActiveTab(
-        isAcademicModule && user?.type !== 'TEACHER' ? 'academic' : 'home',
-      );
+      goBack(user?.type);
       return true;
     }
     return false;
-  }, [activeTab, authFlow, authFlowReady, schoolSelectReturn, setActiveTab, status, user?.type]);
+  }, [activeTab, authFlow, authFlowReady, goBack, schoolSelectReturn, status, user?.type]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', handleHardwareBack);
     return () => subscription.remove();
   }, [handleHardwareBack]);
 
-  // Keep the long-lived mobile session warm whenever the app returns to the
-  // foreground. A failed/offline refresh leaves stored tokens untouched.
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
-      if (useAuthStore.getState().status === 'authenticated') {
+      if (state === 'active' && useAuthStore.getState().status === 'authenticated') {
         void ensureFreshAccessToken();
       }
     });
     return () => subscription.remove();
   }, []);
 
-  const academicModuleTabs: AppRoute[] = [
-    'attendance',
-    'timetable',
-    'results',
-    'homework',
-    'quizzes',
-    'certificates',
-    'learning',
-    'leaves',
-    'campus',
-  ];
-  const teacherSubTabs: AppRoute[] = ['teacher-leaves', 'teacher-exams'];
   const bottomActiveTab: AppRoute =
     activeTab === 'settings'
       ? 'profile'
       : activeTab === 'notifications'
         ? 'home'
-        : teacherSubTabs.includes(activeTab)
+        : TEACHER_SUB_ROUTES.has(activeTab)
           ? 'home'
-          : academicModuleTabs.includes(activeTab)
+          : ACADEMIC_SUB_ROUTES.has(activeTab)
             ? user?.type === 'TEACHER'
               ? 'home'
               : 'academic'
@@ -230,16 +181,7 @@ function RootShell() {
 
   const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-canvas';
 
-  if (status === 'loading') {
-    return (
-      <SafeAreaView className={rootClass} edges={['bottom']}>
-        <ScreenSkeleton />
-        <StatusBar style={isDark ? 'light' : 'dark'} />
-      </SafeAreaView>
-    );
-  }
-
-  if (!languageReady) {
+  if (status === 'loading' || !languageReady) {
     return (
       <SafeAreaView className={rootClass} edges={['bottom']}>
         <ScreenSkeleton />
@@ -255,7 +197,7 @@ function RootShell() {
 
       {status !== 'authenticated' || !user ? (
         authFlowReady ? (
-          <Animated.View key={authFlow} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
+          <Animated.View key={authFlow} entering={FadeInRight.duration(220)} className="flex-1">
             {authFlow === 'welcome' ? (
               <WelcomeScreen onContinue={() => setAuthFlow('role-select')} />
             ) : authFlow === 'school-select' ? (
@@ -273,10 +215,7 @@ function RootShell() {
                   void Promise.all([
                     SecureStore.setItemAsync(AUTH_ROLE_KEY, role),
                     SecureStore.setItemAsync(ONBOARDING_KEY, 'true'),
-                  ]).then(
-                    () => setAuthFlow('login'),
-                    () => setAuthFlow('login'),
-                  );
+                  ]).finally(() => setAuthFlow('login'));
                 }}
               />
             ) : authFlow === 'forgot' ? (
@@ -290,7 +229,9 @@ function RootShell() {
               />
             )}
           </Animated.View>
-        ) : <ScreenSkeleton />
+        ) : (
+          <ScreenSkeleton />
+        )
       ) : (
         <View className="flex-1">
           <CommunicationRuntime />
@@ -302,7 +243,11 @@ function RootShell() {
               </Text>
             </View>
           ) : null}
-          <Animated.View key={activeTab} entering={FadeInRight.duration(220)} exiting={FadeOutLeft.duration(160)} className="flex-1">
+          <Animated.View
+            key={activeTab}
+            entering={isSubRoute(activeTab) ? FadeInRight.duration(200) : FadeIn.duration(170)}
+            className="flex-1"
+          >
             {!isTabEnabled(activeTab) ? (
               <View className="flex-1 items-center justify-center bg-canvas px-6 dark:bg-navy-dark">
                 <AppCard className="w-full items-center gap-3 p-6">
@@ -324,49 +269,20 @@ function RootShell() {
                 </AppCard>
               </View>
             ) : (
-              <>
-                {activeTab === 'home' &&
-                  (user.type === 'TEACHER' ? (
-                    <TeacherWorkspaceScreen onNavigate={(tab) => setActiveTab(tab)} />
-                  ) : (
-                    <HomeScreen onNavigate={(tab) => setActiveTab(tab)} />
-                  ))}
-                {activeTab === 'message' && <MessagesScreen />}
-                {activeTab === 'calendar' && <CalendarScreen />}
-                {activeTab === 'academic' && (
-                  <AcademicScreen onNavigate={(tab) => setActiveTab(tab)} />
-                )}
-                {activeTab === 'attendance' && <AttendanceScreen />}
-                {activeTab === 'timetable' && <TimetableScreen />}
-                {activeTab === 'results' && <ResultsScreen />}
-                {activeTab === 'homework' && <HomeworkScreen />}
-                {activeTab === 'quizzes' && <QuizzesScreen />}
-                {activeTab === 'learning' && <LearningScreen />}
-                {activeTab === 'leaves' && <LeavesScreen />}
-                {activeTab === 'campus' && <CampusServicesScreen />}
-                {activeTab === 'certificates' && <CertificatesScreen />}
-                {activeTab === 'teacher-attendance' && <TeacherAttendanceScreen />}
-                {activeTab === 'teacher-homework' && <TeacherHomeworkScreen />}
-                {activeTab === 'teacher-leaves' && <TeacherLeavesScreen />}
-                {activeTab === 'teacher-exams' && <TeacherExamMarksScreen />}
-                {activeTab === 'fees' && <FeesScreen />}
-                {activeTab === 'notices' && <NoticesScreen />}
-                {activeTab === 'notifications' && <NotificationsScreen onBack={() => setActiveTab('home')} />}
-                {activeTab === 'profile' && <ProfileScreen />}
-                {activeTab === 'settings' && (
-                  <SettingsScreen
-                    onBack={() => setActiveTab('profile')}
-                    onSwitchedSchool={() => openSchoolSelect('role-select')}
-                  />
-                )}
-              </>
+              <ScreenRegistry
+                activeTab={activeTab}
+                userType={user.type}
+                onNavigate={setActiveTab}
+                onGoBack={() => goBack(user.type)}
+                onSwitchedSchool={() => openSchoolSelect('role-select')}
+              />
             )}
           </Animated.View>
           <BottomTabBar
             activeTab={bottomActiveTab}
             userType={user.type}
             entitlements={entitlements}
-            onSelect={(tab) => setActiveTab(tab)}
+            onSelect={setActiveTab}
           />
         </View>
       )}
@@ -374,9 +290,7 @@ function RootShell() {
       <ModalWrapper />
       <DrawerWrapper />
       <AppUpdateModal />
-      {status === 'authenticated' && user ? (
-        <CommunicationCallOverlay />
-      ) : null}
+      {status === 'authenticated' && user ? <CommunicationCallOverlay /> : null}
     </SafeAreaView>
   );
 }

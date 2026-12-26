@@ -9,6 +9,8 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
@@ -17,6 +19,8 @@ export default function NoticesScreen() {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<'ALL' | 'NOTICE' | 'EVENT'>('ALL');
   const openModal = useLayoutStore((s) => s.openModal);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
 
   const {
     data: notices = [],
@@ -38,6 +42,7 @@ export default function NoticesScreen() {
       <ScreenHeader
         title="Notices & Events"
         subtitle="Official school announcements and campus schedule"
+        onBackPress={() => goBack(userType)}
       />
 
       <View className="flex-row gap-2 px-5 pt-4">

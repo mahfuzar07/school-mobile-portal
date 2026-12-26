@@ -10,6 +10,7 @@ import { Tabs } from '@/components/ui/tabs';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatShortDate } from '@/lib/formatters';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
@@ -38,9 +39,7 @@ function InfoRow({ label, value }: { label: string; value?: string | number | nu
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(getAppLocale());
+  return formatShortDate(value, getAppLocale());
 }
 
 export default function ProfileScreen() {

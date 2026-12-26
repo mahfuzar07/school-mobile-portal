@@ -65,15 +65,15 @@ export function BottomTabBar({
         marginHorizontal: 14,
         marginTop: 6,
         marginBottom: 4,
-        backgroundColor: isDark ? 'rgba(19, 28, 42, 0.97)' : 'rgba(255, 255, 255, 0.97)',
-        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(27,42,74,0.08)',
+        backgroundColor: isDark ? '#151d2e' : '#ffffff',
+        borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(15,23,42,0.08)',
         borderWidth: 1,
-        borderRadius: 28,
+        borderRadius: 24,
         shadowColor: '#0f172a',
-        shadowOpacity: isDark ? 0.32 : 0.14,
-        shadowRadius: 22,
-        shadowOffset: { width: 0, height: 10 },
-        elevation: 14,
+        shadowOpacity: isDark ? 0.28 : 0.08,
+        shadowRadius: 16,
+        shadowOffset: { width: 0, height: 6 },
+        elevation: 4,
       }}
       className="flex-row items-center px-2 py-2"
       accessibilityRole="tablist"
@@ -81,10 +81,12 @@ export function BottomTabBar({
       {tabs.map(({ key, label, Icon }) => {
         const active = activeTab === key;
         const color = active
-          ? PORTAL_COLORS.primary
+          ? isDark
+            ? PORTAL_COLORS.primary
+            : '#c2410c'
           : isDark
             ? '#94a3b8'
-            : PORTAL_COLORS.navyMuted;
+            : '#475569';
         return (
           <Pressable
             key={key}
@@ -92,21 +94,26 @@ export function BottomTabBar({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             accessibilityLabel={t(label)}
-            className={`min-h-14 flex-1 items-center justify-center gap-1 rounded-2xl ${
+            className={`min-h-14 flex-1 items-center justify-center gap-1 rounded-2xl active:opacity-80 ${
               active ? 'bg-primary-soft dark:bg-primary/15' : ''
             }`}
           >
-            <Icon size={20} color={color} strokeWidth={active ? 2.5 : 1.9} />
+            <Icon size={20} color={color} strokeWidth={active ? 2.4 : 1.9} />
             <Text
               numberOfLines={1}
               className={`text-[10.5px] ${
                 active
-                  ? 'font-bold text-primary-text dark:text-primary'
-                  : 'font-medium text-navy-muted dark:text-slate-400'
+                  ? 'font-bold text-[#c2410c] dark:text-primary'
+                  : 'font-medium text-slate-600 dark:text-slate-400'
               }`}
             >
               {t(label)}
             </Text>
+            {active ? (
+              <View className="h-1 w-5 rounded-full bg-[#c2410c] dark:bg-primary" />
+            ) : (
+              <View className="h-1 w-5" />
+            )}
           </Pressable>
         );
       })}

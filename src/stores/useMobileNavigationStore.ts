@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { PortalUserType } from '@/types/portal';
 
 export type AppRoute =
   | 'home'
@@ -24,12 +25,102 @@ export type AppRoute =
   | 'teacher-leaves'
   | 'teacher-exams';
 
-interface MobileNavigationState {
-  activeTab: AppRoute;
-  setActiveTab: (route: AppRoute) => void;
+const ROOT_TABS = new Set<AppRoute>([
+  'home',
+  'academic',
+  'fees',
+  'message',
+  'profile',
+  'teacher-attendance',
+  'teacher-homework',
+]);
+
+export const ACADEMIC_SUB_ROUTES = new Set<AppRoute>([
+  'attendance',
+  'timetable',
+  'results',
+  'homework',
+  'quizzes',
+  'certificates',
+  'learning',
+  'leaves',
+  'campus',
+]);
+
+export const TEACHER_SUB_ROUTES = new Set<AppRoute>([
+  'teacher-leaves',
+  'teacher-exams',
+]);
+
+export function isSubRoute(route: AppRoute): boolean {
+  return !ROOT_TABS.has(route);
 }
 
-export const useMobileNavigationStore = create<MobileNavigationState>((set) => ({
+interface MobileNavigationState {
+  activeTab: AppRoute;
+  history: AppRoute[];
+  setActiveTab: (route: AppRoute, options?: { push?: boolean }) => void;
+  openScreen: (route: AppRoute) => void;
+  goBack: (userType?: PortalUserType | null) => AppRoute;
+  reset: () => void;
+}
+
+export const useMobileNavigationStore = create<MobileNavigationState>((set, get) => ({
   activeTab: 'home',
-  setActiveTab: (activeTab) => set({ activeTab }),
+  history: [],
+
+  setActiveTab: (route, options) => {
+    const { activeTab, history } = get();
+    if (route === activeTab) return;
+
+    const shouldPush =
+      options?.push === true ||
+      (options?.push !== false && ROOT_TABS.has(activeTab) && !ROOT_TABS.has(route));
+
+    if (shouldPush) {
+      const nextHistory = [...history, activeTab].slice(-10);
+      set({ activeTab: route, history: nextHistory });
+      return;
+    }
+
+    if (ROOT_TABS.has(route)) {
+      set({ activeTab: route, history: [] });
+      return;
+    }
+
+    set({ activeTab: route });
+  },
+
+  openScreen: (route) => {
+    const { activeTab, history } = get();
+    if (route === activeTab) return;
+    set({
+      activeTab: route,
+      history: [...history, activeTab].slice(-10),
+    });
+  },
+
+  goBack: (userType) => {
+    const { activeTab, history } = get();
+    if (history.length > 0) {
+      const next = history[history.length - 1];
+      set({
+        activeTab: next,
+        history: history.slice(0, -1),
+      });
+      return next;
+    }
+    let fallback: AppRoute = 'home';
+    if (activeTab === 'settings') {
+      fallback = 'profile';
+    } else if (ACADEMIC_SUB_ROUTES.has(activeTab) && userType !== 'TEACHER') {
+      fallback = 'academic';
+    } else if (TEACHER_SUB_ROUTES.has(activeTab)) {
+      fallback = 'home';
+    }
+    set({ activeTab: fallback, history: [] });
+    return fallback;
+  },
+
+  reset: () => set({ activeTab: 'home', history: [] }),
 }));

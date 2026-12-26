@@ -59,7 +59,7 @@ export function MetricTile({
 
   return (
     <View
-      className={`flex-1 rounded-2xl border border-canvas-border bg-canvas-card dark:border-white/10 dark:bg-navy-card ${
+      className={`flex-1 rounded-2xl border border-canvas-border bg-canvas-card dark:border-white/12 dark:bg-[#182034] ${
         compact ? 'gap-1 p-3' : 'gap-1.5 p-3.5'
       }`}
     >
@@ -86,6 +86,7 @@ export function MetricTile({
       </View>
       <Text
         numberOfLines={1}
+        style={{ fontVariant: ['tabular-nums'] }}
         className={`font-extrabold tracking-tight ${styles.value} ${
           compact ? 'text-base' : 'text-xl'
         }`}

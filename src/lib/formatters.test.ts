@@ -1,0 +1,56 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  formatGpa,
+  formatMoneyBdt,
+  getNextTodaySlot,
+  toneForInvoiceStatus,
+  toneForLeaveStatus,
+} from './formatters.ts';
+
+describe('formatters', () => {
+  it('formats GPA values cleanly with fallback dash', () => {
+    assert.equal(formatGpa(4.75, 'en-US'), '4.75');
+    assert.equal(formatGpa('5.00', 'en-US'), '5');
+    assert.equal(formatGpa(undefined, 'en-US'), '—');
+    assert.equal(formatGpa(null, 'en-US'), '—');
+    assert.equal(formatGpa('not-a-num', 'en-US'), '—');
+  });
+
+  it('formats BDT currency consistently', () => {
+    assert.equal(formatMoneyBdt(1250), '৳1250');
+    assert.equal(formatMoneyBdt(1250, (n) => n.toLocaleString('en-US')), '৳1,250');
+  });
+
+  it('maps leave and invoice statuses to semantic tones', () => {
+    assert.equal(toneForLeaveStatus('APPROVED'), 'success');
+    assert.equal(toneForLeaveStatus('REJECTED'), 'danger');
+    assert.equal(toneForLeaveStatus('CANCELLED'), 'neutral');
+    assert.equal(toneForLeaveStatus('PENDING'), 'warning');
+
+    assert.equal(toneForInvoiceStatus('PAID'), 'success');
+    assert.equal(toneForInvoiceStatus('PARTIALLY_PAID'), 'warning');
+    assert.equal(toneForInvoiceStatus('CANCELLED'), 'danger');
+    assert.equal(toneForInvoiceStatus('ISSUED'), 'info');
+  });
+
+  it('finds ongoing or next upcoming class slot for today', () => {
+    // Saturday 2026-12-26 09:15 local time
+    const now = new Date(2026, 11, 26, 9, 15);
+    const slots = [
+      { id: '1', dayOfWeek: 'SATURDAY', startTime: '08:00', endTime: '08:45' },
+      { id: '2', dayOfWeek: 'SATURDAY', startTime: '09:00', endTime: '09:45' },
+      { id: '3', dayOfWeek: 'SATURDAY', startTime: '10:00', endTime: '10:45' },
+      { id: '4', dayOfWeek: 'SUNDAY', startTime: '08:00', endTime: '08:45' },
+    ];
+    const ongoing = getNextTodaySlot(slots, now);
+    assert.equal(ongoing?.slot.id, '2');
+    assert.equal(ongoing?.isOngoing, true);
+
+    const upcoming = getNextTodaySlot(slots, new Date(2026, 11, 26, 9, 50));
+    assert.equal(upcoming?.slot.id, '3');
+    assert.equal(upcoming?.isOngoing, false);
+
+    assert.equal(getNextTodaySlot(slots, new Date(2026, 11, 26, 12, 0)), null);
+  });
+});

@@ -13,11 +13,15 @@ import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { usePortalCertificates } from '@/hooks/use-portal-data';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 
 export default function CertificatesScreen() {
   const { t } = useTranslation();
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const { data: certificates = [], isLoading, isFetching, error, refetch } =
     usePortalCertificates();
 
@@ -31,6 +35,7 @@ export default function CertificatesScreen() {
       <ScreenHeader
         title="Certificates"
         subtitle="Certificates, admit cards & verification codes"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView

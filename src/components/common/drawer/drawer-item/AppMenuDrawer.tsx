@@ -27,6 +27,7 @@ import {
 import { Avatar } from '@/components/ui/Avatar';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { useSessionInfo } from '@/hooks/use-session-info';
+import { formatShortDate } from '@/lib/formatters';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
@@ -120,17 +121,6 @@ const TEACHER_SECTIONS: DrawerSection[] = [
   },
 ];
 
-function formatDateTime(value: string | null) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString(getAppLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export default function AppMenuDrawer() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -140,7 +130,7 @@ export default function AppMenuDrawer() {
   const signOut = useAuthStore((s) => s.signOut);
   const tenant = useTenantStore((s) => s.tenant);
   const activeTab = useMobileNavigationStore((s) => s.activeTab);
-  const setActiveTab = useMobileNavigationStore((s) => s.setActiveTab);
+  const openScreen = useMobileNavigationStore((s) => s.openScreen);
   const { closeDrawer, showToast } = useLayoutStore();
   const { isFeatureEnabled } = useMobileEntitlements();
   const session = useSessionInfo();
@@ -166,11 +156,11 @@ export default function AppMenuDrawer() {
       ? t('Parent account')
       : t('Student account');
 
-  const sessionExpiry = formatDateTime(session?.expiresAt ?? null);
+  const sessionExpiry = formatShortDate(session?.expiresAt ?? null, getAppLocale());
 
   function goTo(route: AppRoute) {
     closeDrawer();
-    setActiveTab(route);
+    setTimeout(() => openScreen(route), 90);
   }
 
   return (
@@ -179,8 +169,8 @@ export default function AppMenuDrawer() {
       style={{ paddingBottom: Math.max(insets.bottom, 14) }}
     >
       <View
-        className="bg-navy px-5 pb-5 dark:bg-navy-card"
-        style={{ paddingTop: Math.max(insets.top, 16) + 8 }}
+        className="rounded-br-[28px] bg-[#16233d] px-5 pb-5 dark:bg-navy-card"
+        style={{ paddingTop: Math.max(insets.top, 16) + 10 }}
       >
         <View className="flex-row items-center gap-3">
           <Avatar name={displayName} size="md" />
@@ -282,10 +272,13 @@ export default function AppMenuDrawer() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={t(label)}
-                  className={`flex-row items-center gap-3 rounded-2xl px-2.5 py-2 active:opacity-80 ${
+                  className={`min-h-11 flex-row items-center gap-3 rounded-2xl px-2.5 py-2 active:opacity-80 ${
                     active ? 'bg-primary-soft dark:bg-white/10' : ''
                   }`}
                 >
+                  {active ? (
+                    <View className="absolute left-1 h-5 w-[3px] rounded-full bg-[#c2410c] dark:bg-primary" />
+                  ) : null}
                   <View
                     className={`h-9 w-9 items-center justify-center rounded-xl ${
                       active ? 'bg-primary' : 'bg-primary-soft dark:bg-white/5'
@@ -334,8 +327,8 @@ export default function AppMenuDrawer() {
           accessibilityLabel={t('Sign out')}
           className="flex-row items-center justify-center gap-2 rounded-2xl border border-rose-500/25 bg-rose-500/10 py-3"
         >
-          <LogOut size={16} color={PORTAL_COLORS.rose} />
-          <Text className="text-sm font-bold text-rose-600 dark:text-rose-400">
+          <LogOut size={16} color="#be123c" />
+          <Text className="text-sm font-bold text-rose-700 dark:text-rose-400">
             {t('Sign out')}
           </Text>
         </Pressable>

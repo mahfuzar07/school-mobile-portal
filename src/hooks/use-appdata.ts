@@ -71,13 +71,27 @@ export function useAppData<T, TResponse extends ResponseType = 'array'>(
   } = options;
 
   const queryClient = useQueryClient();
+  const baseKeyJson = JSON.stringify(normalizeKey(key));
+  const routeParamsJson = JSON.stringify(routeParams ?? null);
+  const queryParamsJson = JSON.stringify(queryParams ?? null);
+  const invalidateKeysJson = JSON.stringify(invalidateKeys.map((k) => normalizeKey(k)));
+
   const queryKey = useMemo(
-    () => [...normalizeKey(key), routeParams ?? null, queryParams ?? null],
-    [key, routeParams, queryParams],
+    () => [
+      ...(JSON.parse(baseKeyJson) as unknown[]),
+      JSON.parse(routeParamsJson),
+      JSON.parse(queryParamsJson),
+    ],
+    [baseKeyJson, routeParamsJson, queryParamsJson],
   );
   const url = useMemo(
-    () => buildUrl(path, routeParams, queryParams),
-    [path, routeParams, queryParams],
+    () =>
+      buildUrl(
+        path,
+        JSON.parse(routeParamsJson) ?? undefined,
+        JSON.parse(queryParamsJson) ?? undefined,
+      ),
+    [path, routeParamsJson, queryParamsJson],
   );
 
   const query = useQuery<TResponse extends 'array' ? T[] : T, Error>({
@@ -97,13 +111,13 @@ export function useAppData<T, TResponse extends ResponseType = 'array'>(
   });
 
   const invalidateAll = useCallback(async () => {
-    await queryClient.invalidateQueries({ queryKey: normalizeKey(key) });
+    const primaryKey = JSON.parse(baseKeyJson) as QueryKey;
+    const extraKeys = JSON.parse(invalidateKeysJson) as QueryKey[];
+    await queryClient.invalidateQueries({ queryKey: primaryKey });
     await Promise.all(
-      invalidateKeys.map((k) =>
-        queryClient.invalidateQueries({ queryKey: normalizeKey(k) }),
-      ),
+      extraKeys.map((k) => queryClient.invalidateQueries({ queryKey: k })),
     );
-  }, [queryClient, key, invalidateKeys]);
+  }, [queryClient, baseKeyJson, invalidateKeysJson]);
 
   const mutation = useMutation<
     T | undefined,

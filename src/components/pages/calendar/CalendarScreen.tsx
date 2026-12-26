@@ -9,6 +9,8 @@ import { useAppData } from '@/hooks/use-appdata';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useThemeStore } from '@/stores/useThemeStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
@@ -29,6 +31,8 @@ export default function CalendarScreen() {
   const [cursor, setCursor] = useState(() => new Date());
   const [selectedDayNumber, setSelectedDayNumber] = useState<number | null>(null);
   const isDark = useThemeStore((s) => s.isDark);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const openModal = useLayoutStore((s) => s.openModal);
 
   const {
@@ -103,6 +107,7 @@ export default function CalendarScreen() {
       <ScreenHeader
         title="Calendar"
         subtitle="Manage your academic schedule & events"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView

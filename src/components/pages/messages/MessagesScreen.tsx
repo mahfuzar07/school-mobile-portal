@@ -1,270 +1,51 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  FlatList,
   RefreshControl,
-  ScrollView,
   Text,
   View,
 } from 'react-native';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react-native';
+import { Phone, Search } from 'lucide-react-native';
+import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tabs } from '@/components/ui/tabs';
-import { useAppData } from '@/hooks/use-appdata';
-import { apiRequest } from '@/lib/apiClient';
-import { apiEndpoint } from '@/lib/constants/apiEndpoint';
-import {
-  communicationErrorKey,
-  policyDenialKey,
-} from '@/lib/communication-helpers';
-import { communicationEvents } from '@/lib/communicationEvents';
+import { useMessagesController, type MessagesTab } from '@/hooks/use-messages-controller';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import {
   communicationActorLastSeen,
   isCommunicationActorOnline,
-  useCommunicationPresenceStore,
 } from '@/stores/useCommunicationPresenceStore';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type {
-  CommunicationCallHistoryResponse,
-  CommunicationChatTarget,
-  CommunicationContactView,
-  CommunicationConversationView,
-  CommunicationMe,
-} from '@/types/communication';
-import type { PublicSchoolNotice } from '@/types/portal';
 import ChatRoomScreen from './ChatRoomScreen';
-import {
-  CallRow,
-  ContactRow,
-  ConversationRow,
-  NoticeRow,
-} from './MessageListItems';
+import { LegacyConversationRow, LegacyTeacherRow } from './LegacyMessagesList';
+import LegacySchoolChatRoom from './LegacySchoolChatRoom';
+import { CallRow, ContactRow, ConversationRow, NoticeRow } from './MessageListItems';
 
-const TABS = ['Chats', 'Contacts', 'Calls', 'Notices'] as const;
-type MessagesTab = (typeof TABS)[number];
+const TABS: MessagesTab[] = ['Chats', 'Contacts', 'Calls', 'Notices'];
 
 export default function MessagesScreen() {
   const { t } = useTranslation();
-  const { user } = useAuthStore();
-  const { openModal, showToast } = useLayoutStore();
-  const queryClient = useQueryClient();
-  const presenceByKey = useCommunicationPresenceStore((s) => s.byKey);
+  const openModal = useLayoutStore((s) => s.openModal);
+  const c = useMessagesController();
 
-  const [tab, setTab] = useState<MessagesTab>('Chats');
-  const [search, setSearch] = useState('');
-  const [activeChat, setActiveChat] = useState<CommunicationChatTarget | null>(
-    null,
-  );
-  const [openingKey, setOpeningKey] = useState<string | null>(null);
-
-  const meQuery = useQuery({
-    queryKey: ['communication', 'me'],
-    queryFn: () => apiRequest<CommunicationMe>(apiEndpoint.communication.me),
-    staleTime: 5 * 60_000,
-  });
-
-  const contactsQuery = useQuery({
-    queryKey: ['communication', 'contacts'],
-    queryFn: () =>
-      apiRequest<{ contacts: CommunicationContactView[] }>(
-        apiEndpoint.communication.contacts,
-      ),
-    staleTime: 15_000,
-  });
-
-  const conversationsQuery = useQuery({
-    queryKey: ['communication', 'conversations'],
-    queryFn: () =>
-      apiRequest<{ conversations: CommunicationConversationView[] }>(
-        apiEndpoint.communication.conversations,
-      ),
-    staleTime: 10_000,
-  });
-
-  const callsQuery = useQuery({
-    queryKey: ['communication', 'calls'],
-    queryFn: () =>
-      apiRequest<CommunicationCallHistoryResponse>(
-        apiEndpoint.communication.calls,
-      ),
-    staleTime: 10_000,
-  });
-
-  const noticesQuery = useAppData<PublicSchoolNotice, 'array'>({
-    key: 'portal-published-notices',
-    api: apiEndpoint.portal.notices,
-    responseType: 'array',
-  });
-
-  useEffect(() => {
-    const offConversations = communicationEvents.on(
-      'conversations:changed',
-      () => {
-        void queryClient.invalidateQueries({
-          queryKey: ['communication', 'conversations'],
-        });
-      },
+  if (c.activeLegacyChat) {
+    return (
+      <LegacySchoolChatRoom
+        conversation={c.activeLegacyChat}
+        onBack={() => {
+          c.setActiveLegacyChat(null);
+          void c.queryClient.invalidateQueries({ queryKey: ['legacy-school-chat-conversations'] });
+        }}
+      />
     );
-    const offCallUpdate = communicationEvents.on('call:update', () => {
-      void queryClient.invalidateQueries({
-        queryKey: ['communication', 'calls'],
-      });
-    });
-    return () => {
-      offConversations();
-      offCallUpdate();
-    };
-  }, [queryClient]);
-
-  const contacts = contactsQuery.data?.contacts ?? [];
-  const conversations = conversationsQuery.data?.conversations ?? [];
-  const calls = callsQuery.data?.calls ?? [];
-  const notices = noticesQuery.data ?? [];
-  const me = meQuery.data ?? null;
-  const query = search.trim().toLowerCase();
-
-  const sortedConversations = useMemo(
-    () =>
-      [...conversations]
-        .filter((item) => {
-          if (!query) return true;
-          return `${item.other.displayName} ${item.other.subtitle ?? ''} ${
-            item.lastMessagePreview ?? ''
-          }`
-            .toLowerCase()
-            .includes(query);
-        })
-        .sort((a, b) => {
-          const aTime = a.lastMessageAt
-            ? new Date(a.lastMessageAt).getTime()
-            : 0;
-          const bTime = b.lastMessageAt
-            ? new Date(b.lastMessageAt).getTime()
-            : 0;
-          return bTime - aTime;
-        }),
-    [conversations, query],
-  );
-
-  const filteredContacts = useMemo(
-    () =>
-      contacts.filter((contact) => {
-        if (!query) return true;
-        return `${contact.displayName} ${contact.subtitle ?? ''}`
-          .toLowerCase()
-          .includes(query);
-      }),
-    [contacts, query],
-  );
-
-  const filteredCalls = useMemo(
-    () =>
-      calls.filter((call) => {
-        if (!query) return true;
-        return `${call.peer?.displayName ?? ''} ${call.kind} ${call.status}`
-          .toLowerCase()
-          .includes(query);
-      }),
-    [calls, query],
-  );
-
-  const filteredNotices = useMemo(
-    () =>
-      notices.filter((notice) => {
-        if (!query) return true;
-        return `${notice.title} ${notice.content}`
-          .toLowerCase()
-          .includes(query);
-      }),
-    [notices, query],
-  );
-
-  async function openContactChat(contact: CommunicationContactView) {
-    if (contact.blocked) {
-      showToast({
-        message: t('Communication is blocked for this user.'),
-        type: 'warning',
-      });
-      return;
-    }
-    if (!contact.capabilities.chat.allowed) {
-      showToast({
-        message: t(policyDenialKey(contact.capabilities.chat)),
-        type: 'warning',
-      });
-      return;
-    }
-    if (openingKey) return;
-    setOpeningKey(contact.key);
-    try {
-      const created = await apiRequest<{
-        id: string;
-        other: CommunicationChatTarget['other'];
-        capabilities: CommunicationChatTarget['capabilities'];
-      }>(apiEndpoint.communication.conversations, {
-        method: 'POST',
-        body: JSON.stringify({
-          targetKind: contact.role,
-          targetId: contact.id,
-        }),
-      });
-      setActiveChat({
-        id: created.id,
-        other: created.other,
-        capabilities: created.capabilities,
-        online: isCommunicationActorOnline(
-          presenceByKey,
-          contact.key,
-          contact.online,
-        ),
-      });
-    } catch (error) {
-      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
-    } finally {
-      setOpeningKey(null);
-    }
   }
 
-  async function handleUnblock(contact: CommunicationContactView) {
-    try {
-      await apiRequest(
-        apiEndpoint.communication.block(contact.role, contact.id),
-        { method: 'DELETE' },
-      );
-      showToast({ message: t('User unblocked'), type: 'success' });
-      await Promise.all([contactsQuery.refetch(), conversationsQuery.refetch()]);
-    } catch (error) {
-      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
-    }
-  }
-
-  function openConversation(conversation: CommunicationConversationView) {
-    if (!conversation.capabilities.chat.allowed) {
-      showToast({
-        message: t(policyDenialKey(conversation.capabilities.chat)),
-        type: 'warning',
-      });
-      return;
-    }
-    setActiveChat({
-      id: conversation.id,
-      other: conversation.other,
-      capabilities: conversation.capabilities,
-      online: isCommunicationActorOnline(
-        presenceByKey,
-        conversation.other.key,
-        conversation.online,
-      ),
-    });
-  }
-
-  if (activeChat) {
-    if (!me) {
+  if (c.activeChat) {
+    if (!c.me) {
       return (
         <View className="flex-1 items-center justify-center bg-canvas dark:bg-navy-dark">
           <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
@@ -273,170 +54,234 @@ export default function MessagesScreen() {
     }
     return (
       <ChatRoomScreen
-        conversation={activeChat}
-        me={me}
+        conversation={c.activeChat}
+        me={c.me}
         onBack={() => {
-          setActiveChat(null);
-          void queryClient.invalidateQueries({
-            queryKey: ['communication', 'conversations'],
-          });
-          void queryClient.invalidateQueries({
-            queryKey: ['communication', 'calls'],
-          });
+          c.setActiveChat(null);
+          void c.queryClient.invalidateQueries({ queryKey: ['communication', 'conversations'] });
+          void c.queryClient.invalidateQueries({ queryKey: ['communication', 'calls'] });
         }}
       />
     );
   }
 
   const displayName =
-    user?.type === 'PARENT'
-      ? user.parentProfile?.fullName ?? t('Parent')
-      : user?.studentProfile
-        ? `${user.studentProfile.firstName} ${user.studentProfile.lastName}`
-        : t('Student');
+    c.user?.type === 'TEACHER'
+      ? `${c.user.firstName ?? ''} ${c.user.lastName ?? ''}`.trim() || t('Teacher')
+      : c.user?.type === 'PARENT'
+        ? c.user.parentProfile?.fullName ?? t('Parent')
+        : c.user?.studentProfile
+          ? `${c.user.studentProfile.firstName} ${c.user.studentProfile.lastName}`
+          : t('Student');
 
-  const isFetching =
-    contactsQuery.isFetching ||
-    conversationsQuery.isFetching ||
-    callsQuery.isFetching ||
-    noticesQuery.isFetching;
+  const refreshControl = (
+    <RefreshControl
+      refreshing={c.isFetching && !c.currentLoading}
+      onRefresh={() => void c.refetchCurrent()}
+      tintColor={PORTAL_COLORS.primary}
+    />
+  );
 
-  const refetchCurrent = async () => {
-    if (tab === 'Chats') {
-      await Promise.all([
-        conversationsQuery.refetch(),
-        contactsQuery.refetch(),
-      ]);
-    } else if (tab === 'Contacts') {
-      await contactsQuery.refetch();
-    } else if (tab === 'Calls') {
-      await callsQuery.refetch();
-    } else {
-      await noticesQuery.refetch();
+  const listStyle = { paddingHorizontal: 20, paddingTop: 14, paddingBottom: 28, gap: 10 };
+
+  const renderContent = () => {
+    if (c.currentLoading || c.currentError) {
+      return (
+        <View className="px-5 pt-4">
+          <EmptyState
+            loading={c.currentLoading}
+            error={c.currentError ? t(c.currentError) : null}
+            onRetry={() => void c.refetchCurrent()}
+          />
+        </View>
+      );
     }
+
+    if (c.tab === 'Chats') {
+      if (c.useLegacyFallback) {
+        return (
+          <FlatList
+            data={c.filteredLegacyConversations}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={listStyle}
+            initialNumToRender={12}
+            windowSize={5}
+            refreshControl={refreshControl}
+            renderItem={({ item }) => (
+              <LegacyConversationRow
+                conversation={item}
+                userType={c.user?.type}
+                onPress={() => c.setActiveLegacyChat(item)}
+              />
+            )}
+            ListEmptyComponent={
+              <EmptyState
+                emptyText={
+                  c.user?.type === 'TEACHER'
+                    ? 'No conversations yet. Messages from students and parents will appear here.'
+                    : 'No conversations yet. Start one from Contacts.'
+                }
+              />
+            }
+          />
+        );
+      }
+      return (
+        <FlatList
+          data={c.sortedConversations}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={listStyle}
+          initialNumToRender={12}
+          windowSize={5}
+          refreshControl={refreshControl}
+          renderItem={({ item }) => (
+            <ConversationRow
+              conversation={item}
+              online={isCommunicationActorOnline(c.presenceByKey, item.other.key, item.online)}
+              onPress={() => c.openConversation(item)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState emptyText="No conversations yet. Start one from Contacts." />
+          }
+        />
+      );
+    }
+
+    if (c.tab === 'Contacts') {
+      if (c.useLegacyFallback) {
+        if (c.user?.type === 'TEACHER') {
+          return (
+            <View className="px-5 pt-4">
+              <EmptyState emptyText="Students and parents can start a chat from their school portal." />
+            </View>
+          );
+        }
+        return (
+          <FlatList
+            data={c.filteredLegacyTeachers}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={listStyle}
+            initialNumToRender={12}
+            windowSize={5}
+            refreshControl={refreshControl}
+            renderItem={({ item }) => (
+              <LegacyTeacherRow
+                teacher={item}
+                isOpening={c.openingKey === item.id}
+                onPress={() => void c.openLegacyTeacherChat(item)}
+              />
+            )}
+            ListEmptyComponent={<EmptyState emptyText="No eligible contacts yet." />}
+          />
+        );
+      }
+      return (
+        <FlatList
+          data={c.filteredContacts}
+          keyExtractor={(item) => item.key}
+          contentContainerStyle={listStyle}
+          initialNumToRender={12}
+          windowSize={5}
+          refreshControl={refreshControl}
+          renderItem={({ item }) => (
+            <ContactRow
+              contact={item}
+              online={isCommunicationActorOnline(c.presenceByKey, item.key, item.online)}
+              lastSeen={communicationActorLastSeen(c.presenceByKey, item.key)}
+              opening={c.openingKey === item.key}
+              onPress={() => void c.openContactChat(item)}
+              onUnblock={() => void c.handleUnblock(item)}
+            />
+          )}
+          ListEmptyComponent={<EmptyState emptyText="No eligible contacts yet." />}
+        />
+      );
+    }
+
+    if (c.tab === 'Calls') {
+      if (c.callsUnavailable) {
+        return (
+          <View className="px-5 pt-4">
+            <AppCard className="items-center gap-2.5 py-8">
+              <View className="h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/12">
+                <Phone size={22} color={PORTAL_COLORS.sky} />
+              </View>
+              <Text className="text-center text-sm font-bold text-navy dark:text-slate-100">
+                {t('Calls coming soon')}
+              </Text>
+              <Text className="max-w-[260px] text-center text-xs leading-5 text-navy-muted dark:text-slate-400">
+                {t('Voice & video calls will appear once enabled by your school.')}
+              </Text>
+            </AppCard>
+          </View>
+        );
+      }
+      return (
+        <FlatList
+          data={c.filteredCalls}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={listStyle}
+          initialNumToRender={12}
+          windowSize={5}
+          refreshControl={refreshControl}
+          renderItem={({ item }) => <CallRow call={item} />}
+          ListEmptyComponent={<EmptyState emptyText="No calls yet." />}
+        />
+      );
+    }
+
+    return (
+      <FlatList
+        data={c.filteredNotices}
+        keyExtractor={(item) => item.id}
+        contentContainerStyle={listStyle}
+        initialNumToRender={12}
+        windowSize={5}
+        refreshControl={refreshControl}
+        renderItem={({ item }) => (
+          <NoticeRow
+            notice={item}
+            onPress={() => openModal({ modalType: 'notice-detail', modalData: item })}
+          />
+        )}
+        ListEmptyComponent={<EmptyState emptyText="No published notices found." />}
+      />
+    );
   };
-
-  const currentLoading =
-    tab === 'Chats'
-      ? conversationsQuery.isLoading || meQuery.isLoading
-      : tab === 'Contacts'
-        ? contactsQuery.isLoading
-        : tab === 'Calls'
-          ? callsQuery.isLoading
-          : noticesQuery.isLoading;
-
-  const currentError =
-    tab === 'Chats'
-      ? conversationsQuery.error?.message ?? meQuery.error?.message ?? null
-      : tab === 'Contacts'
-        ? contactsQuery.error?.message ?? null
-        : tab === 'Calls'
-          ? callsQuery.error?.message ?? null
-          : noticesQuery.error?.message ?? null;
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Messages"
-        subtitle="Chat, documents and calls with your school"
+        subtitle={
+          c.useLegacyFallback
+            ? 'Direct school chat with your teachers'
+            : 'Chat, documents and calls with your school'
+        }
         avatarName={displayName}
       />
 
       <View className="gap-3 px-5 pt-4">
-        <View className="flex-row items-center rounded-2xl border border-canvas-border bg-white px-3 dark:border-white/10 dark:bg-navy-card">
-          <Search size={16} color={PORTAL_COLORS.navyMuted} />
+        <View className="flex-row items-center rounded-2xl border border-canvas-border bg-white px-3.5 dark:border-white/10 dark:bg-navy-card">
+          <Search size={17} color={PORTAL_COLORS.navyMuted} />
           <Input
-            className="ml-2.5 h-11 flex-1 border-0 bg-transparent px-1 shadow-none dark:bg-transparent"
+            className="ml-2.5 h-12 flex-1 border-0 bg-transparent px-1 text-sm shadow-none dark:bg-transparent"
             placeholder={t('Search conversations, contacts, calls...')}
-            value={search}
-            onChangeText={setSearch}
+            value={c.search}
+            onChangeText={c.setSearch}
           />
         </View>
 
         <Tabs
           items={TABS.map((item) => ({ value: item, label: item }))}
-          value={tab}
-          onChange={(value) => setTab(value)}
+          value={c.tab}
+          onChange={c.setTab}
           accessibilityLabel="Message sections"
         />
       </View>
 
-      <ScrollView
-        className="flex-1 px-5 pt-4"
-        contentContainerStyle={{ paddingBottom: 28, gap: 10 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={isFetching}
-            onRefresh={() => void refetchCurrent()}
-            tintColor={PORTAL_COLORS.primary}
-          />
-        }
-      >
-        {currentLoading || currentError ? (
-          <EmptyState
-            loading={currentLoading}
-            error={currentError ? t(currentError) : null}
-            onRetry={() => void refetchCurrent()}
-          />
-        ) : tab === 'Chats' ? (
-          sortedConversations.length ? (
-            sortedConversations.map((conversation) => (
-              <ConversationRow
-                key={conversation.id}
-                conversation={conversation}
-                online={isCommunicationActorOnline(
-                  presenceByKey,
-                  conversation.other.key,
-                  conversation.online,
-                )}
-                onPress={() => openConversation(conversation)}
-              />
-            ))
-          ) : (
-            <EmptyState
-              emptyText={t('No conversations yet. Start one from Contacts.')}
-            />
-          )
-        ) : tab === 'Contacts' ? (
-          filteredContacts.length ? (
-            filteredContacts.map((contact) => (
-              <ContactRow
-                key={contact.key}
-                contact={contact}
-                online={isCommunicationActorOnline(
-                  presenceByKey,
-                  contact.key,
-                  contact.online,
-                )}
-                lastSeen={communicationActorLastSeen(presenceByKey, contact.key)}
-                opening={openingKey === contact.key}
-                onPress={() => void openContactChat(contact)}
-                onUnblock={() => void handleUnblock(contact)}
-              />
-            ))
-          ) : (
-            <EmptyState emptyText={t('No eligible contacts yet.')} />
-          )
-        ) : tab === 'Calls' ? (
-          filteredCalls.length ? (
-            filteredCalls.map((call) => <CallRow key={call.id} call={call} />)
-          ) : (
-            <EmptyState emptyText={t('No calls yet.')} />
-          )
-        ) : filteredNotices.length ? (
-          filteredNotices.map((notice) => (
-            <NoticeRow
-              key={notice.id}
-              notice={notice}
-              onPress={() =>
-                openModal({ modalType: 'notice-detail', modalData: notice })
-              }
-            />
-          ))
-        ) : (
-          <EmptyState emptyText={t('No published notices found.')} />
-        )}
-      </ScrollView>
+      <View className="flex-1">{renderContent()}</View>
     </View>
   );
 }

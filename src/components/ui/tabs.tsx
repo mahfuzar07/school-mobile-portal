@@ -31,7 +31,7 @@ export function Tabs<T extends string>({
 			contentContainerStyle={{ minWidth: '100%', alignItems: 'center' }}
 			accessibilityLabel={t(accessibilityLabel)}
 		>
-			<View className="w-full flex-row rounded-2xl bg-primary/10 p-1.5 dark:bg-primary/5">
+			<View className="w-full flex-row rounded-2xl border border-canvas-border/70 bg-muted p-1 dark:border-white/10 dark:bg-navy-card">
 				{items.map((item) => {
 					const active = item.value === value;
 					return (
@@ -41,14 +41,14 @@ export function Tabs<T extends string>({
 							accessibilityRole="tab"
 							accessibilityState={{ selected: active }}
 							accessibilityLabel={t(item.label)}
-							className={`min-h-9 flex-1 items-center justify-center rounded-3xl px-2 ${active ? 'bg-white dark:bg-navy-dark' : 'bg-transparent'}`}
+							className={`min-h-10 flex-1 items-center justify-center rounded-xl px-2 ${active ? 'bg-white dark:bg-navy-dark' : 'bg-transparent'}`}
 							style={
 								active
-									? { shadowColor: PORTAL_COLORS.navy, shadowOpacity: 0.08, shadowRadius: 5, shadowOffset: { width: 0, height: 2 }, elevation: 1 }
+									? { shadowColor: PORTAL_COLORS.navy, shadowOpacity: 0.09, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2 }
 									: undefined
 							}
 						>
-							<Text numberOfLines={1} className={`text-xs font-semibold ${active ? 'text-primary' : 'text-navy-muted dark:text-slate-400'}`}>
+							<Text numberOfLines={1} className={`text-xs ${active ? 'font-bold text-primary' : 'font-semibold text-navy-muted dark:text-slate-400'}`}>
 								{t(item.label)}
 							</Text>
 						</Pressable>

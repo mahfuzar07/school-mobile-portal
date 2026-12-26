@@ -59,7 +59,7 @@ export function Avatar({
       )}
       {online ? (
         <View
-          className={`absolute bottom-0 right-0 ${styles.dot} rounded-full border-1 border-white bg-emerald-500 dark:border-navy-card`}
+          className={`absolute bottom-0 right-0 ${styles.dot} rounded-full border-[1.5px] border-white bg-emerald-500 dark:border-navy-card`}
         />
       ) : null}
     </View>

@@ -1,0 +1,78 @@
+# Projuktik School Mobile App — Design System (`DESIGN.md`)
+
+> **Authority:** Canonical UI tokens, layout architecture, motion choreography, performance rules, and component modularity standards for `EDU-MOBILE-APP` (Student, Parent & Teacher React Native / Expo / NativeWind v5 app).
+
+---
+
+## 1. Visual Craft & Brand Tokens
+
+| Token | Light | Dark | Usage |
+|---|---|---|---|
+| **Canvas** | `#fefcfa` | `#0f1524` | Screen background (`bg-canvas dark:bg-navy-dark`) |
+| **Surface / Card** | `#ffffff` | `#151b2b` | Cards, elevated headers, rows (`bg-canvas-card dark:bg-navy-card`) |
+| **Deep Hero Navy** | `#16233d` | `#172136` | Featured Academic Overview & Spotlight hero surfaces |
+| **Brand Primary** | `#fe8f28` | `#ff9f4c` | Primary CTA, active tab, unified header icons, progress fill |
+| **Primary Soft** | `#ffeddb` | `#30241d` | Active pills, soft icon backgrounds |
+| **Primary Light** | `#ffac53` | `#ffb870` | Secondary warm highlights & dark-mode accents |
+| **Primary Text** | `#1b2a4a` | `#e8edf5` | Headings and primary values |
+| **Muted Text** | `#64748b` | `#94a3b8` | Subtitles, metadata, captions |
+| **Hairline Border** | `#e1e5ea` | `#343b49` / `white/10` | Crisp 1px card and list dividers |
+
+### Semantic Module Accents (`src/theme/designSystem.ts`)
+Every module owns one consistent color accent across Home, Academic Hub, and Drawer:
+- **Homework:** Amber (`#f59e0b`)
+- **Class Routine:** Indigo (`#6366f1`)
+- **Exam Results:** Brand Orange (`#fe8f28`)
+- **Attendance:** Emerald (`#10b981`)
+- **Quizzes:** Violet (`#8b5cf6`)
+- **Fees & Tuition:** Sky (`#0ea5e9`)
+- **Study Materials:** Cyan (`#06b6d4`)
+- **Leave Requests:** Rose (`#f43f5e`)
+- **Campus Services:** Teal (`#14b8a6`)
+- **Certificates:** Slate (`#64748b`)
+
+---
+
+## 2. Layout & Screen Patterns (2026 EdTech Bento Standard)
+
+1. **Minimalist Squircle Header (`ScreenHeader.tsx`):**
+   - Safe-area top inset (`Math.max(insets.top, 12) + 8`), calm editorial surface (zero heavy top strip or decorative blobs), crisp `rounded-b-[24px]` curve.
+   - All icon buttons (`Menu`, `Back`, `Bell`, `Settings`) share `HeaderIconButton`: `44×44px` **squircle (`rounded-2xl`)**, hairline border, subtle shadow, and WCAG AA stroke (`#c2410c` light / `#fe8f28` dark, `size={19}`, `strokeWidth={2.2}`).
+2. **SVG Gradient Hero Surfaces (`GradientCard.tsx`):**
+   - OTA-safe `react-native-svg` linear + radial ambient glow heroes (`heroNavy` & `spotlightNavy`) powering `HomeSpotlightCard`, `AcademicHeroCard`, and `TeacherWorkspaceScreen` with frosted glass KPI chips (`tabular-nums`).
+   - Paired with bespoke 3D studio artwork (`assets/images/hero-academic-3d.png`) blended seamlessly inside deep navy hero cards.
+3. **Tactile Micro-Motion (`AnimatedPressable.tsx`):**
+   - `react-native-reanimated` crisp press scale (`1 → 0.975` in `90ms`, return in `150ms`, `[0.22, 1, 0.36, 1]` deceleration — zero rubbery bounce) across bento cards, 4-column quick tiles, day pills, and hero CTAs.
+4. **Smooth Sliding Navigation Drawer (`DrawerWrapper.tsx`):**
+   - Parallel native-driver slide (`translateX`) + backdrop fade (`280ms` open / `220ms` close, `cubic-bezier(0.22, 1, 0.36, 1)`) with `PanResponder` swipe-left-to-close gesture and offset `#c2410c` active bar.
+5. **Asymmetric Bento Hub (`AcademicScreen.tsx`):**
+   - Featured `GradientCard` (`heroNavy`) with SVG `ProgressRing` (attendance %), glass GPA badge, pending task count, and live **"Up Next" Class Spotlight**.
+   - Asymmetric bento grid (tall Homework progress card paired with stacked Results & Quizzes cards; 2-column Routine & Materials row) with elevated dark-mode cards (`#182034` on `#0f1524`).
+   - Grouped elevated **Records & Campus** card with hairline row dividers and right disclosure chevrons.
+6. **Actionable Spotlight (`HomeScreen.tsx`):**
+   - Deep-navy `GradientCard` (`spotlightNavy`) with bespoke 3D cap+book artwork, frosted live status pill, non-wrapping `#ea580c` CTA, and **4-column** entitlement-filtered squircle Quick Access grid.
+7. **Vertical Timeline Agenda (`TimetableScreen.tsx`):**
+   - Horizontal day-picker with activity dots + vertical timeline rail (`dot + symmetric line`) + glowing outer ring on the ongoing/next class.
+8. **WCAG AA Light-Mode Contrast:**
+   - Primary text/links/CTAs/active bottom-tab states on light surfaces use **`#c2410c` / `#ea580c`** (passing AA contrast against `#ffffff` / `#fff1e2`); dark surfaces retain luminous brand `#fe8f28`.
+
+---
+
+## 3. Performance & Scalability Rules
+
+- **Virtualization First:** All dynamic/unbounded lists (messages, contacts, attendance records, exam results, fee invoices, homework, submissions) MUST use `FlatList` or `SectionList` with stable `keyExtractor`, `initialNumToRender`, and `windowSize`. Never map unbounded lists inside `ScrollView`.
+- **Stable Query Keys:** `useAppData` stabilizes `routeParams`, `queryParams`, and `key` with deterministic serialization so inline objects never cause infinite refetches or unnecessary re-renders.
+- **Query Cache Policy:** `staleTime: 60s`, `gcTime: 10m`, `refetchOnWindowFocus: false`, `refetchOnReconnect: true`.
+- **Memoization:** Wrap list row cards, hero widgets, SVG rings, and bento grids in `React.memo`. Keep shadow presets in `CARD_SHADOW` (no fresh object literals in hot list items).
+- **Zero Duplicated Formatters:** All date, GPA, BDT money, status tone, and next-class calculations live in `src/lib/formatters.ts` with unit tests.
+- **Single Module Config:** Student/parent module definitions live in `src/config/modules.config.ts`.
+- **Modularity Ceiling:** Keep screens lean and focused (`< 320` lines target); extract controllers/hooks, composers, and card sub-components into sibling modules.
+
+---
+
+## 4. Accessibility & Interaction
+
+- Minimum touch target: **`44×44px`** (`h-11 w-11` / `min-h-11`).
+- Every icon button carries `accessibilityRole="button"` and localized `accessibilityLabel`.
+- Every screen provides loading (pulsing shimmer skeleton), error (with Retry button), and empty states.
+- Full EN/BN i18n parity (`0` missing keys between `en.json` and `bn.json`).

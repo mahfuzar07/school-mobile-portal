@@ -7,7 +7,7 @@
 :root {
   color-scheme: light;
 
-  --background: #fefcfa;
+  --background: #f4f6fa;
   --foreground: #1b2a4a;
   --card: #ffffff;
   --card-foreground: #1b2a4a;
@@ -15,6 +15,7 @@
   --popover-foreground: #1b2a4a;
 
   --primary: #fe8f28;
+  --primary-light: #ffac53;
   --primary-dark: #f54900;
   --primary-text: #e56725;
   --primary-foreground: #ffffff;
@@ -29,8 +30,8 @@
   --accent-foreground: #7a2a06;
   --destructive: #e11d48;
 
-  --border: #e1e5ea;
-  --input: #e1e5ea;
+  --border: #e5e9f2;
+  --input: #e5e9f2;
   --ring: #fe8f28;
 
   --navy: #1b2a4a;
@@ -38,9 +39,9 @@
   --navy-muted: #64748b;
   --navy-dark: #0f1524;
   --navy-card: #151b2b;
-  --canvas: #fefcfa;
+  --canvas: #f4f6fa;
   --canvas-card: #ffffff;
-  --canvas-border: #e1e5ea;
+  --canvas-border: #e5e9f2;
 
   --chart-1: #f97316;
   --chart-2: #3b82f6;
@@ -71,6 +72,7 @@
     --popover-foreground: #f1f4f8;
 
     --primary: #ff9f4c;
+    --primary-light: #ffb870;
     --primary-dark: #ffac53;
     --primary-text: #ff9f4c;
     --primary-foreground: #ffffff;
@@ -123,6 +125,7 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
   --color-primary-dark: var(--primary-dark);
   --color-primary-text: var(--primary-text);
   --color-primary-foreground: var(--primary-foreground);

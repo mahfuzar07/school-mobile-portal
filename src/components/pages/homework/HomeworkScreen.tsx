@@ -27,6 +27,7 @@ import { usePortalHomework } from '@/hooks/use-portal-data';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalHomeworkItem } from '@/types/portal';
@@ -42,6 +43,8 @@ function isSubmitted(item: PortalHomeworkItem) {
 export default function HomeworkScreen() {
   const { t } = useTranslation();
   const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const showToast = useLayoutStore((s) => s.showToast);
   const { data: homework = [], isLoading, isFetching, error, refetch } =
     usePortalHomework();
@@ -98,6 +101,7 @@ export default function HomeworkScreen() {
       <ScreenHeader
         title="Homework"
         subtitle="Assignments, submissions & teacher feedback"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView

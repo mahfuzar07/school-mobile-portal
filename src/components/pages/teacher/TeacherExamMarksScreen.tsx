@@ -18,6 +18,8 @@ import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import type {
   TeacherExamination,
   TeacherExamSchedule,
@@ -35,6 +37,8 @@ interface MarkDraft {
 export default function TeacherExamMarksScreen() {
   const { t } = useTranslation();
   const showToast = useLayoutStore((s) => s.showToast);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const [selectedExamId, setSelectedExamId] = useState<string | null>(null);
   const [selectedScheduleId, setSelectedScheduleId] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, MarkDraft>>({});
@@ -126,6 +130,7 @@ export default function TeacherExamMarksScreen() {
       <ScreenHeader
         title="Exam Marks"
         subtitle="Enter written, MCQ & practical marks"
+        onBackPress={() => goBack(userType)}
       />
       <ScrollView
         className="flex-1 px-5 pt-4"

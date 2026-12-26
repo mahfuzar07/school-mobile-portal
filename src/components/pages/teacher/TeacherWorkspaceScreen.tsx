@@ -12,8 +12,10 @@ import {
   MapPin,
   NotebookPen,
 } from 'lucide-react-native';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { GradientCard } from '@/components/ui/GradientCard';
 import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -119,24 +121,63 @@ export default function TeacherWorkspaceScreen({
           />
         }
       >
-        <View className="rounded-3xl border border-primary/20 bg-primary-soft p-4 dark:border-white/10 dark:bg-navy-card">
+        <GradientCard variant="heroNavy" className="p-5">
           <View className="flex-row items-center justify-between gap-3">
             <View className="flex-1">
-              <Text className="text-[9.5px] font-bold uppercase tracking-widest text-primary-text dark:text-primary">
+              <Text className="text-[9.5px] font-bold uppercase tracking-widest text-orange-300">
                 {t('Teacher dashboard')}
               </Text>
-              <Text className="mt-1 text-xl font-extrabold tracking-tight text-navy dark:text-slate-100">
+              <Text className="mt-1 text-xl font-extrabold tracking-tight text-white">
                 {t('Faculty Schedule')}
               </Text>
-              <Text className="mt-1 text-xs leading-5 text-navy-muted dark:text-slate-400">
+              <Text className="mt-1 text-xs leading-5 text-slate-200">
                 {t('Manage attendance, homework grading, exam marks, and leave requests.')}
               </Text>
             </View>
-            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-primary/15">
-              <CalendarDays size={24} color={PORTAL_COLORS.primary} />
+            <View className="h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/12">
+              <CalendarDays size={24} color={PORTAL_COLORS.primaryLight} />
             </View>
           </View>
-        </View>
+
+          <View className="mt-4 flex-row gap-2.5">
+            <View className="flex-1 rounded-2xl border border-white/12 bg-white/10 px-3 py-2.5">
+              <Text className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-300">
+                {t("Today's classes")}
+              </Text>
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="mt-0.5 text-lg font-extrabold text-white"
+              >
+                {todaySlotsCount}
+              </Text>
+            </View>
+            <View className="flex-1 rounded-2xl border border-white/12 bg-white/10 px-3 py-2.5">
+              <Text className="text-[9.5px] font-semibold uppercase tracking-wider text-slate-300">
+                {t('Weekly classes')}
+              </Text>
+              <Text
+                style={{ fontVariant: ['tabular-nums'] }}
+                className="mt-0.5 text-lg font-extrabold text-orange-300"
+              >
+                {slots.length}
+              </Text>
+            </View>
+          </View>
+
+          {onNavigate ? (
+            <AnimatedPressable
+              onPress={() => onNavigate('teacher-attendance')}
+              accessibilityRole="button"
+              scaleTo={0.98}
+              className="mt-3.5 flex-row items-center justify-center gap-2 rounded-2xl bg-[#ea580c] py-3"
+            >
+              <CalendarCheck size={15} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">
+                {t('Take Attendance')}
+              </Text>
+            </AnimatedPressable>
+          ) : null}
+        </GradientCard>
 
         <View className="flex-row gap-2.5">
           <MetricTile
@@ -162,12 +203,13 @@ export default function TeacherWorkspaceScreen({
             <SectionHeading title="Quick Actions" />
             <View className="flex-row flex-wrap justify-between gap-y-2.5">
               {visibleActions.map(({ label, route, Icon }) => (
-                <Pressable
+                <AnimatedPressable
                   key={route}
                   onPress={() => onNavigate(route)}
                   accessibilityRole="button"
                   accessibilityLabel={t(label)}
-                  className="w-[48.5%] flex-row items-center gap-3 rounded-2xl border border-canvas-border bg-canvas-card p-3.5 shadow-sm shadow-black/5 active:opacity-80 dark:border-white/10 dark:bg-navy-card"
+                  scaleTo={0.96}
+                  className="w-[48.5%] flex-row items-center gap-3 rounded-2xl border border-canvas-border bg-canvas-card p-3.5 shadow-sm shadow-black/5 dark:border-white/12 dark:bg-[#182034]"
                 >
                   <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft dark:bg-primary/15">
                     <Icon size={18} color={PORTAL_COLORS.primary} />
@@ -179,7 +221,7 @@ export default function TeacherWorkspaceScreen({
                     {t(label)}
                   </Text>
                   <ChevronRight size={14} color={PORTAL_COLORS.navyMuted} />
-                </Pressable>
+                </AnimatedPressable>
               ))}
             </View>
           </View>

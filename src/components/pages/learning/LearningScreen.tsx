@@ -24,6 +24,8 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/tabs';
 import { usePortalLearning } from '@/hooks/use-portal-data';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalSyllabusItem } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
@@ -39,6 +41,8 @@ function materialIcon(type: string) {
 
 export default function LearningScreen() {
   const { t } = useTranslation();
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const [tab, setTab] = useState<LearningTab>('materials');
   const { data, isLoading, isFetching, error, refetch } = usePortalLearning();
 
@@ -69,6 +73,7 @@ export default function LearningScreen() {
       <ScreenHeader
         title="Study Materials"
         subtitle="Class notes, videos & syllabus progress"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView

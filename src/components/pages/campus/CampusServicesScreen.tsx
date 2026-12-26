@@ -21,24 +21,22 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/tabs';
 import { usePortalCampusServices } from '@/hooks/use-portal-data';
+import { formatShortDate } from '@/lib/formatters';
+import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { formatAppNumber, getAppLocale } from '@/i18n';
 
 type CampusTab = 'library' | 'transport' | 'hostel';
 
 function formatDate(value: string | null) {
-  if (!value) return '—';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(getAppLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
+  return formatShortDate(value, getAppLocale()) ?? '—';
 }
 
 export default function CampusServicesScreen() {
   const { t } = useTranslation();
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const [tab, setTab] = useState<CampusTab>('library');
   const { data, isLoading, isFetching, error, refetch } = usePortalCampusServices();
 
@@ -52,6 +50,7 @@ export default function CampusServicesScreen() {
       <ScreenHeader
         title="Campus Services"
         subtitle="Library books, school transport & hostel"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView

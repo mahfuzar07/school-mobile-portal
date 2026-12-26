@@ -1,78 +1,72 @@
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import React from 'react';
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 import {
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native';
-import {
-  Award,
-  BookOpen,
-  Bus,
-  CalendarCheck,
   ChevronDown,
   ChevronRight,
   ClipboardList,
-  Clock,
   CreditCard,
-  NotebookPen,
   Timer,
 } from 'lucide-react-native';
+import { AcademicHeroCard } from '@/components/pages/academic/AcademicHeroCard';
+import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { HOME_QUICK_ROUTES, STUDENT_MODULES } from '@/config/modules.config';
+import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import {
   usePortalHomework,
   usePortalOverview,
+  usePortalQuizzes,
   usePortalResults,
+  usePortalTimetable,
 } from '@/hooks/use-portal-data';
-import { useMobileEntitlements } from '@/hooks/use-entitlements';
-import { useAuthStore } from '@/stores/useAuthStore';
-import { useLayoutStore } from '@/stores/global/useLayoutStore';
-import { useTenantStore } from '@/stores/useTenantStore';
-import { PORTAL_COLORS } from '@/theme/tokens';
-import type { AppRoute } from '@/stores/useMobileNavigationStore';
 import { getAppLocale } from '@/i18n';
+import { formatGpa, getNextTodaySlot } from '@/lib/formatters';
+import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useAuthStore } from '@/stores/useAuthStore';
+import type { AppRoute } from '@/stores/useMobileNavigationStore';
+import { useTenantStore } from '@/stores/useTenantStore';
+import { CARD_SHADOW, MODULE_ACCENTS } from '@/theme/designSystem';
+import { PORTAL_COLORS } from '@/theme/tokens';
 
 interface HomeScreenProps {
   onNavigate: (tab: AppRoute) => void;
 }
 
-function formatGpa(value: string | number | undefined) {
-  if (value === undefined) return '—';
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return '—';
-  return new Intl.NumberFormat(getAppLocale(), {
-    maximumFractionDigits: 2,
-  }).format(parsed);
-}
-
 export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const { t } = useTranslation();
+  const locale = getAppLocale();
   const { user, selectedStudentId } = useAuthStore();
   const tenant = useTenantStore((s) => s.tenant);
   const { isFeatureEnabled } = useMobileEntitlements();
   const { openDrawer, openModal } = useLayoutStore();
 
-  const {
-    data: overview,
-    isLoading,
-    isFetching,
-    error,
-    refetch,
-  } = usePortalOverview();
+  const { data: overview, isLoading, isFetching, error, refetch } = usePortalOverview();
   const resultsQuery = usePortalResults();
   const homeworkQuery = usePortalHomework();
+  const quizzesQuery = usePortalQuizzes();
+  const timetableQuery = usePortalTimetable();
 
   const latestResult = resultsQuery.data?.[0];
-  const pendingHomework =
-    homeworkQuery.data?.filter((item) => !item.submissions?.[0]).length ?? 0;
+  const pendingHomeworkList = useMemo(
+    () => (homeworkQuery.data ?? []).filter((item) => !item.submissions?.[0]),
+    [homeworkQuery.data],
+  );
+  const quizzesOpenCount = useMemo(
+    () =>
+      (quizzesQuery.data ?? []).filter((quiz) => !quiz.attempts?.[0]?.submittedAt)
+        .length,
+    [quizzesQuery.data],
+  );
+  const nextClass = useMemo(
+    () => getNextTodaySlot(timetableQuery.data ?? []),
+    [timetableQuery.data],
+  );
 
   const studentName = overview?.student
     ? `${overview.student.firstName} ${overview.student.lastName}`
@@ -89,24 +83,14 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
       ? `${tenant.name} · ${classLabel}`
       : classLabel;
 
-  const quickAccessItems: Array<{
-    label: string;
-    route: AppRoute;
-    Icon: typeof Award;
-    feature?: string | null;
-  }> = [
-    { label: 'Homework', route: 'homework', Icon: ClipboardList },
-    { label: 'Routine', route: 'timetable', Icon: Clock },
-    { label: 'Results', route: 'results', Icon: Award },
-    { label: 'Attendance', route: 'attendance', Icon: CalendarCheck },
-    { label: 'Quizzes', route: 'quizzes', Icon: Timer },
-    { label: 'Fees', route: 'fees', Icon: CreditCard, feature: 'finance' },
-    { label: 'Materials', route: 'learning', Icon: BookOpen, feature: 'academics_learning' },
-    { label: 'Leaves', route: 'leaves', Icon: NotebookPen },
-    { label: 'Campus', route: 'campus', Icon: Bus },
-  ];
-  const visibleQuickAccess = quickAccessItems.filter((item) =>
-    isFeatureEnabled(item.feature),
+  const visibleQuickAccess = useMemo(
+    () =>
+      HOME_QUICK_ROUTES.map((route) =>
+        STUDENT_MODULES.find((mod) => mod.route === route),
+      )
+        .filter((mod): mod is NonNullable<typeof mod> => Boolean(mod))
+        .filter((mod) => isFeatureEnabled(mod.feature)),
+    [isFeatureEnabled],
   );
 
   const totalDays =
@@ -123,11 +107,17 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
     linkedChildren.find((child) => child.student.id === selectedStudentId) ??
     linkedChildren[0];
 
+  const enrollmentBadge = overview?.activeEnrollment
+    ? `${overview.activeEnrollment.schoolClass.name} · ${overview.activeEnrollment.classSection.name}`
+    : null;
+
   const refetchAll = async () => {
     await Promise.all([
       refetch(),
       resultsQuery.refetch(),
       homeworkQuery.refetch(),
+      quizzesQuery.refetch(),
+      timetableQuery.refetch(),
     ]);
   };
 
@@ -145,7 +135,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                 onPress={() => openDrawer({ drawerType: 'child-switcher' })}
                 accessibilityRole="button"
                 accessibilityLabel={t('Switch child')}
-                className="flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 dark:bg-white/10"
+                className="flex-row items-center gap-1.5 rounded-full border border-canvas-border bg-canvas px-3 py-1.5 dark:border-white/10 dark:bg-white/10"
               >
                 <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
                   {t('Viewing')}: {selectedChild.student.firstName}{' '}
@@ -154,7 +144,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                 <ChevronDown size={13} color={PORTAL_COLORS.primary} />
               </Pressable>
             ) : (
-              <View className="flex-row items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 dark:bg-white/10">
+              <View className="flex-row items-center gap-1.5 rounded-full border border-canvas-border bg-canvas px-3 py-1.5 dark:border-white/10 dark:bg-white/10">
                 <Text className="text-[11px] font-semibold text-navy dark:text-slate-100">
                   {t('Child')}: {selectedChild.student.firstName}{' '}
                   {selectedChild.student.lastName}
@@ -168,6 +158,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
       <ScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 28, gap: 16 }}
+        showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl
             refreshing={isFetching && !isLoading}
@@ -176,75 +167,54 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           />
         }
       >
-        <View className="overflow-hidden rounded-3xl border border-primary/15 bg-primary-soft dark:border-white/10 dark:bg-navy-card">
-          <View className="flex-row items-center">
-            <View className="flex-1 gap-1.5 px-4 py-4">
-              <Text className="text-[9.5px] font-bold uppercase tracking-widest text-primary-text dark:text-primary">
-                {user?.type === 'PARENT' ? t('Parent dashboard') : t('Student dashboard')}
-              </Text>
-              <Text className="text-xl font-extrabold tracking-tight text-navy dark:text-slate-100">
-                {user?.type === 'PARENT' ? t('Stay Connected') : t('Ready to Learn?')}
-              </Text>
-              <Text className="text-[11px] leading-5 text-navy-muted dark:text-slate-400">
-                {user?.type === 'PARENT'
-                  ? t("Monitor your child's attendance, homework, results, leave requests, and fees in one place.")
-                  : t('Track attendance, homework, exam results, and fee invoices in one place.')}
-              </Text>
-              <View className="mt-1.5 flex-row gap-2">
-                <Pressable
-                  onPress={() => onNavigate('timetable')}
-                  className="rounded-xl bg-primary px-3.5 py-2 active:opacity-85"
-                >
-                  <Text className="text-[11px] font-bold text-white">
-                    {t('View Schedule')}
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => onNavigate('academic')}
-                  className="rounded-xl border border-primary/25 bg-white/70 px-3.5 py-2 active:opacity-80 dark:border-white/10 dark:bg-white/5"
-                >
-                  <Text className="text-[11px] font-bold text-primary">
-                    {t('Academics')}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-            <View className="h-[172px] w-[112px] overflow-hidden rounded-l-3xl">
-              <Image
-                source={require('../../../../assets/images/school-village-hero-tinted.png')}
-                resizeMode="cover"
-                className="h-full w-full"
-                accessibilityLabel={t('Students walking to school')}
-              />
-            </View>
-          </View>
-        </View>
+        <AcademicHeroCard
+          classLabel={enrollmentBadge}
+          attendancePercent={attendancePct}
+          attendedDays={presentDays}
+          totalDays={totalDays}
+          latestGpa={formatGpa(latestResult?.gpa, locale)}
+          latestGrade={latestResult?.letterGrade ?? null}
+          pendingTasks={pendingHomeworkList.length + quizzesOpenCount}
+          nextClass={nextClass}
+          onOpenTimetable={() => onNavigate('timetable')}
+          onOpenAttendance={() => onNavigate('attendance')}
+          onOpenResults={() => onNavigate('results')}
+          onOpenPending={() => onNavigate('homework')}
+        />
 
         <View className="flex-row gap-2">
-          <MetricTile
-            compact
-            label="Attendance"
-            value={totalDays ? `${attendancePct}%` : '—'}
-            hint={`${presentDays}/${totalDays} days`}
-            Icon={CalendarCheck}
-            tone="success"
-          />
-          <MetricTile
-            compact
-            label="Latest GPA"
-            value={formatGpa(latestResult?.gpa)}
-            hint={latestResult?.letterGrade ?? 'No result yet'}
-            Icon={Award}
-            tone="info"
-          />
-          <MetricTile
-            compact
-            label="Open invoices"
-            value={overview ? String(overview.openInvoiceCount) : '—'}
-            hint={`${pendingHomework} homework due`}
-            Icon={CreditCard}
-            tone={overview?.openInvoiceCount ? 'danger' : 'primary'}
-          />
+          <Pressable className="flex-1" onPress={() => onNavigate('homework')}>
+            <MetricTile
+              compact
+              label="Homework"
+              value={String(pendingHomeworkList.length)}
+              hint={pendingHomeworkList.length > 0 ? 'due' : 'All done'}
+              Icon={ClipboardList}
+              tone={pendingHomeworkList.length > 0 ? 'warning' : 'success'}
+            />
+          </Pressable>
+          <Pressable className="flex-1" onPress={() => onNavigate('quizzes')}>
+            <MetricTile
+              compact
+              label="Quizzes"
+              value={String(quizzesOpenCount)}
+              hint={quizzesOpenCount > 0 ? 'open' : 'All done'}
+              Icon={Timer}
+              tone="info"
+            />
+          </Pressable>
+          {isFeatureEnabled('finance') ? (
+            <Pressable className="flex-1" onPress={() => onNavigate('fees')}>
+              <MetricTile
+                compact
+                label="Fees"
+                value={overview ? String(overview.openInvoiceCount) : '—'}
+                hint={overview?.openInvoiceCount ? 'due' : 'Paid'}
+                Icon={CreditCard}
+                tone={overview?.openInvoiceCount ? 'danger' : 'success'}
+              />
+            </Pressable>
+          ) : null}
         </View>
 
         <View className="gap-2.5">
@@ -253,26 +223,31 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
             actionLabel="See all"
             onAction={() => onNavigate('academic')}
           />
-          <View className="flex-row flex-wrap justify-between gap-y-2.5">
-            {visibleQuickAccess.map(({ label, route, Icon }) => (
-              <Pressable
-                key={route}
-                onPress={() => onNavigate(route)}
-                accessibilityRole="button"
-                accessibilityLabel={t(label)}
-                className="w-[31.5%] items-center gap-1.5 rounded-3xl border border-canvas-border bg-canvas-card py-3 shadow-sm shadow-black/5 active:opacity-80 dark:border-white/10 dark:bg-navy-card"
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary-soft dark:bg-primary/15">
-                  <Icon size={19} color={PORTAL_COLORS.primary} />
-                </View>
-                <Text
-                  numberOfLines={1}
-                  className="text-[10.5px] font-semibold text-navy dark:text-slate-200"
+          <View className="flex-row flex-wrap gap-y-2.5" style={{ columnGap: '2.4%' }}>
+            {visibleQuickAccess.map((mod) => {
+              const accent = MODULE_ACCENTS[mod.accent];
+              return (
+                <AnimatedPressable
+                  key={mod.route}
+                  onPress={() => onNavigate(mod.route)}
+                  accessibilityRole="button"
+                  accessibilityLabel={t(mod.shortLabel)}
+                  scaleTo={0.95}
+                  className="w-[23.2%] items-center gap-1.5 rounded-[20px] border border-canvas-border bg-white px-1 py-3 dark:border-white/12 dark:bg-[#182034]"
+                  style={CARD_SHADOW.subtle}
                 >
-                  {t(label)}
-                </Text>
-              </Pressable>
-            ))}
+                  <View className={`h-11 w-11 items-center justify-center rounded-2xl ${accent.iconBg}`}>
+                    <mod.Icon size={20} color={accent.iconColor} strokeWidth={2.2} />
+                  </View>
+                  <Text
+                    numberOfLines={1}
+                    className="text-[10.5px] font-bold text-navy dark:text-slate-200"
+                  >
+                    {t(mod.shortLabel)}
+                  </Text>
+                </AnimatedPressable>
+              );
+            })}
           </View>
         </View>
 
@@ -284,40 +259,6 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           />
         ) : (
           <>
-            {latestResult ? (
-              <Pressable
-                onPress={() => onNavigate('results')}
-                accessibilityRole="button"
-                accessibilityLabel={t('Open exam results')}
-              >
-                <AppCard className="flex-row items-center gap-3 py-3.5">
-                  <View className="h-11 w-11 items-center justify-center rounded-2xl bg-emerald-500/10">
-                    <Award size={20} color={PORTAL_COLORS.emerald} />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="text-[9.5px] font-bold uppercase tracking-widest text-navy-muted dark:text-slate-400">
-                      {t('Latest result')}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      className="mt-0.5 text-sm font-bold text-navy dark:text-slate-100"
-                    >
-                      {latestResult.examination.name}
-                    </Text>
-                    <Text className="mt-0.5 text-[11px] text-navy-muted dark:text-slate-400">
-                      {latestResult.schoolClass.name} · {t('GPA')}{' '}
-                      {formatGpa(latestResult.gpa)} · {Number(latestResult.percentage)}%
-                    </Text>
-                  </View>
-                  <StatusBadge
-                    label={latestResult.letterGrade}
-                    tone={latestResult.passed ? 'success' : 'danger'}
-                  />
-                  <ChevronRight size={16} color={PORTAL_COLORS.navyMuted} />
-                </AppCard>
-              </Pressable>
-            ) : null}
-
             {isFeatureEnabled('notices') ? (
               <View className="gap-2.5">
                 <SectionHeading
@@ -358,7 +299,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
                             {notice.publishedAt ? (
                               <Text className="text-[10.5px] text-navy-muted dark:text-slate-400">
                                 {new Date(notice.publishedAt).toLocaleDateString(
-                                  getAppLocale(),
+                                  locale,
                                   { day: 'numeric', month: 'short' },
                                 )}
                               </Text>

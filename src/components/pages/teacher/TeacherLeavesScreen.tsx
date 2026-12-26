@@ -18,35 +18,22 @@ import { Tabs } from '@/components/ui/tabs';
 import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatShortDate, toneForLeaveStatus } from '@/lib/formatters';
 import { formatYmd, isValidYmd } from '@/lib/teacher-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import type { TeacherLeaveItem } from '@/types/portal';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 
 const CATEGORIES = ['SICK', 'CASUAL', 'FAMILY', 'EMERGENCY', 'OTHER'] as const;
 
-function toneForLeave(status: string) {
-  if (status === 'APPROVED') return 'success' as const;
-  if (status === 'REJECTED') return 'danger' as const;
-  return 'warning' as const;
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(getAppLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export default function TeacherLeavesScreen() {
   const { t } = useTranslation();
   const user = useAuthStore((s) => s.user);
   const showToast = useLayoutStore((s) => s.showToast);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const [tab, setTab] = useState<'student' | 'mine'>('student');
   const [formOpen, setFormOpen] = useState(false);
   const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('SICK');
@@ -150,6 +137,7 @@ export default function TeacherLeavesScreen() {
       <ScreenHeader
         title="Leave Requests"
         subtitle="Review student leaves & manage your own"
+        onBackPress={() => goBack(user?.type)}
         rightSlot={
           tab === 'mine' ? (
             <Pressable
@@ -207,12 +195,12 @@ export default function TeacherLeavesScreen() {
                       {t(item.category)} · {item.totalDays} {t(item.totalDays === 1 ? 'day' : 'days')}
                     </Text>
                   </View>
-                  <StatusBadge label={item.status} tone={toneForLeave(item.status)} />
+                  <StatusBadge label={item.status} tone={toneForLeaveStatus(item.status)} />
                 </View>
                 <View className="flex-row items-center gap-1.5">
                   <CalendarDays size={13} color={PORTAL_COLORS.primary} />
                   <Text className="text-xs font-semibold text-navy dark:text-slate-200">
-                    {formatDate(item.startsOn)} – {formatDate(item.endsOn)}
+                    {formatShortDate(item.startsOn, getAppLocale())} – {formatShortDate(item.endsOn, getAppLocale())}
                   </Text>
                 </View>
                 <Text className="text-xs leading-5 text-navy-muted dark:text-slate-300">
@@ -347,9 +335,9 @@ export default function TeacherLeavesScreen() {
                 <AppCard key={item.id} className="gap-2">
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="text-xs font-bold text-navy dark:text-slate-100">
-                      {formatDate(item.startsOn)} – {formatDate(item.endsOn)}
+                      {formatShortDate(item.startsOn, getAppLocale())} – {formatShortDate(item.endsOn, getAppLocale())}
                     </Text>
-                    <StatusBadge label={item.status} tone={toneForLeave(item.status)} />
+                    <StatusBadge label={item.status} tone={toneForLeaveStatus(item.status)} />
                   </View>
                   <Text className="text-[11px] font-semibold text-primary">
                     {t(item.category)} · {item.totalDays} {t(item.totalDays === 1 ? 'day' : 'days')}

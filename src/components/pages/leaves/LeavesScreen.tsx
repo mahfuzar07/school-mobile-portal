@@ -18,34 +18,21 @@ import { StatusBadge } from '@/components/ui/StatusBadge';
 import { usePortalLeaves } from '@/hooks/use-portal-data';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { formatShortDate, toneForLeaveStatus } from '@/lib/formatters';
 import { formatYmd, isValidYmd, shiftYmd } from '@/lib/teacher-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 
 const CATEGORIES = ['SICK', 'CASUAL', 'FAMILY', 'EMERGENCY', 'OTHER'] as const;
 
-function toneForLeave(status: string) {
-  if (status === 'APPROVED') return 'success' as const;
-  if (status === 'REJECTED') return 'danger' as const;
-  if (status === 'CANCELLED') return 'neutral' as const;
-  return 'warning' as const;
-}
-
-function formatDate(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(getAppLocale(), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
 export default function LeavesScreen() {
   const { t } = useTranslation();
   const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const showToast = useLayoutStore((s) => s.showToast);
   const { data: leaves = [], isLoading, isFetching, error, refetch } = usePortalLeaves();
 
@@ -106,6 +93,7 @@ export default function LeavesScreen() {
       <ScreenHeader
         title="Leave Requests"
         subtitle="Apply for leave and track school approval"
+        onBackPress={() => goBack(userType)}
         rightSlot={
           <Pressable
             onPress={() => setFormOpen((open) => !open)}
@@ -283,10 +271,10 @@ export default function LeavesScreen() {
                 <View className="flex-row items-center gap-1.5">
                   <CalendarDays size={14} color={PORTAL_COLORS.primary} />
                   <Text className="text-xs font-bold text-navy dark:text-slate-100">
-                    {formatDate(item.startsOn)} – {formatDate(item.endsOn)}
+                    {formatShortDate(item.startsOn, getAppLocale())} – {formatShortDate(item.endsOn, getAppLocale())}
                   </Text>
                 </View>
-                <StatusBadge label={item.status} tone={toneForLeave(item.status)} />
+                <StatusBadge label={item.status} tone={toneForLeaveStatus(item.status)} />
               </View>
               <Text className="text-[11px] font-semibold text-primary">
                 {t(item.category)} · {item.totalDays} {t(item.totalDays === 1 ? 'day' : 'days')}

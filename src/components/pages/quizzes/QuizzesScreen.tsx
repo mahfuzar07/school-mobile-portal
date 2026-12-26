@@ -33,6 +33,7 @@ import {
   parseQuizOptions,
 } from '@/lib/portal-helpers';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalQuiz, PortalQuizQuestion } from '@/types/portal';
@@ -55,6 +56,8 @@ function percentOf(value: string | number, max: string | number) {
 export default function QuizzesScreen() {
   const { t } = useTranslation();
   const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const userType = useAuthStore((s) => s.user?.type);
+  const goBack = useMobileNavigationStore((s) => s.goBack);
   const showToast = useLayoutStore((s) => s.showToast);
   const { data: quizzes = [], isLoading, isFetching, error, refetch } =
     usePortalQuizzes();
@@ -345,6 +348,7 @@ export default function QuizzesScreen() {
       <ScreenHeader
         title="Quizzes"
         subtitle="Online quizzes with instant scores"
+        onBackPress={() => goBack(userType)}
       />
 
       <ScrollView
