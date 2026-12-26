@@ -772,5 +772,6 @@
   "Android may ask for permission to install this update. Allow it once and confirm the install.": "এই আপডেট ইনস্টল করার জন্য Android একবার অনুমতি চাইতে পারে। অনুমতি দিয়ে ইনস্টল নিশ্চিত করুন।",
   "Could not download the update. Check your connection and try again.": "আপডেট ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
   "Could not open the installer. You can download the update in your browser.": "ইনস্টলার খোলা যায়নি। আপনি ব্রাউজারে আপডেটটি ডাউনলোড করতে পারেন।",
-  "Download in browser": "ব্রাউজারে ডাউনলোড করুন"
+  "Download in browser": "ব্রাউজারে ডাউনলোড করুন",
+  "Keep the app open. The Android installer will open automatically when the download finishes.": "অ্যাপটি খোলা রাখুন। ডাউনলোড শেষ হলে Android ইনস্টলার স্বয়ংক্রিয়ভাবে খুলে যাবে।"
 }

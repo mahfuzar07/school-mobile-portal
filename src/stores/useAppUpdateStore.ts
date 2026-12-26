@@ -160,7 +160,9 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
         idempotent: true,
         onProgress: ({ bytesWritten, totalBytes }) => {
           const percent = toDownloadPercent(bytesWritten, totalBytes);
-          if (percent !== null) set({ apkDownloadProgress: percent });
+          if (percent !== null && percent !== get().apkDownloadProgress) {
+            set({ apkDownloadProgress: percent });
+          }
         },
       });
       if (!file.exists || !isApkFileSizeValid(file.size)) {

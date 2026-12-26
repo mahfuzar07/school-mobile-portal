@@ -118,49 +118,73 @@ export default function AppUpdateModal() {
             </View>
           ) : null}
 
-          <View className="flex-row gap-2.5 pt-1">
-            <Pressable
-              onPress={dismissPrompt}
-              disabled={apkDownloading}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: apkDownloading }}
-              className={`flex-1 items-center justify-center rounded-2xl border border-canvas-border bg-canvas py-3 dark:border-white/10 dark:bg-navy-dark ${apkDownloading ? 'opacity-50' : 'active:opacity-80'}`}
-            >
-              <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
-                {t('Later')}
-              </Text>
-            </Pressable>
-            <Pressable
-              disabled={!showOta && apkDownloading}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !showOta && apkDownloading }}
-              onPress={() => {
-                if (showOta) {
-                  void applyOtaUpdate();
-                } else {
-                  void downloadAndInstallRelease();
-                }
-              }}
-              className={`flex-1 items-center justify-center rounded-2xl bg-primary py-3 ${!showOta && apkDownloading ? 'opacity-90' : 'active:opacity-85'}`}
-            >
-              {!showOta && apkDownloading ? (
-                <View className="flex-row items-center gap-1.5 px-2">
-                  <ActivityIndicator size="small" color="#ffffff" />
-                  <Text numberOfLines={1} className="flex-shrink text-xs font-bold text-white">
-                    {apkInstalling
-                      ? t('Opening installer…')
-                      : apkDownloadProgress !== null
-                        ? `${t('Downloading update…')} ${apkDownloadProgress}%`
-                        : t('Downloading update…')}
+          {!showOta && apkDownloading ? (
+            <View className="gap-2 pt-1">
+              <View className="flex-row items-center justify-between gap-3">
+                <View className="flex-1 flex-row items-center gap-2">
+                  {!apkInstalling && apkDownloadProgress === null ? (
+                    <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
+                  ) : null}
+                  <Text className="flex-1 text-xs font-bold text-navy dark:text-slate-100">
+                    {apkInstalling ? t('Opening installer…') : t('Downloading update…')}
                   </Text>
                 </View>
-              ) : (
+                <Text className="text-xs font-bold text-primary">
+                  {apkInstalling
+                    ? '100%'
+                    : apkDownloadProgress !== null
+                      ? `${apkDownloadProgress}%`
+                      : '…'}
+                </Text>
+              </View>
+              <View
+                accessibilityRole="progressbar"
+                accessibilityValue={{
+                  min: 0,
+                  max: 100,
+                  now: apkInstalling ? 100 : (apkDownloadProgress ?? 0),
+                }}
+                className="h-2.5 w-full overflow-hidden rounded-full bg-canvas-border dark:bg-white/10"
+              >
+                <View
+                  className="h-full rounded-full bg-primary"
+                  style={{ width: `${apkInstalling ? 100 : (apkDownloadProgress ?? 0)}%` }}
+                />
+              </View>
+              {!apkInstalling ? (
+                <Text className="text-[11px] leading-4 text-navy-muted dark:text-slate-400">
+                  {t('Keep the app open. The Android installer will open automatically when the download finishes.')}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <View className="flex-row gap-2.5 pt-1">
+              <Pressable
+                onPress={dismissPrompt}
+                accessibilityRole="button"
+                className="flex-1 items-center justify-center rounded-2xl border border-canvas-border bg-canvas py-3 active:opacity-80 dark:border-white/10 dark:bg-navy-dark"
+              >
+                <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
+                  {t('Later')}
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => {
+                  if (showOta) {
+                    void applyOtaUpdate();
+                  } else {
+                    void downloadAndInstallRelease();
+                  }
+                }}
+                className="flex-1 items-center justify-center rounded-2xl bg-primary py-3 active:opacity-85"
+              >
                 <Text className="text-xs font-bold text-white">
                   {showOta ? t('Restart & Update') : t('Update & Install')}
                 </Text>
-              )}
-            </Pressable>
-          </View>
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </Modal>
