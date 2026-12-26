@@ -1,6 +1,6 @@
 import './global.css';
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, BackHandler, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Pressable, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { Text } from '@/components/ui/AppText';
 import { AlertTriangle, Lock } from 'lucide-react-native';
@@ -21,7 +21,7 @@ import WelcomeScreen from '@/components/pages/auth/WelcomeScreen';
 import CommunicationCallOverlay from '@/components/pages/messages/CommunicationCallOverlay';
 import CommunicationRuntime from '@/components/pages/messages/CommunicationRuntime';
 import { AppCard } from '@/components/ui/AppCard';
-import { ScreenSkeleton } from '@/components/ui/ScreenSkeleton';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { SystemNavigationBar } from '@/components/ui/SystemNavigationBar';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import { initializeAppLanguage } from '@/i18n';
@@ -50,6 +50,16 @@ const ONBOARDING_KEY = 'educore-onboarding-complete';
 const AUTH_ROLE_KEY = 'educore-auth-role';
 const isAuthRole = (value: string | null): value is AuthRole =>
   value === 'STUDENT' || value === 'PARENT' || value === 'TEACHER';
+
+type SplashScreenModule = typeof import('expo-splash-screen');
+let splashScreenModule: SplashScreenModule | null = null;
+try {
+  // Loaded dynamically so older runtimes without expo-splash-screen keep running.
+  splashScreenModule = require('expo-splash-screen') as SplashScreenModule;
+  void splashScreenModule.preventAutoHideAsync?.().catch(() => undefined);
+} catch {
+  splashScreenModule = null;
+}
 
 function RootShell({ fontsReady }: { fontsReady: boolean }) {
   const { t } = useTranslation();
@@ -189,11 +199,20 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
             : activeTab;
 
   const rootClass = isDark ? 'dark flex-1 bg-navy-dark' : 'flex-1 bg-white';
+  const appReady = fontsReady && languageReady && status !== 'loading';
 
-  if (status === 'loading' || !languageReady || !fontsReady) {
+  useEffect(() => {
+    if (!appReady) return;
+    void splashScreenModule?.hideAsync?.().catch(() => undefined);
+  }, [appReady]);
+
+  if (!appReady) {
     return (
       <SafeAreaView className={rootClass} edges={['bottom']}>
-        <ScreenSkeleton />
+        <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-navy-dark">
+          <BrandLogo size={156} />
+          <ActivityIndicator size="small" color={PORTAL_COLORS.primary} className="mt-6" />
+        </View>
         <StatusBar style={isDark ? 'light' : 'dark'} />
       </SafeAreaView>
     );
@@ -242,7 +261,10 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
             )}
           </Animated.View>
         ) : (
-          <ScreenSkeleton />
+          <View className="flex-1 items-center justify-center bg-white px-6 dark:bg-navy-dark">
+            <BrandLogo size={156} />
+            <ActivityIndicator size="small" color={PORTAL_COLORS.primary} className="mt-6" />
+          </View>
         )
       ) : (
         <View className="flex-1">

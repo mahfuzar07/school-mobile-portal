@@ -8,9 +8,9 @@ import {
 } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
 import { Text } from '@/components/ui/AppText';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import {
   ArrowRight,
-  Building2,
   CheckCircle2,
   Globe,
   Search,
@@ -120,8 +120,8 @@ export default function SchoolSelectScreen({
         </View>
 
         <View className="items-center">
-          <View className="mb-3 h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10">
-            <Building2 size={24} color={PORTAL_COLORS.primary} />
+          <View className="mb-3 items-center justify-center">
+            <BrandLogo size={76} />
           </View>
           <Text className="text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">
             {t('Find your school')}

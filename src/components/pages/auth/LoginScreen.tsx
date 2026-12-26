@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { KeyboardAwareScrollView, KeyboardAwareView } from '@/components/ui/keyboard';
 import { Text } from '@/components/ui/AppText';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import {
   ArrowRight,
   Building2,
@@ -135,14 +136,12 @@ export default function LoginScreen({
               resizeMode="cover"
               accessibilityLabel={tenant.name}
             />
-          ) : (
+          ) : !pendingSchools && tenant ? (
             <View className="h-[62px] w-[62px] items-center justify-center rounded-[22px] bg-primary shadow-sm">
-              {!pendingSchools && tenant ? (
-                <Text className="text-xl font-bold text-white">{getSchoolInitials(tenant.name)}</Text>
-              ) : (
-                <content.Icon size={31} color="#ffffff" />
-              )}
+              <Text className="text-xl font-bold text-white">{getSchoolInitials(tenant.name)}</Text>
             </View>
+          ) : (
+            <BrandLogo size={84} />
           )}
           <Text className="mt-5 text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">
             {pendingSchools ? t('Choose your school') : (tenant?.name ?? t('Welcome back'))}

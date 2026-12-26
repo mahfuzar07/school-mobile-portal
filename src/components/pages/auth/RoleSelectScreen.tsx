@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import React, { useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
+import { BrandLogo } from '@/components/ui/BrandLogo';
 import { GraduationCap, Users, UserRound, ArrowRight, Building2 } from 'lucide-react-native';
 import { AuthBackButton } from './AuthBackButton';
 import { getSchoolInitials } from '@/lib/tenant-helpers';
@@ -82,7 +83,9 @@ export default function RoleSelectScreen({
         ) : null}
 
         <View className="mt-2 items-center">
-          <View className="mb-3 h-12 w-12 items-center justify-center rounded-2xl bg-primary-soft dark:bg-white/10"><GraduationCap size={25} color={PORTAL_COLORS.primary} /></View>
+          <View className="mb-3 items-center justify-center">
+            <BrandLogo size={80} />
+          </View>
           <Text className="text-center text-[25px] font-bold tracking-tight text-navy dark:text-slate-100">{t("Tell us about yourself")}</Text>
           <Text className="mt-2 max-w-[300px] text-center text-sm leading-5 text-navy-muted dark:text-slate-400">
             {tenant

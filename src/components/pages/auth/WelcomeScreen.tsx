@@ -2,7 +2,8 @@ import { useTranslation } from 'react-i18next';
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { GraduationCap, ShieldCheck } from 'lucide-react-native';
+import { BrandLogo } from '@/components/ui/BrandLogo';
+import { ShieldCheck } from 'lucide-react-native';
 import { OnboardingIllustration } from './OnboardingIllustration';
 import { PORTAL_COLORS } from '@/theme/tokens';
 
@@ -13,7 +14,7 @@ export default function WelcomeScreen({ onContinue }: { onContinue: () => void }
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
         <View className="flex-1 justify-between">
           <View className="flex-row items-center gap-2.5">
-            <View className="h-10 w-10 items-center justify-center rounded-2xl bg-primary"><GraduationCap size={22} color="#ffffff" /></View>
+            <BrandLogo size={44} />
             <View>
               <Text className="text-base font-bold tracking-tight text-navy dark:text-slate-100">{t("Projuktik School")}</Text>
               <Text className="text-[10px] font-medium uppercase tracking-[0.15em] text-navy-muted dark:text-slate-400">{t("School portal")}</Text>
