@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Updates from 'expo-updates';
 import { Linking, Platform } from 'react-native';
 import { create } from 'zustand';
@@ -11,10 +11,47 @@ import {
   UPDATE_APK_FILE_NAME,
   UPDATE_CHECK_COOLDOWN_MS,
   extractGitHubReleaseUpdate,
+  getUpdateApkFileName,
   isApkFileSizeValid,
   toDownloadPercent,
   type ReleaseUpdateInfo,
 } from '../lib/app-update-helpers';
+
+const VERSIONED_APK_FILE_PATTERN = /^projuktik-school-v.+\.apk$/;
+
+function getCachedApkFile(update: ReleaseUpdateInfo): File | null {
+  if (Platform.OS !== 'android') return null;
+  try {
+    const cached = new File(Paths.cache, getUpdateApkFileName(update.version));
+    return cached.exists && isApkFileSizeValid(cached.size, update.assetSize)
+      ? cached
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function cleanupStaleUpdateApks(keepFileName?: string | null) {
+  if (Platform.OS !== 'android') return;
+  try {
+    const entries = new Directory(Paths.cache).list();
+    for (const entry of entries) {
+      if (!(entry instanceof File)) continue;
+      const isUpdateApk =
+        entry.name === UPDATE_APK_FILE_NAME ||
+        VERSIONED_APK_FILE_PATTERN.test(entry.name);
+      if (isUpdateApk && entry.name !== keepFileName) {
+        try {
+          entry.delete();
+        } catch {
+          // Best-effort cache cleanup.
+        }
+      }
+    }
+  } catch {
+    // Ignore cache directory enumeration issues.
+  }
+}
 
 export type UpdateCheckResult =
   | 'ota-ready'
@@ -39,6 +76,8 @@ interface AppUpdateState {
   apkInstalling: boolean;
   apkDownloadProgress: number | null;
   apkUpdateError: ApkUpdateError;
+  downloadedApkVersion: string | null;
+  apkInstallNotice: boolean;
   checkForUpdates: (opts?: { manual?: boolean }) => Promise<UpdateCheckResult>;
   applyOtaUpdate: () => Promise<void>;
   downloadAndInstallRelease: () => Promise<void>;
@@ -57,11 +96,17 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
   apkInstalling: false,
   apkDownloadProgress: null,
   apkUpdateError: null,
+  downloadedApkVersion: null,
+  apkInstallNotice: false,
 
   checkForUpdates: async (opts) => {
     const manual = Boolean(opts?.manual);
     const state = get();
-    if (state.checking) return 'up-to-date';
+    if (state.checking || state.apkDownloading || state.apkInstalling) {
+      if (state.otaReady) return 'ota-ready';
+      if (state.releaseUpdate) return 'release-available';
+      return 'up-to-date';
+    }
     if (
       !manual &&
       state.lastCheckedAt !== null &&
@@ -111,8 +156,14 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
       const payload = await res.json();
       const update = extractGitHubReleaseUpdate(payload, getInstalledAppVersion());
       const prevVersion = get().releaseUpdate?.version;
+      const keepFileName = update ? getUpdateApkFileName(update.version) : null;
+      const cached = update ? getCachedApkFile(update) : null;
+      cleanupStaleUpdateApks(keepFileName);
       set({
         releaseUpdate: update,
+        downloadedApkVersion: cached ? update?.version ?? null : null,
+        apkInstallNotice:
+          update && prevVersion === update.version ? get().apkInstallNotice : false,
         dismissedKey:
           update && (manual || prevVersion !== update.version)
             ? null
@@ -140,37 +191,56 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
   downloadAndInstallRelease: async () => {
     const state = get();
     const update = state.releaseUpdate;
-    if (!update?.downloadUrl || state.apkDownloading) return;
+    if (!update?.downloadUrl || state.apkDownloading || state.apkInstalling) return;
     if (Platform.OS !== 'android') {
       await state.openReleaseDownload();
       return;
     }
 
-    set({
-      apkDownloading: true,
-      apkInstalling: false,
-      apkDownloadProgress: null,
-      apkUpdateError: null,
-    });
-
+    const destination = new File(Paths.cache, getUpdateApkFileName(update.version));
     let stage: 'download' | 'install' = 'download';
     try {
-      const destination = new File(Paths.cache, UPDATE_APK_FILE_NAME);
-      const file = await File.downloadFileAsync(update.downloadUrl, destination, {
-        idempotent: true,
-        onProgress: ({ bytesWritten, totalBytes }) => {
-          const percent = toDownloadPercent(bytesWritten, totalBytes);
-          if (percent !== null && percent !== get().apkDownloadProgress) {
-            set({ apkDownloadProgress: percent });
+      const alreadyDownloaded =
+        destination.exists && isApkFileSizeValid(destination.size, update.assetSize);
+      let file: File = destination;
+
+      if (!alreadyDownloaded) {
+        set({
+          apkDownloading: true,
+          apkInstalling: false,
+          apkDownloadProgress: 0,
+          apkUpdateError: null,
+          apkInstallNotice: false,
+          downloadedApkVersion: null,
+        });
+        file = await File.downloadFileAsync(update.downloadUrl, destination, {
+          idempotent: true,
+          onProgress: ({ bytesWritten, totalBytes }) => {
+            const percent = toDownloadPercent(bytesWritten, totalBytes);
+            if (percent !== null && percent !== get().apkDownloadProgress) {
+              set({ apkDownloadProgress: percent });
+            }
+          },
+        });
+        if (!file.exists || !isApkFileSizeValid(file.size, update.assetSize)) {
+          try {
+            if (destination.exists) destination.delete();
+          } catch {
+            // Best-effort cleanup of incomplete download.
           }
-        },
-      });
-      if (!file.exists || !isApkFileSizeValid(file.size)) {
-        throw new Error('Update package is incomplete');
+          throw new Error('Update package is incomplete');
+        }
       }
 
       stage = 'install';
-      set({ apkInstalling: true, apkDownloadProgress: 100 });
+      set({
+        apkDownloading: false,
+        apkInstalling: true,
+        apkDownloadProgress: 100,
+        downloadedApkVersion: update.version,
+        apkUpdateError: null,
+        apkInstallNotice: false,
+      });
       // Loaded dynamically so older binaries without expo-intent-launcher keep
       // working instead of crashing at import time.
       const intentLauncher = require('expo-intent-launcher') as typeof import('expo-intent-launcher');
@@ -179,14 +249,37 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
         type: ANDROID_APK_MIME_TYPE,
         flags: ANDROID_GRANT_READ_URI_PERMISSION,
       });
-      set({ apkDownloading: false, apkInstalling: false, apkDownloadProgress: null });
-    } catch {
       set({
         apkDownloading: false,
         apkInstalling: false,
         apkDownloadProgress: null,
-        apkUpdateError: stage,
+        apkInstallNotice: true,
+        downloadedApkVersion: update.version,
       });
+    } catch {
+      if (stage === 'download') {
+        try {
+          if (destination.exists) destination.delete();
+        } catch {
+          // Best-effort cleanup of partial download.
+        }
+        set({
+          apkDownloading: false,
+          apkInstalling: false,
+          apkDownloadProgress: null,
+          apkUpdateError: 'download',
+          downloadedApkVersion: null,
+          apkInstallNotice: false,
+        });
+      } else {
+        set({
+          apkDownloading: false,
+          apkInstalling: false,
+          apkDownloadProgress: null,
+          apkUpdateError: 'install',
+          apkInstallNotice: false,
+        });
+      }
     }
   },
 
@@ -203,9 +296,9 @@ export const useAppUpdateStore = create<AppUpdateState>((set, get) => ({
   },
 
   dismissPrompt: () => {
-    const { otaReady, releaseUpdate, apkDownloading } = get();
-    if (apkDownloading) return;
-    set({ apkUpdateError: null });
+    const { otaReady, releaseUpdate, apkDownloading, apkInstalling } = get();
+    if (apkDownloading || apkInstalling) return;
+    set({ apkUpdateError: null, apkInstallNotice: false });
     if (otaReady) {
       set({ dismissedKey: 'ota' });
     } else if (releaseUpdate) {

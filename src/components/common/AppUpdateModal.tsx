@@ -23,6 +23,8 @@ export default function AppUpdateModal() {
   const apkInstalling = useAppUpdateStore((s) => s.apkInstalling);
   const apkDownloadProgress = useAppUpdateStore((s) => s.apkDownloadProgress);
   const apkUpdateError = useAppUpdateStore((s) => s.apkUpdateError);
+  const downloadedApkVersion = useAppUpdateStore((s) => s.downloadedApkVersion);
+  const apkInstallNotice = useAppUpdateStore((s) => s.apkInstallNotice);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -47,6 +49,10 @@ export default function AppUpdateModal() {
   if (!visible) return null;
 
   const installedVersion = getInstalledAppVersion();
+  const isBusy = !showOta && (apkDownloading || apkInstalling);
+  const isApkDownloaded = Boolean(
+    !showOta && releaseUpdate && downloadedApkVersion === releaseUpdate.version,
+  );
 
   return (
     <Modal
@@ -110,6 +116,31 @@ export default function AppUpdateModal() {
             </View>
           ) : null}
 
+          {!isBusy && isApkDownloaded && !apkUpdateError ? (
+            apkInstallNotice ? (
+              <View className="gap-1.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-3">
+                <Text className="text-[11px] leading-4 text-amber-800 dark:text-amber-200">
+                  {t('Installation did not complete. If you just allowed install permission, tap Install Now. If switching from an older test build, uninstall the old app first and install from your browser.')}
+                </Text>
+                <Pressable
+                  onPress={() => void openReleaseDownload()}
+                  accessibilityRole="button"
+                  className="self-start py-0.5 active:opacity-70"
+                >
+                  <Text className="text-[11px] font-bold text-primary">
+                    {t('Download in browser')}
+                  </Text>
+                </Pressable>
+              </View>
+            ) : (
+              <View className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-3">
+                <Text className="text-[11px] font-semibold leading-4 text-emerald-700 dark:text-emerald-300">
+                  {t('Update downloaded and ready to install.')}
+                </Text>
+              </View>
+            )
+          ) : null}
+
           {!showOta && releaseUpdate?.notes ? (
             <View className="rounded-2xl bg-canvas p-3 dark:bg-white/5">
               <Text className="text-[11px] leading-4 text-navy-muted dark:text-slate-300">
@@ -118,7 +149,7 @@ export default function AppUpdateModal() {
             </View>
           ) : null}
 
-          {!showOta && apkDownloading ? (
+          {isBusy ? (
             <View className="gap-2 pt-1">
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1 flex-row items-center gap-2">
@@ -180,7 +211,11 @@ export default function AppUpdateModal() {
                 className="flex-1 items-center justify-center rounded-2xl bg-primary py-3 active:opacity-85"
               >
                 <Text className="text-xs font-bold text-white">
-                  {showOta ? t('Restart & Update') : t('Update & Install')}
+                  {showOta
+                    ? t('Restart & Update')
+                    : isApkDownloaded
+                      ? t('Install Now')
+                      : t('Update & Install')}
                 </Text>
               </Pressable>
             </View>

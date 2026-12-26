@@ -774,5 +774,8 @@
   "Could not download the update. Check your connection and try again.": "Could not download the update. Check your connection and try again.",
   "Could not open the installer. You can download the update in your browser.": "Could not open the installer. You can download the update in your browser.",
   "Download in browser": "Download in browser",
-  "Keep the app open. The Android installer will open automatically when the download finishes.": "Keep the app open. The Android installer will open automatically when the download finishes."
+  "Keep the app open. The Android installer will open automatically when the download finishes.": "Keep the app open. The Android installer will open automatically when the download finishes.",
+  "Install Now": "Install Now",
+  "Update downloaded and ready to install.": "Update downloaded and ready to install.",
+  "Installation did not complete. If you just allowed install permission, tap Install Now. If switching from an older test build, uninstall the old app first and install from your browser.": "Installation did not complete. If you just allowed install permission, tap Install Now. If switching from an older test build, uninstall the old app first and install from your browser."
 }

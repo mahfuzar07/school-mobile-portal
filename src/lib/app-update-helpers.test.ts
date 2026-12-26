@@ -7,6 +7,7 @@ import {
   FALLBACK_APK_DOWNLOAD_URL,
   UPDATE_APK_FILE_NAME,
   extractGitHubReleaseUpdate,
+  getUpdateApkFileName,
   isApkFileSizeValid,
   isNewerVersion,
   parseSemver,
@@ -46,6 +47,7 @@ describe('app-update-helpers', () => {
           },
           {
             name: 'projuktik-school.apk',
+            size: 142233548,
             browser_download_url: 'https://example.com/projuktik-school.apk',
           },
         ],
@@ -54,6 +56,7 @@ describe('app-update-helpers', () => {
     );
     assert.equal(update?.version, '0.3.0');
     assert.equal(update?.downloadUrl, 'https://example.com/projuktik-school.apk');
+    assert.equal(update?.assetSize, 142233548);
     assert.equal(update?.notes, 'Bug fixes and speed improvements.');
   });
 
@@ -63,6 +66,7 @@ describe('app-update-helpers', () => {
       '0.2.0',
     );
     assert.equal(update?.version, '0.2.5');
+    assert.equal(update?.assetSize, null);
     assert.equal(update?.downloadUrl, FALLBACK_APK_DOWNLOAD_URL);
   });
 
@@ -99,12 +103,18 @@ describe('app-update-helpers', () => {
   it('validates downloaded APK file sizes and install intent constants', () => {
     assert.equal(isApkFileSizeValid(1024), true);
     assert.equal(isApkFileSizeValid(141406429), true);
+    assert.equal(isApkFileSizeValid(142233548, 142233548), true);
+    assert.equal(isApkFileSizeValid(142233540, 142233548), false);
+    assert.equal(isApkFileSizeValid(1024, null), true);
     assert.equal(isApkFileSizeValid(1023), false);
     assert.equal(isApkFileSizeValid(0), false);
     assert.equal(isApkFileSizeValid(null), false);
     assert.equal(isApkFileSizeValid(undefined), false);
     assert.equal(isApkFileSizeValid(Number.NaN), false);
 
+    assert.equal(getUpdateApkFileName('1.0.1'), 'projuktik-school-v1.0.1.apk');
+    assert.equal(getUpdateApkFileName(' 1.0.2/beta '), 'projuktik-school-v1.0.2beta.apk');
+    assert.equal(getUpdateApkFileName('   '), UPDATE_APK_FILE_NAME);
     assert.equal(UPDATE_APK_FILE_NAME.endsWith('.apk'), true);
     assert.equal(ANDROID_APK_MIME_TYPE, 'application/vnd.android.package-archive');
     assert.equal(ANDROID_VIEW_INTENT_ACTION, 'android.intent.action.VIEW');

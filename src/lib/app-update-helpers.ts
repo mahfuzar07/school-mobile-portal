@@ -14,7 +14,13 @@ export interface ReleaseUpdateInfo {
   title: string;
   notes: string | null;
   downloadUrl: string;
+  assetSize: number | null;
   releaseUrl: string;
+}
+
+export function getUpdateApkFileName(version: string): string {
+  const safe = version.trim().replace(/[^0-9A-Za-z._-]/g, '');
+  return safe ? `projuktik-school-v${safe}.apk` : UPDATE_APK_FILE_NAME;
 }
 
 export function parseSemver(raw: string | null | undefined): [number, number, number] | null {
@@ -69,20 +75,28 @@ export function extractGitHubReleaseUpdate(
 
   const assets = Array.isArray(record.assets) ? record.assets : [];
   let preferredUrl: string | null = null;
+  let preferredSize: number | null = null;
   let anyApkUrl: string | null = null;
+  let anyApkSize: number | null = null;
   for (const item of assets) {
     if (!item || typeof item !== 'object') continue;
     const asset = item as Record<string, unknown>;
     const name = typeof asset.name === 'string' ? asset.name.toLowerCase() : '';
     const url =
       typeof asset.browser_download_url === 'string' ? asset.browser_download_url : '';
+    const size =
+      typeof asset.size === 'number' && Number.isFinite(asset.size) && asset.size > 0
+        ? asset.size
+        : null;
     if (!url) continue;
     if (name === 'projuktik-school.apk') {
       preferredUrl = url;
+      preferredSize = size;
       break;
     }
     if (!anyApkUrl && name.endsWith('.apk')) {
       anyApkUrl = url;
+      anyApkSize = size;
     }
   }
 
@@ -100,6 +114,7 @@ export function extractGitHubReleaseUpdate(
         : `Projuktik School v${version}`,
     notes: trimNotes(record.body),
     downloadUrl: preferredUrl ?? anyApkUrl ?? FALLBACK_APK_DOWNLOAD_URL,
+    assetSize: preferredUrl ? preferredSize : anyApkSize,
     releaseUrl,
   };
 }
@@ -119,10 +134,23 @@ export function toDownloadPercent(
   return Math.round(ratio * 100);
 }
 
-export function isApkFileSizeValid(size: number | null | undefined): boolean {
-  return (
-    typeof size === 'number' &&
-    Number.isFinite(size) &&
-    size >= MIN_APK_FILE_SIZE_BYTES
-  );
+export function isApkFileSizeValid(
+  size: number | null | undefined,
+  expectedSize?: number | null,
+): boolean {
+  if (
+    typeof size !== 'number' ||
+    !Number.isFinite(size) ||
+    size < MIN_APK_FILE_SIZE_BYTES
+  ) {
+    return false;
+  }
+  if (
+    typeof expectedSize === 'number' &&
+    Number.isFinite(expectedSize) &&
+    expectedSize >= MIN_APK_FILE_SIZE_BYTES
+  ) {
+    return size === expectedSize;
+  }
+  return true;
 }

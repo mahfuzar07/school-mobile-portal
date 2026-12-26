@@ -774,5 +774,8 @@
   "Could not download the update. Check your connection and try again.": "আপডেট ডাউনলোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
   "Could not open the installer. You can download the update in your browser.": "ইনস্টলার খোলা যায়নি। আপনি ব্রাউজারে আপডেটটি ডাউনলোড করতে পারেন।",
   "Download in browser": "ব্রাউজারে ডাউনলোড করুন",
-  "Keep the app open. The Android installer will open automatically when the download finishes.": "অ্যাপটি খোলা রাখুন। ডাউনলোড শেষ হলে Android ইনস্টলার স্বয়ংক্রিয়ভাবে খুলে যাবে।"
+  "Keep the app open. The Android installer will open automatically when the download finishes.": "অ্যাপটি খোলা রাখুন। ডাউনলোড শেষ হলে Android ইনস্টলার স্বয়ংক্রিয়ভাবে খুলে যাবে।",
+  "Install Now": "এখনই ইনস্টল করুন",
+  "Update downloaded and ready to install.": "আপডেট ডাউনলোড সম্পন্ন হয়েছে এবং ইনস্টলের জন্য প্রস্তুত।",
+  "Installation did not complete. If you just allowed install permission, tap Install Now. If switching from an older test build, uninstall the old app first and install from your browser.": "ইনস্টলেশন সম্পন্ন হয়নি। আপনি যদি মাত্র ইনস্টল অনুমতি দিয়ে থাকেন, তাহলে 'এখনই ইনস্টল করুন' ট্যাপ করুন। পুরোনো টেস্ট ভার্সন থেকে আপডেট করলে আগের অ্যাপটি আনইনস্টল করে ব্রাউজার থেকে ইনস্টল করুন।"
 }
