@@ -25,16 +25,20 @@ export type PushPermissionStatus =
 
 export function configureNotificationPresentation(): void {
   if (!handlerConfigured) {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowAlert: true,
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: true,
-      }),
-    });
-    handlerConfigured = true;
+    try {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowAlert: true,
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: true,
+        }),
+      });
+      handlerConfigured = true;
+    } catch {
+      // Notification handler may be unavailable in older/unconfigured runtimes.
+    }
   }
 }
 

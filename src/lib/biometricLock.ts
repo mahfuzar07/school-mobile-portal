@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import * as SecureStore from 'expo-secure-store';
 
 const BIOMETRIC_LOCK_KEY = 'educore-biometric-lock-enabled-v1';
@@ -6,7 +7,10 @@ type LocalAuthModule = typeof import('expo-local-authentication');
 
 function loadLocalAuth(): LocalAuthModule | null {
   try {
-    // Loaded dynamically so older native binaries without the module degrade safely.
+    if (!requireOptionalNativeModule('ExpoLocalAuthentication')) {
+      return null;
+    }
+    // Loaded dynamically only when the native module is compiled into the binary.
     return require('expo-local-authentication') as LocalAuthModule;
   } catch {
     return null;

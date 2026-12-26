@@ -15,13 +15,6 @@
       "expo-notifications",
       "expo-sharing",
       "expo-font",
-      "expo-local-authentication",
-      [
-        "expo-location",
-        {
-          "locationWhenInUsePermission": "Projuktik School uses location to broadcast live school bus GPS coordinates for assigned drivers and transport managers."
-        }
-      ],
       [
         "expo-navigation-bar",
         {

@@ -21,17 +21,29 @@ import {
   WEBRTC_UNAVAILABLE,
   type CommunicationSignalData,
 } from './communicationCallMedia';
-import { useAuthStore } from '@/stores/useAuthStore';
 import {
   useCommunicationCallStore,
   type CommunicationCallUiState,
   type CommunicationCallUiStatus,
 } from '@/stores/useCommunicationCallStore';
+import type { MobileUser } from '@/types/portal';
 import type {
   CommunicationCallKind,
   CommunicationCallView,
   CommunicationIceServer,
 } from '@/types/communication';
+
+let currentCallUserProvider: () => MobileUser | null = () => null;
+
+/**
+ * Registers the current authenticated user getter without creating a circular
+ * import between useAuthStore -> communicationRealtime -> communicationCallManager.
+ */
+export function setCallCurrentUserProvider(
+  provider: () => MobileUser | null,
+): void {
+  currentCallUserProvider = provider;
+}
 
 export { getWebrtcModuleOrNull };
 
@@ -204,7 +216,7 @@ export function handleIncomingCallEvent(payload: unknown): void {
   const call = event?.call;
   if (!call?.id) return;
   // Never ring the caller's own phone on outbound or echoed self-call events.
-  if (isSelfInitiatedCall(call, useAuthStore.getState().user)) return;
+  if (isSelfInitiatedCall(call, currentCallUserProvider())) return;
   const state = currentState();
   if (state.status === 'incoming' && state.call?.id === call.id) return;
   if (state.status !== 'idle') {

@@ -1,6 +1,7 @@
+import { requireOptionalNativeModule } from 'expo';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, UIManager, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { ExternalLink, MapPin, Navigation, Radio, RefreshCw } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
@@ -23,17 +24,20 @@ type WebViewComponentType = React.ComponentType<{
   style?: Record<string, unknown>;
 }>;
 
-let CachedWebView: WebViewComponentType | null = null;
-try {
-  // Loaded dynamically AND verified against UIManager so older APK runtimes
-  // without native RNCWebView linked never crash and degrade to Google Maps fallback.
-  const hasNativeWebView = Boolean(UIManager.getViewManagerConfig?.('RNCWebView'));
-  if (hasNativeWebView) {
+let resolvedWebView: WebViewComponentType | null | undefined;
+function loadWebViewComponent(): WebViewComponentType | null {
+  if (resolvedWebView !== undefined) return resolvedWebView;
+  try {
+    if (!requireOptionalNativeModule('RNCWebViewModule')) {
+      resolvedWebView = null;
+      return null;
+    }
     const mod = require('react-native-webview') as { WebView?: WebViewComponentType };
-    CachedWebView = mod.WebView ?? null;
+    resolvedWebView = mod.WebView ?? null;
+  } catch {
+    resolvedWebView = null;
   }
-} catch {
-  CachedWebView = null;
+  return resolvedWebView;
 }
 
 interface LiveBusMapCardProps {
@@ -51,6 +55,7 @@ export function LiveBusMapCard({
 }: LiveBusMapCardProps) {
   const { t } = useTranslation();
   const webViewRef = useRef<{ injectJavaScript?: (script: string) => void }>(null);
+  const WebViewComponent = useMemo(() => loadWebViewComponent(), []);
   const hasCoords = Boolean(
     location && isValidGpsCoords(location.latitude, location.longitude),
   );
@@ -98,9 +103,9 @@ export function LiveBusMapCard({
 
       {hasCoords && location ? (
         <>
-          {CachedWebView ? (
+          {WebViewComponent ? (
             <View className="h-56 overflow-hidden rounded-2xl border border-canvas-border dark:border-white/10">
-              <CachedWebView
+              <WebViewComponent
                 ref={webViewRef}
                 originWhitelist={['*']}
                 source={{ html: initialHtml }}

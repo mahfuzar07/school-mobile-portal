@@ -1,3 +1,4 @@
+import { requireOptionalNativeModule } from 'expo';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -21,6 +22,9 @@ type ExpoLocationModule = typeof import('expo-location');
 
 function loadExpoLocation(): ExpoLocationModule | null {
   try {
+    if (!requireOptionalNativeModule('ExpoLocation')) {
+      return null;
+    }
     return require('expo-location') as ExpoLocationModule;
   } catch {
     return null;

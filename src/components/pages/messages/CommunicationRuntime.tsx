@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { ensureFreshAccessToken } from '@/lib/apiClient';
+import { setCallCurrentUserProvider } from '@/lib/communicationCallManager';
 import { communicationEvents } from '@/lib/communicationEvents';
 import {
   ensureCommunicationRealtimeConnected,
@@ -55,9 +56,14 @@ export default function CommunicationRuntime() {
 
   useEffect(() => {
     let stopped = false;
+    setCallCurrentUserProvider(() => useAuthStore.getState().user);
     configureNotificationPresentation();
     void ensureNotificationChannels();
-    startCommunicationRealtime();
+    try {
+      startCommunicationRealtime();
+    } catch {
+      // Realtime initialization must never crash app startup.
+    }
 
     const offNotification = communicationEvents.on<RealtimeNotificationPayload>(
       'notification:new',
@@ -149,18 +155,27 @@ export default function CommunicationRuntime() {
       }
     };
 
-    const responseSub = Notifications.addNotificationResponseReceivedListener(
-      (response) => {
-        navigateFromNotification(response.notification.request.content.data);
-      },
-    );
+    let responseSub: { remove: () => void } | null = null;
+    try {
+      responseSub = Notifications.addNotificationResponseReceivedListener(
+        (response) => {
+          navigateFromNotification(response.notification.request.content.data);
+        },
+      );
+    } catch {
+      responseSub = null;
+    }
 
-    void Notifications.getLastNotificationResponseAsync()
-      .then((response) => {
-        if (stopped || !response) return;
-        navigateFromNotification(response.notification.request.content.data);
-      })
-      .catch(() => undefined);
+    try {
+      void Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (stopped || !response) return;
+          navigateFromNotification(response.notification.request.content.data);
+        })
+        .catch(() => undefined);
+    } catch {
+      // Ignore unavailable notification response API on older runtimes.
+    }
 
     const appStateSub = AppState.addEventListener('change', (state) => {
       if (state !== 'active' || stopped) return;
@@ -173,7 +188,7 @@ export default function CommunicationRuntime() {
       stopped = true;
       offNotification();
       offChatMessage();
-      responseSub.remove();
+      responseSub?.remove();
       appStateSub.remove();
       stopCommunicationRealtime();
     };

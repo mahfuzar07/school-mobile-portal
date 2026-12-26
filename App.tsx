@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeInRight } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import * as SecureStore from 'expo-secure-store';
 import { StatusBar } from 'expo-status-bar';
+import { AppErrorBoundary } from '@/components/common/AppErrorBoundary';
 import AppUpdateModal from '@/components/common/AppUpdateModal';
 import { BiometricLockOverlay } from '@/components/common/BiometricLockOverlay';
 import ToastBanner from '@/components/common/ToastBanner';
@@ -90,7 +91,10 @@ function RootShell({ fontsReady }: { fontsReady: boolean }) {
     void initializeAppLanguage().finally(() => setLanguageReady(true));
     void bootstrap().finally(() => {
       const authed = useAuthStore.getState().status === 'authenticated';
-      void useBiometricLockStore.getState().hydrate(authed);
+      void useBiometricLockStore
+        .getState()
+        .hydrate(authed)
+        .catch(() => undefined);
     });
     void hydrateTheme();
     let cancelled = false;
@@ -356,11 +360,13 @@ export default function App() {
   ]);
 
   return (
-    <SafeAreaProvider>
-      <QueryProvider>
-        <SystemNavigationBar />
-        <RootShell fontsReady={fontsLoaded || Boolean(fontError)} />
-      </QueryProvider>
-    </SafeAreaProvider>
+    <AppErrorBoundary>
+      <SafeAreaProvider>
+        <QueryProvider>
+          <SystemNavigationBar />
+          <RootShell fontsReady={fontsLoaded || Boolean(fontError)} />
+        </QueryProvider>
+      </SafeAreaProvider>
+    </AppErrorBoundary>
   );
 }
