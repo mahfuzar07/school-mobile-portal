@@ -3,7 +3,7 @@ import AcademicScreen from '@/components/pages/academic/AcademicScreen';
 import AdminWorkspaceScreen from '@/components/pages/admin/AdminWorkspaceScreen';
 import AiAssistantScreen from '@/components/pages/ai/AiAssistantScreen';
 import AttendanceScreen from '@/components/pages/attendance/AttendanceScreen';
-import CalendarScreen from '@/components/pages/calendar/CalendarScreen';
+import EventsNoticesScreen from '@/components/pages/calendar/EventsNoticesScreen';
 import CampusServicesScreen from '@/components/pages/campus/CampusServicesScreen';
 import CertificatesScreen from '@/components/pages/certificates/CertificatesScreen';
 import FeesScreen from '@/components/pages/fees/FeesScreen';
@@ -12,10 +12,8 @@ import HomeworkScreen from '@/components/pages/homework/HomeworkScreen';
 import LearningScreen from '@/components/pages/learning/LearningScreen';
 import LeavesScreen from '@/components/pages/leaves/LeavesScreen';
 import MessagesScreen from '@/components/pages/messages/MessagesScreen';
-import NoticesScreen from '@/components/pages/notices/NoticesScreen';
 import NotificationsScreen from '@/components/pages/notices/NotificationsScreen';
 import ProfileScreen from '@/components/pages/profile/ProfileScreen';
-import PtmScreen from '@/components/pages/ptm/PtmScreen';
 import SettingsScreen from '@/components/pages/profile/SettingsScreen';
 import QuizzesScreen from '@/components/pages/quizzes/QuizzesScreen';
 import ResultsScreen from '@/components/pages/results/ResultsScreen';
@@ -26,7 +24,6 @@ import TeacherHomeworkScreen from '@/components/pages/teacher/TeacherHomeworkScr
 import TeacherLearningScreen from '@/components/pages/teacher/TeacherLearningScreen';
 import TeacherLessonPlansScreen from '@/components/pages/teacher/TeacherLessonPlansScreen';
 import TeacherLeavesScreen from '@/components/pages/teacher/TeacherLeavesScreen';
-import TeacherPtmScreen from '@/components/pages/teacher/TeacherPtmScreen';
 import TeacherQuizzesScreen from '@/components/pages/teacher/TeacherQuizzesScreen';
 import TeacherWorkspaceScreen from '@/components/pages/teacher/TeacherWorkspaceScreen';
 import TimetableScreen from '@/components/pages/timetable/TimetableScreen';
@@ -62,7 +59,7 @@ export function ScreenRegistry({
     case 'message':
       return <MessagesScreen />;
     case 'calendar':
-      return <CalendarScreen />;
+      return <EventsNoticesScreen key="hub-calendar" initialTab="calendar" />;
     case 'academic':
       return <AcademicScreen onNavigate={onNavigate} />;
     case 'attendance':
@@ -82,7 +79,7 @@ export function ScreenRegistry({
     case 'campus':
       return <CampusServicesScreen />;
     case 'ptm':
-      return <PtmScreen />;
+      return <EventsNoticesScreen key="hub-ptm" initialTab="ptm" />;
     case 'certificates':
       return <CertificatesScreen />;
     case 'teacher-attendance':
@@ -98,7 +95,7 @@ export function ScreenRegistry({
     case 'teacher-lesson-plans':
       return <TeacherLessonPlansScreen />;
     case 'teacher-ptm':
-      return <TeacherPtmScreen />;
+      return <EventsNoticesScreen key="hub-teacher-ptm" initialTab="ptm" />;
     case 'driver-gps':
       return <DriverGpsScreen />;
     case 'teacher-quizzes':
@@ -106,7 +103,7 @@ export function ScreenRegistry({
     case 'fees':
       return <FeesScreen />;
     case 'notices':
-      return <NoticesScreen />;
+      return <EventsNoticesScreen key="hub-notices" initialTab="notices" />;
     case 'notifications':
       return <NotificationsScreen onBack={onGoBack} />;
     case 'profile':

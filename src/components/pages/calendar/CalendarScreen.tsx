@@ -33,7 +33,7 @@ interface UnifiedCalendarItem {
   notice?: PublicSchoolNotice;
 }
 
-export default function CalendarScreen() {
+export default function CalendarScreen({ embedded = false }: { embedded?: boolean }) {
   const { t, i18n } = useTranslation();
   const weekdays = useMemo(
     () =>
@@ -176,10 +176,12 @@ export default function CalendarScreen() {
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
-      <ScreenHeader
-        title="Calendar"
-        onBackPress={() => goBack(userType)}
-      />
+      {!embedded ? (
+        <ScreenHeader
+          title="Calendar"
+          onBackPress={() => goBack(userType)}
+        />
+      ) : null}
 
       <ScrollView
         className="flex-1 px-5 pt-4"

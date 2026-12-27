@@ -16,7 +16,7 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PublicSchoolNotice } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
-export default function NoticesScreen() {
+export default function NoticesScreen({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const [filter, setFilter] = useState<'ALL' | 'NOTICE' | 'EVENT'>('ALL');
   const openModal = useLayoutStore((s) => s.openModal);
@@ -40,10 +40,12 @@ export default function NoticesScreen() {
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
-      <ScreenHeader
-        title="Notices & Events"
-        onBackPress={() => goBack(userType)}
-      />
+      {!embedded ? (
+        <ScreenHeader
+          title="Notices & Events"
+          onBackPress={() => goBack(userType)}
+        />
+      ) : null}
 
       <View className="flex-row gap-2 px-5 pt-4">
         {(['ALL', 'NOTICE', 'EVENT'] as const).map((tab) => {

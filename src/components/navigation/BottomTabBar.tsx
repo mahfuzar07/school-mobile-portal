@@ -4,7 +4,6 @@ import { Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import {
-  Bell,
   BookOpen,
   CalendarCheck,
   CalendarDays,
@@ -50,8 +49,8 @@ const TEACHER_TABS: TabDefinition[] = [
 const ADMIN_TABS: TabDefinition[] = [
   { key: 'home', label: 'Executive', Icon: ShieldCheck },
   { key: 'teacher-leaves', label: 'Leaves', Icon: NotebookPen },
-  { key: 'notices', label: 'Notices', Icon: Bell },
-  { key: 'calendar', label: 'Calendar', Icon: CalendarDays },
+  { key: 'calendar', label: 'Events', Icon: CalendarDays },
+  { key: 'message', label: 'Chats', Icon: MessageSquare },
   { key: 'profile', label: 'Profile', Icon: User },
 ];
 
@@ -91,7 +90,13 @@ export function BottomTabBar({
       accessibilityRole="tablist"
     >
       {tabs.map(({ key, label, Icon }) => {
-        const active = activeTab === key;
+        const active =
+          key === 'calendar'
+            ? activeTab === 'calendar' ||
+              activeTab === 'notices' ||
+              activeTab === 'ptm' ||
+              activeTab === 'teacher-ptm'
+            : activeTab === key;
         const color = active
           ? isDark
             ? PORTAL_COLORS.primary

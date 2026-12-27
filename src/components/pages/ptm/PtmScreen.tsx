@@ -22,7 +22,7 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 import type { PtmPortalSlot } from '@/types/portal';
 
-export default function PtmScreen() {
+export default function PtmScreen({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const userType = useAuthStore((s) => s.user?.type);
   const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
@@ -88,10 +88,12 @@ export default function PtmScreen() {
 
   return (
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
-      <ScreenHeader
-        title="PTM Meetings"
-        onBackPress={() => goBack(userType)}
-      />
+      {!embedded ? (
+        <ScreenHeader
+          title="PTM Meetings"
+          onBackPress={() => goBack(userType)}
+        />
+      ) : null}
       <View className="px-5 pt-3">
         <Tabs
           items={[

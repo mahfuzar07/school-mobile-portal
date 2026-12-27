@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAppData } from '@/hooks/use-appdata';
 import { apiRequest } from '@/lib/apiClient';
 import { communicationErrorKey, policyDenialKey } from '@/lib/communication-helpers';
 import { communicationEvents } from '@/lib/communicationEvents';
@@ -23,9 +22,9 @@ import type {
   CommunicationConversationView,
   CommunicationMe,
 } from '@/types/communication';
-import type { ChatTeacher, PublicSchoolNotice, SchoolConversation } from '@/types/portal';
+import type { ChatTeacher, SchoolConversation } from '@/types/portal';
 
-export type MessagesTab = 'Chats' | 'Contacts' | 'Calls' | 'Notices';
+export type MessagesTab = 'Chats' | 'Contacts' | 'Calls';
 
 export function useMessagesController() {
   const { t } = useTranslation();
@@ -89,12 +88,6 @@ export function useMessagesController() {
     queryFn: () => apiRequest<ChatTeacher[]>(apiEndpoint.chat.teachers),
     enabled: useLegacyFallback && user?.type !== 'TEACHER',
     staleTime: 60_000,
-  });
-
-  const noticesQuery = useAppData<PublicSchoolNotice, 'array'>({
-    key: 'portal-published-notices',
-    api: apiEndpoint.portal.notices,
-    responseType: 'array',
   });
 
   useEffect(() => {
@@ -164,14 +157,6 @@ export function useMessagesController() {
       return `${c.peer?.displayName ?? ''} ${c.kind} ${c.status}`.toLowerCase().includes(query);
     });
   }, [callsQuery.data?.calls, query]);
-
-  const filteredNotices = useMemo(() => {
-    const list = noticesQuery.data ?? [];
-    return list.filter((n) => {
-      if (!query) return true;
-      return `${n.title} ${n.content}`.toLowerCase().includes(query);
-    });
-  }, [noticesQuery.data, query]);
 
   const openContactChat = useCallback(
     async (contact: CommunicationContactView) => {
@@ -276,10 +261,6 @@ export function useMessagesController() {
   );
 
   const refetchCurrent = useCallback(async () => {
-    if (tab === 'Notices') {
-      await noticesQuery.refetch();
-      return;
-    }
     if (useLegacyFallback) {
       await Promise.all([
         legacyConversationsQuery.refetch(),
@@ -297,7 +278,6 @@ export function useMessagesController() {
   }, [
     tab,
     useLegacyFallback,
-    noticesQuery,
     legacyConversationsQuery,
     legacyTeachersQuery,
     user?.type,
@@ -311,42 +291,33 @@ export function useMessagesController() {
       ? legacyConversationsQuery.isLoading
       : tab === 'Contacts'
         ? legacyTeachersQuery.isLoading
-        : tab === 'Notices'
-          ? noticesQuery.isLoading
-          : false
+        : false
     : tab === 'Chats'
       ? conversationsQuery.isLoading || meQuery.isLoading
       : tab === 'Contacts'
         ? contactsQuery.isLoading
-        : tab === 'Calls'
-          ? callsQuery.isLoading
-          : noticesQuery.isLoading;
+        : callsQuery.isLoading;
 
   const currentError = useLegacyFallback
     ? tab === 'Chats'
       ? legacyConversationsQuery.error?.message ?? null
       : tab === 'Contacts'
         ? legacyTeachersQuery.error?.message ?? null
-        : tab === 'Notices'
-          ? noticesQuery.error?.message ?? null
-          : null
+        : null
     : tab === 'Chats'
       ? conversationsQuery.error?.message ?? meQuery.error?.message ?? null
       : tab === 'Contacts'
         ? contactsQuery.error?.message ?? null
-        : tab === 'Calls'
-          ? isCommunicationServerError(callsQuery.error)
-            ? null
-            : callsQuery.error?.message ?? null
-          : noticesQuery.error?.message ?? null;
+        : isCommunicationServerError(callsQuery.error)
+          ? null
+          : callsQuery.error?.message ?? null;
 
   const isFetching =
     contactsQuery.isFetching ||
     conversationsQuery.isFetching ||
     callsQuery.isFetching ||
     legacyConversationsQuery.isFetching ||
-    legacyTeachersQuery.isFetching ||
-    noticesQuery.isFetching;
+    legacyTeachersQuery.isFetching;
 
   const callsUnavailable = useLegacyFallback || isCommunicationServerError(callsQuery.error);
 
@@ -370,7 +341,6 @@ export function useMessagesController() {
     filteredLegacyTeachers,
     filteredContacts,
     filteredCalls,
-    filteredNotices,
     currentLoading,
     currentError,
     isFetching,

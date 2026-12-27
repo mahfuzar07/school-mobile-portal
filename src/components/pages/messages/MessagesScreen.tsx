@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { Tabs } from '@/components/ui/tabs';
 import { useMessagesController, type MessagesTab } from '@/hooks/use-messages-controller';
-import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import {
   communicationActorLastSeen,
@@ -25,13 +24,16 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import ChatRoomScreen from './ChatRoomScreen';
 import { LegacyConversationRow, LegacyTeacherRow } from './LegacyMessagesList';
 import LegacySchoolChatRoom from './LegacySchoolChatRoom';
-import { CallRow, ContactRow, ConversationRow, NoticeRow } from './MessageListItems';
+import { CallRow, ContactRow, ConversationRow } from './MessageListItems';
 
-const TABS: MessagesTab[] = ['Chats', 'Contacts', 'Calls', 'Notices'];
+const TAB_ITEMS: Array<{ value: MessagesTab; label: string }> = [
+  { value: 'Chats', label: 'Chats' },
+  { value: 'Contacts', label: 'Contacts' },
+  { value: 'Calls', label: 'Call History' },
+];
 
 export default function MessagesScreen() {
   const { t } = useTranslation();
-  const openModal = useLayoutStore((s) => s.openModal);
   const setChatRoomHandler = useMobileNavigationStore((s) => s.setChatRoomHandler);
   const c = useMessagesController();
 
@@ -82,15 +84,6 @@ export default function MessagesScreen() {
       />
     );
   }
-
-  const displayName =
-    c.user?.type === 'TEACHER'
-      ? `${c.user.firstName ?? ''} ${c.user.lastName ?? ''}`.trim() || t('Teacher')
-      : c.user?.type === 'PARENT'
-        ? c.user.parentProfile?.fullName ?? t('Parent')
-        : c.user?.studentProfile
-          ? `${c.user.studentProfile.firstName} ${c.user.studentProfile.lastName}`
-          : t('Student');
 
   const refreshControl = (
     <RefreshControl
@@ -217,53 +210,33 @@ export default function MessagesScreen() {
       );
     }
 
-    if (c.tab === 'Calls') {
-      if (c.callsUnavailable) {
-        return (
-          <View className="px-5 pt-4">
-            <AppCard className="items-center gap-2.5 py-8">
-              <View className="h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/12">
-                <Phone size={22} color={PORTAL_COLORS.sky} />
-              </View>
-              <Text className="text-center text-sm font-bold text-navy dark:text-slate-100">
-                {t('Calls coming soon')}
-              </Text>
-              <Text className="max-w-[260px] text-center text-xs leading-5 text-navy-muted dark:text-slate-400">
-                {t('Voice & video calls will appear once enabled by your school.')}
-              </Text>
-            </AppCard>
-          </View>
-        );
-      }
+    if (c.callsUnavailable) {
       return (
-        <FlatList
-          data={c.filteredCalls}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={listStyle}
-          initialNumToRender={12}
-          windowSize={5}
-          refreshControl={refreshControl}
-          renderItem={({ item }) => <CallRow call={item} />}
-          ListEmptyComponent={<EmptyState emptyText="No calls yet." />}
-        />
+        <View className="px-5 pt-4">
+          <AppCard className="items-center gap-2.5 py-8">
+            <View className="h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/12">
+              <Phone size={22} color={PORTAL_COLORS.sky} />
+            </View>
+            <Text className="text-center text-sm font-bold text-navy dark:text-slate-100">
+              {t('Calls coming soon')}
+            </Text>
+            <Text className="max-w-[260px] text-center text-xs leading-5 text-navy-muted dark:text-slate-400">
+              {t('Voice & video calls will appear once enabled by your school.')}
+            </Text>
+          </AppCard>
+        </View>
       );
     }
-
     return (
       <FlatList
-        data={c.filteredNotices}
+        data={c.filteredCalls}
         keyExtractor={(item) => item.id}
         contentContainerStyle={listStyle}
         initialNumToRender={12}
         windowSize={5}
         refreshControl={refreshControl}
-        renderItem={({ item }) => (
-          <NoticeRow
-            notice={item}
-            onPress={() => openModal({ modalType: 'notice-detail', modalData: item })}
-          />
-        )}
-        ListEmptyComponent={<EmptyState emptyText="No published notices found." />}
+        renderItem={({ item }) => <CallRow call={item} />}
+        ListEmptyComponent={<EmptyState emptyText="No calls yet." />}
       />
     );
   };
@@ -272,7 +245,6 @@ export default function MessagesScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Messages"
-        avatarName={displayName}
       />
 
       <View className="gap-3 px-5 pt-4">
@@ -287,7 +259,7 @@ export default function MessagesScreen() {
         </View>
 
         <Tabs
-          items={TABS.map((item) => ({ value: item, label: item }))}
+          items={TAB_ITEMS}
           value={c.tab}
           onChange={c.setTab}
           accessibilityLabel="Message sections"

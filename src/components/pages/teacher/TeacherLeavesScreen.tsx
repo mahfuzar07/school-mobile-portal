@@ -2,8 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
   Pressable,
   RefreshControl,
+  ScrollView,
   View,
 } from 'react-native';
 import { TextInput } from '@/components/ui/AppTextInput';
@@ -237,108 +241,13 @@ export default function TeacherLeavesScreen() {
         ) : (
           <>
             <Pressable
-              onPress={() => setFormOpen((o) => !o)}
+              onPress={() => setFormOpen(true)}
               accessibilityRole="button"
-              className={`flex-row items-center justify-center gap-2 rounded-2xl py-3 active:opacity-85 ${
-                formOpen
-                  ? 'border border-canvas-border bg-white dark:border-white/10 dark:bg-navy-card'
-                  : 'bg-primary'
-              }`}
+              className="flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3 active:opacity-85"
             >
-              {formOpen ? (
-                <>
-                  <X size={16} color={PORTAL_COLORS.navyMuted} />
-                  <Text className="text-xs font-bold text-navy-muted dark:text-slate-300">
-                    {t('Close Form')}
-                  </Text>
-                </>
-              ) : (
-                <>
-                  <Plus size={16} color="#ffffff" />
-                  <Text className="text-xs font-bold text-white">{t('Apply for Leave')}</Text>
-                </>
-              )}
+              <Plus size={16} color="#ffffff" />
+              <Text className="text-xs font-bold text-white">{t('Apply for Leave')}</Text>
             </Pressable>
-            {formOpen ? (
-              <AppCard className="gap-3">
-                <Text className="text-sm font-bold text-navy dark:text-slate-100">
-                  {t('Request Leave')}
-                </Text>
-                <View className="flex-row flex-wrap gap-1.5">
-                  {CATEGORIES.map((cat) => {
-                    const active = category === cat;
-                    return (
-                      <Pressable
-                        key={cat}
-                        onPress={() => setCategory(cat)}
-                        className={`rounded-full border px-3 py-1.5 ${
-                          active
-                            ? 'border-primary bg-primary'
-                            : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
-                        }`}
-                      >
-                        <Text
-                          className={`text-[11px] font-semibold ${
-                            active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
-                          }`}
-                        >
-                          {t(cat)}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-                <View className="flex-row gap-2">
-                  <TextInput
-                    value={startsOn}
-                    onChangeText={setStartsOn}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#94a3b8"
-                    className="flex-1 rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
-                  />
-                  <TextInput
-                    value={endsOn}
-                    onChangeText={setEndsOn}
-                    placeholder="YYYY-MM-DD"
-                    placeholderTextColor="#94a3b8"
-                    className="flex-1 rounded-xl border border-canvas-border bg-canvas px-3 py-2 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
-                  />
-                </View>
-                <TextInput
-                  value={reason}
-                  onChangeText={setReason}
-                  placeholder={t('Reason for leave...')}
-                  placeholderTextColor="#94a3b8"
-                  multiline
-                  textAlignVertical="top"
-                  className="min-h-[72px] rounded-xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
-                />
-                <Pressable
-                  disabled={submitting}
-                  onPress={() => void submitMyLeave()}
-                  className="flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary py-3"
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#ffffff" />
-                  ) : (
-                    <>
-                      <Send size={14} color="#ffffff" />
-                      <Text className="text-xs font-bold text-white">
-                        {t('Submit Leave Request')}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-              </AppCard>
-            ) : (
-              <Pressable
-                onPress={() => setFormOpen(true)}
-                className="flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3"
-              >
-                <Plus size={16} color="#ffffff" />
-                <Text className="text-xs font-bold text-white">{t('Request Leave')}</Text>
-              </Pressable>
-            )}
 
             {myLeavesQuery.isLoading ? (
               <EmptyState loading />
@@ -365,6 +274,111 @@ export default function TeacherLeavesScreen() {
           </>
         )}
       </KeyboardAwareScrollView>
+
+      <Modal
+        visible={formOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => {
+          if (!submitting) setFormOpen(false);
+        }}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          className="flex-1 justify-end bg-black/50"
+        >
+          <Pressable
+            className="flex-1"
+            onPress={() => !submitting && setFormOpen(false)}
+          />
+          <View className="max-h-[88%] rounded-t-3xl border-t border-canvas-border bg-white pb-6 dark:border-white/10 dark:bg-navy-card">
+            <View className="flex-row items-center justify-between border-b border-canvas-border px-5 py-4 dark:border-white/10">
+              <Text className="text-base font-bold text-navy dark:text-slate-100">
+                {t('Apply for Leave')}
+              </Text>
+              <Pressable
+                disabled={submitting}
+                onPress={() => setFormOpen(false)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Close Form')}
+                className="h-9 w-9 items-center justify-center rounded-full bg-canvas active:opacity-80 dark:bg-white/10"
+              >
+                <X size={18} color={PORTAL_COLORS.navyMuted} />
+              </Pressable>
+            </View>
+            <ScrollView
+              contentContainerStyle={{ padding: 20, gap: 14 }}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View className="flex-row flex-wrap gap-1.5">
+                {CATEGORIES.map((cat) => {
+                  const active = category === cat;
+                  return (
+                    <Pressable
+                      key={cat}
+                      onPress={() => setCategory(cat)}
+                      className={`rounded-full border px-3 py-1.5 ${
+                        active
+                          ? 'border-primary bg-primary'
+                          : 'border-canvas-border bg-canvas dark:border-white/10 dark:bg-navy-dark'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11px] font-semibold ${
+                          active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
+                        }`}
+                      >
+                        {t(cat)}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View className="flex-row gap-2">
+                <TextInput
+                  value={startsOn}
+                  onChangeText={setStartsOn}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  className="flex-1 rounded-xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                />
+                <TextInput
+                  value={endsOn}
+                  onChangeText={setEndsOn}
+                  placeholder="YYYY-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  className="flex-1 rounded-xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+                />
+              </View>
+              <TextInput
+                value={reason}
+                onChangeText={setReason}
+                placeholder={t('Reason for leave...')}
+                placeholderTextColor="#94a3b8"
+                multiline
+                textAlignVertical="top"
+                className="min-h-[88px] rounded-xl border border-canvas-border bg-canvas px-3 py-2.5 text-xs text-navy dark:border-white/10 dark:bg-navy-dark dark:text-slate-100"
+              />
+              <Pressable
+                disabled={submitting}
+                onPress={() => void submitMyLeave()}
+                className="flex-row items-center justify-center gap-1.5 rounded-2xl bg-primary py-3.5 active:opacity-85"
+              >
+                {submitting ? (
+                  <ActivityIndicator color="#ffffff" />
+                ) : (
+                  <>
+                    <Send size={14} color="#ffffff" />
+                    <Text className="text-xs font-bold text-white">
+                      {t('Submit Leave Request')}
+                    </Text>
+                  </>
+                )}
+              </Pressable>
+            </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </KeyboardAwareView>
   );
 }

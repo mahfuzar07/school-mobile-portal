@@ -3,16 +3,13 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ArrowLeft, Bell, Menu, type LucideIcon } from 'lucide-react-native';
-import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Avatar } from './Avatar';
 import { useUnreadNotifications } from '@/hooks/use-unread-notifications';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
-import { useAuthStore } from '@/stores/useAuthStore';
 import { useMobileNavigationStore } from '@/stores/useMobileNavigationStore';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
-import type { PortalOverview } from '@/types/portal';
 
 interface ScreenHeaderProps {
   title: string;
@@ -73,38 +70,14 @@ export function ScreenHeader({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const isDark = useThemeStore((s) => s.isDark);
-  const user = useAuthStore((s) => s.user);
-  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
   const openScreen = useMobileNavigationStore((s) => s.openScreen);
   const openDrawer = useLayoutStore((s) => s.openDrawer);
-  const queryClient = useQueryClient();
   const unreadNotifications = useUnreadNotifications();
   const notificationCount = unreadCount ?? unreadNotifications.data ?? 0;
 
-  const cachedOverview = selectedStudentId
-    ? queryClient.getQueryData<PortalOverview>([
-        'portal-overview',
-        selectedStudentId,
-      ])
-    : undefined;
-
-  const linkedChild =
-    user?.parentProfile?.students?.find((c) => c.student.id === selectedStudentId) ??
-    user?.parentProfile?.students?.[0];
-
-  const fallbackName =
-    user?.type === 'TEACHER'
-      ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Teacher'
-      : cachedOverview?.student
-        ? `${cachedOverview.student.firstName} ${cachedOverview.student.lastName}`.trim()
-        : user?.studentProfile
-          ? `${user.studentProfile.firstName} ${user.studentProfile.lastName}`.trim()
-          : linkedChild
-            ? `${linkedChild.student.firstName} ${linkedChild.student.lastName}`.trim()
-            : user?.parentProfile?.fullName || null;
-
-  const resolvedAvatarName = avatarName ?? fallbackName;
-  const resolvedAvatarUrl = avatarUrl ?? cachedOverview?.student?.photoUrl ?? null;
+  // Only show the left avatar when a screen explicitly supplies avatarName (profile/greeting headers).
+  const resolvedAvatarName = avatarName?.trim() || null;
+  const resolvedAvatarUrl = avatarUrl ?? null;
 
   return (
     <View

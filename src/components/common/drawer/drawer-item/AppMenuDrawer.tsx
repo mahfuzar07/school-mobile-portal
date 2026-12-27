@@ -76,10 +76,8 @@ const STUDENT_SECTIONS: DrawerSection[] = [
     links: [
       { route: 'fees', label: 'Fees & Tuition', Icon: CreditCard, feature: 'finance' },
       { route: 'leaves', label: 'Leave Requests', Icon: NotebookPen },
-      { route: 'ptm', label: 'PTM Meetings', Icon: CalendarDays },
       { route: 'campus', label: 'Campus Services', Icon: Bus },
-      { route: 'calendar', label: 'Calendar', Icon: CalendarDays, feature: 'school_calendar' },
-      { route: 'notices', label: 'Notices & Events', Icon: Bell, feature: 'notices' },
+      { route: 'calendar', label: 'Events & Notices', Icon: CalendarDays },
       { route: 'message', label: 'Messages', Icon: MessageSquare, feature: 'live_chat' },
       { route: 'ai-assistant', label: 'AI Study Assistant', Icon: Sparkles },
     ],
@@ -109,7 +107,6 @@ const TEACHER_SECTIONS: DrawerSection[] = [
       { route: 'teacher-quizzes', label: 'Online Quizzes', Icon: Timer, feature: 'academics_learning' },
       { route: 'teacher-exams', label: 'Exams & Marks', Icon: Award, feature: 'academics_exams' },
       { route: 'teacher-leaves', label: 'Leave Requests', Icon: NotebookPen },
-      { route: 'teacher-ptm', label: 'PTM Schedule', Icon: CalendarDays },
       { route: 'driver-gps', label: 'Bus GPS Broadcaster', Icon: Bus, feature: 'transport' },
       { route: 'ai-assistant', label: 'AI Assistant', Icon: Sparkles },
     ],
@@ -117,8 +114,7 @@ const TEACHER_SECTIONS: DrawerSection[] = [
   {
     title: 'School',
     links: [
-      { route: 'calendar', label: 'Calendar', Icon: CalendarDays, feature: 'school_calendar' },
-      { route: 'notices', label: 'Notices & Events', Icon: Bell, feature: 'notices' },
+      { route: 'calendar', label: 'Events & Notices', Icon: CalendarDays },
       { route: 'message', label: 'Messages', Icon: MessageSquare, feature: 'live_chat' },
     ],
   },
@@ -137,8 +133,7 @@ const ADMIN_SECTIONS: DrawerSection[] = [
     title: 'Overview',
     links: [
       { route: 'home', label: 'Executive Dashboard', Icon: ShieldCheck },
-      { route: 'notices', label: 'Notices & Broadcasts', Icon: Bell, feature: 'notices' },
-      { route: 'calendar', label: 'School Calendar', Icon: CalendarDays, feature: 'school_calendar' },
+      { route: 'calendar', label: 'Events & Notices', Icon: CalendarDays },
     ],
   },
   {
@@ -148,7 +143,6 @@ const ADMIN_SECTIONS: DrawerSection[] = [
       { route: 'teacher-attendance', label: 'Attendance Register', Icon: CalendarCheck },
       { route: 'teacher-exams', label: 'Exams & Merit Lists', Icon: Award, feature: 'academics_exams' },
       { route: 'teacher-lesson-plans', label: 'Lesson Plans', Icon: BookOpen, feature: 'academics_learning' },
-      { route: 'teacher-ptm', label: 'PTM Schedule', Icon: CalendarDays },
       { route: 'driver-gps', label: 'Bus GPS Broadcaster', Icon: Bus, feature: 'transport' },
       { route: 'ai-assistant', label: 'AI Assistant', Icon: Sparkles },
     ],
@@ -309,7 +303,13 @@ export default function AppMenuDrawer() {
               {t(section.title)}
             </Text>
             {section.links.map(({ route, label, Icon }) => {
-              const active = activeTab === route;
+              const active =
+                route === 'calendar'
+                  ? activeTab === 'calendar' ||
+                    activeTab === 'notices' ||
+                    activeTab === 'ptm' ||
+                    activeTab === 'teacher-ptm'
+                  : activeTab === route;
               return (
                 <Pressable
                   key={route}

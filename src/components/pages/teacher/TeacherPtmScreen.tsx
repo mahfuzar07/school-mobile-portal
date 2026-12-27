@@ -21,7 +21,7 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import { getAppLocale } from '@/i18n';
 import type { PtmStaffSlot } from '@/types/portal';
 
-export default function TeacherPtmScreen() {
+export default function TeacherPtmScreen({ embedded = false }: { embedded?: boolean }) {
   const { t } = useTranslation();
   const userType = useAuthStore((s) => s.user?.type);
   const goBack = useMobileNavigationStore((s) => s.goBack);
@@ -118,10 +118,12 @@ export default function TeacherPtmScreen() {
 
   return (
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
-      <ScreenHeader
-        title="PTM Schedule"
-        onBackPress={() => goBack(userType)}
-      />
+      {!embedded ? (
+        <ScreenHeader
+          title="PTM Schedule"
+          onBackPress={() => goBack(userType)}
+        />
+      ) : null}
       <KeyboardAwareScrollView
         className="flex-1 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: 28, gap: 12 }}
