@@ -528,12 +528,35 @@ export interface PortalFeeInvoice {
     amount: string | number;
     dueDate: string;
   }>;
+  adjustments?: Array<{
+    id: string;
+    type: string;
+    amount: string | number;
+    reason?: string | null;
+  }>;
   receipts: Array<{
     id: string;
     receiptNumber: string;
     amount: string | number;
     receivedAt: string;
     paymentMethod: string;
+    reference?: string | null;
+    receivedByIntegration?: string | null;
+    paymentMethodRecord?: {
+      id: string;
+      code: string;
+      name: string;
+      type: 'MANUAL' | 'GATEWAY' | string;
+      provider: string | null;
+    } | null;
+    gatewayPayment?: {
+      id: string;
+      provider: string;
+      reference: string;
+      providerTransactionId: string | null;
+      status: string;
+      paidAt: string | null;
+    } | null;
   }>;
 }
 
@@ -558,6 +581,7 @@ export interface FeeGatewayMethod {
   code: string;
   name: string;
   provider: string | null;
+  instructions?: string | null;
 }
 
 export interface PublicSchoolNotice {

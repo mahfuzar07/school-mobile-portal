@@ -34,11 +34,20 @@ export interface FeeSessionGroup {
   feeHeads: FeeHeadTotal[];
 }
 
+export function getInvoiceAdjustmentTotal(invoice: PortalFeeInvoice): number {
+  const total = (invoice.adjustments ?? []).reduce(
+    (sum, item) => sum + Number(item.amount || 0),
+    0,
+  );
+  return Number(total.toFixed(2));
+}
+
 export function getInvoiceTotals(invoice: PortalFeeInvoice): FeeTotals {
   const billed = invoice.lines.reduce(
     (sum, line) => sum + Number(line.amount || 0),
     0,
   );
+  const adjusted = getInvoiceAdjustmentTotal(invoice);
   const paid = invoice.receipts.reduce(
     (sum, receipt) => sum + Number(receipt.amount || 0),
     0,
@@ -46,7 +55,7 @@ export function getInvoiceTotals(invoice: PortalFeeInvoice): FeeTotals {
   return {
     billed: Number(billed.toFixed(2)),
     paid: Number(paid.toFixed(2)),
-    balance: Number(Math.max(0, billed - paid).toFixed(2)),
+    balance: Number(Math.max(0, billed - adjusted - paid).toFixed(2)),
   };
 }
 
