@@ -1105,5 +1105,15 @@
   "A newer version of Projuktik School is ready. Your account and data will stay safe.": "প্রযুক্তিক স্কুলের একটি নতুন সংস্করণ প্রস্তুত। আপনার অ্যাকাউন্ট ও তথ্য সম্পূর্ণ নিরাপদ থাকবে।",
   "Call History": "কল হিস্ট্রি",
   "Events & Notices": "ইভেন্ট ও নোটিশ",
-  "PTM": "PTM"
+  "PTM": "PTM",
+  "Attachment": "সংযুক্তি",
+  "Attached": "সংযুক্ত",
+  "Ready": "প্রস্তুত",
+  "Remove": "সরান",
+  "Document": "ডকুমেন্ট",
+  "Uploading...": "আপলোড হচ্ছে...",
+  "Unable to download file.": "ফাইল ডাউনলোড করা যায়নি।",
+  "Unable to pick document.": "ডকুমেন্ট নির্বাচন করা যায়নি।",
+  "Tap to select a file": "ফাইল নির্বাচন করতে ট্যাপ করুন",
+  "PDF, DOC, DOCX, XLSX, JPG, PNG · Max 10 MB": "PDF, DOC, DOCX, XLSX, JPG, PNG · সর্বোচ্চ ১০ এমবি"
 }

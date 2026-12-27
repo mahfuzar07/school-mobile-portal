@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { X } from 'lucide-react-native';
+import { DocumentAttachmentCard } from '@/components/ui/DocumentAttachmentCard';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import type { PublicSchoolNotice } from '@/types/portal';
@@ -45,6 +46,17 @@ export default function NoticeDetailModal() {
           {notice.content}
         </Text>
       </ScrollView>
+
+      {notice.attachmentUrl ? (
+        <View className="mt-4">
+          <DocumentAttachmentCard
+            url={notice.attachmentUrl}
+            fileName={notice.attachmentName}
+            mimeType={notice.attachmentMimeType}
+            fileSizeBytes={notice.attachmentSizeBytes}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }

@@ -68,6 +68,10 @@ export interface PortalOverview {
     type: 'NOTICE' | 'EVENT';
     publishedAt: string | null;
     startsAt: string | null;
+    attachmentUrl?: string | null;
+    attachmentName?: string | null;
+    attachmentMimeType?: string | null;
+    attachmentSizeBytes?: number | null;
   }>;
 }
 
@@ -564,6 +568,10 @@ export interface PublicSchoolNotice {
   publishedAt: string | null;
   startsAt: string | null;
   endsAt: string | null;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentMimeType?: string | null;
+  attachmentSizeBytes?: number | null;
 }
 
 export interface ChatTeacher {
@@ -650,6 +658,10 @@ export interface PortalCalendarEvent {
   eventType: string;
   isHoliday: boolean;
   affectsAttendance: boolean;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentMimeType?: string | null;
+  attachmentSizeBytes?: number | null;
   academicSession?: { id: string; name: string } | null;
 }
 

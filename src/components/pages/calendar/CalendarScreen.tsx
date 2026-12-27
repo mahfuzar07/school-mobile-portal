@@ -2,9 +2,11 @@ import { useTranslation } from 'react-i18next';
 import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Palmtree } from 'lucide-react-native';
+import { Bell, CalendarDays, ChevronLeft, ChevronRight, Clock, Palmtree, Paperclip } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
+import { DocumentAttachmentCard } from '@/components/ui/DocumentAttachmentCard';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { getDocumentTypeMeta } from '@/lib/document-helpers';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { useAppData } from '@/hooks/use-appdata';
@@ -30,6 +32,10 @@ interface UnifiedCalendarItem {
   endsAt: string | null;
   eventType?: string;
   affectsAttendance?: boolean;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentMimeType?: string | null;
+  attachmentSizeBytes?: number | null;
   notice?: PublicSchoolNotice;
 }
 
@@ -87,6 +93,10 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
       endsAt: ev.endsOn,
       eventType: ev.eventType,
       affectsAttendance: ev.affectsAttendance,
+      attachmentUrl: ev.attachmentUrl,
+      attachmentName: ev.attachmentName,
+      attachmentMimeType: ev.attachmentMimeType,
+      attachmentSizeBytes: ev.attachmentSizeBytes,
     }));
     const fromNotices: UnifiedCalendarItem[] = notices.map((notice) => ({
       id: `notice:${notice.id}`,
@@ -95,6 +105,10 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
       kind: notice.type === 'EVENT' ? 'EVENT' : 'NOTICE',
       startsAt: notice.startsAt ?? notice.publishedAt,
       endsAt: notice.endsAt,
+      attachmentUrl: notice.attachmentUrl,
+      attachmentName: notice.attachmentName,
+      attachmentMimeType: notice.attachmentMimeType,
+      attachmentSizeBytes: notice.attachmentSizeBytes,
       notice,
     }));
     return [...fromCalendar, ...fromNotices].sort((a, b) => {
@@ -338,61 +352,80 @@ export default function CalendarScreen({ embedded = false }: { embedded?: boolea
           ) : filteredEvents.length ? (
             filteredEvents.map((item) => {
               const cardContent = (
-                <AppCard className="flex-row items-center gap-3 py-3.5">
-                  <View
-                    className={`h-11 w-11 items-center justify-center rounded-2xl ${
-                      item.kind === 'HOLIDAY'
-                        ? 'bg-rose-500/12'
-                        : 'bg-primary-soft dark:bg-white/10'
-                    }`}
-                  >
-                    {item.kind === 'HOLIDAY' ? (
-                      <Palmtree size={19} color="#e11d48" />
-                    ) : item.kind === 'EVENT' ? (
-                      <CalendarDays size={19} color={PORTAL_COLORS.primary} />
-                    ) : (
-                      <Bell size={18} color={PORTAL_COLORS.primary} />
-                    )}
-                  </View>
-                  <View className="flex-1 gap-1">
-                    <View className="flex-row items-center gap-1.5">
-                      <Text
-                        className={`text-[10px] font-semibold uppercase tracking-wider ${
-                          item.kind === 'HOLIDAY' ? 'text-rose-600 dark:text-rose-400' : 'text-primary'
-                        }`}
-                      >
-                        {t(
-                          item.kind === 'HOLIDAY'
-                            ? 'Holiday'
-                            : item.kind === 'EVENT'
-                              ? 'School event'
-                              : 'Notice',
-                        )}
-                      </Text>
+                <AppCard className="gap-3 py-3.5">
+                  <View className="flex-row items-center gap-3">
+                    <View
+                      className={`h-11 w-11 items-center justify-center rounded-2xl ${
+                        item.kind === 'HOLIDAY'
+                          ? 'bg-rose-500/12'
+                          : 'bg-primary-soft dark:bg-white/10'
+                      }`}
+                    >
                       {item.kind === 'HOLIDAY' ? (
-                        <StatusBadge label="Off day" tone="danger" />
+                        <Palmtree size={19} color="#e11d48" />
+                      ) : item.kind === 'EVENT' ? (
+                        <CalendarDays size={19} color={PORTAL_COLORS.primary} />
+                      ) : (
+                        <Bell size={18} color={PORTAL_COLORS.primary} />
+                      )}
+                    </View>
+                    <View className="flex-1 gap-1">
+                      <View className="flex-row items-center gap-1.5">
+                        <Text
+                          className={`text-[10px] font-semibold uppercase tracking-wider ${
+                            item.kind === 'HOLIDAY' ? 'text-rose-600 dark:text-rose-400' : 'text-primary'
+                          }`}
+                        >
+                          {t(
+                            item.kind === 'HOLIDAY'
+                              ? 'Holiday'
+                              : item.kind === 'EVENT'
+                                ? 'School event'
+                                : 'Notice',
+                          )}
+                        </Text>
+                        {item.kind === 'HOLIDAY' ? (
+                          <StatusBadge label="Off day" tone="danger" />
+                        ) : null}
+                        {item.notice && item.attachmentUrl ? (
+                          <View className="flex-row items-center gap-1 rounded-full bg-primary-soft px-2 py-0.5 dark:bg-white/10">
+                            <Paperclip size={10} color={PORTAL_COLORS.primary} />
+                            <Text className="text-[9.5px] font-semibold text-primary">
+                              {getDocumentTypeMeta(item.attachmentName, item.attachmentMimeType).extLabel}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      <Text numberOfLines={1} className="text-sm font-semibold text-navy dark:text-slate-100">
+                        {item.title}
+                      </Text>
+                      {item.description && !item.notice ? (
+                        <Text numberOfLines={2} className="text-[11px] text-navy-muted dark:text-slate-400">
+                          {item.description}
+                        </Text>
+                      ) : null}
+                      {item.startsAt ? (
+                        <View className="flex-row items-center gap-1">
+                          <Clock size={12} color={PORTAL_COLORS.navyMuted} />
+                          <Text className="text-[11px] text-navy-muted dark:text-slate-400">
+                            {new Date(item.startsAt).toLocaleDateString(getAppLocale())}
+                            {item.endsAt && item.endsAt.slice(0, 10) !== item.startsAt.slice(0, 10)
+                              ? ` – ${new Date(item.endsAt).toLocaleDateString(getAppLocale())}`
+                              : ''}
+                          </Text>
+                        </View>
                       ) : null}
                     </View>
-                    <Text numberOfLines={1} className="text-sm font-semibold text-navy dark:text-slate-100">
-                      {item.title}
-                    </Text>
-                    {item.description && !item.notice ? (
-                      <Text numberOfLines={2} className="text-[11px] text-navy-muted dark:text-slate-400">
-                        {item.description}
-                      </Text>
-                    ) : null}
-                    {item.startsAt ? (
-                      <View className="flex-row items-center gap-1">
-                        <Clock size={12} color={PORTAL_COLORS.navyMuted} />
-                        <Text className="text-[11px] text-navy-muted dark:text-slate-400">
-                          {new Date(item.startsAt).toLocaleDateString(getAppLocale())}
-                          {item.endsAt && item.endsAt.slice(0, 10) !== item.startsAt.slice(0, 10)
-                            ? ` – ${new Date(item.endsAt).toLocaleDateString(getAppLocale())}`
-                            : ''}
-                        </Text>
-                      </View>
-                    ) : null}
                   </View>
+
+                  {!item.notice && item.attachmentUrl ? (
+                    <DocumentAttachmentCard
+                      url={item.attachmentUrl}
+                      fileName={item.attachmentName}
+                      mimeType={item.attachmentMimeType}
+                      fileSizeBytes={item.attachmentSizeBytes}
+                    />
+                  ) : null}
                 </AppCard>
               );
 

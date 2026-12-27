@@ -1,14 +1,9 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
-import {
-  Check,
-  Download,
-  FileText,
-  Image as ImageIcon,
-} from 'lucide-react-native';
-import { formatCommunicationBytes } from '@/lib/communication-helpers';
+import { Check } from 'lucide-react-native';
+import { Text } from '@/components/ui/AppText';
+import { DocumentAttachmentCard } from '@/components/ui/DocumentAttachmentCard';
 import { getAppLocale } from '@/i18n';
 import type {
   CommunicationAttachmentView,
@@ -42,75 +37,40 @@ export default function ChatMessageBubble({
   const { t } = useTranslation();
   const attachment = message.attachment;
   const isDocument = message.type === 'DOCUMENT' && attachment;
-
   const mainTextColor = isMine ? 'text-white' : 'text-[#1e293b] dark:text-slate-100';
-  const docSubTextColor = isMine ? 'text-white/80' : 'text-[#64748b] dark:text-slate-400';
   const timeText = formatChatClockTime(message.createdAt);
 
   return (
     <View
-      className={`max-w-[82%] ${
+      className={`max-w-[86%] ${
         isMine ? 'self-end items-end' : 'self-start items-start'
       }`}
     >
       <View
-        className={`px-4 py-3 ${
+        className={`px-3.5 py-3 ${
           isMine
             ? 'rounded-[22px] rounded-br-[6px] bg-[#f26531]'
             : 'rounded-[22px] rounded-bl-[6px] bg-[#efeae3] dark:bg-[#1c2539]'
         }`}
       >
         {isDocument && attachment ? (
-          <Pressable
-            onPress={() => onDownload(attachment)}
-            disabled={downloading}
-            accessibilityRole="button"
-            accessibilityLabel={`${t('Download')} ${attachment.fileName}`}
-            className={`flex-row items-center gap-3 rounded-xl p-2.5 ${
-              isMine ? 'bg-white/15' : 'bg-white/80 dark:bg-white/10'
-            }`}
-          >
-            <View
-              className={`h-9 w-9 items-center justify-center rounded-lg ${
-                isMine ? 'bg-white/20' : 'bg-[#fdece1] dark:bg-navy-dark'
-              }`}
-            >
-              {attachment.mimeType.startsWith('image/') ? (
-                <ImageIcon
-                  size={18}
-                  color={isMine ? '#ffffff' : '#ea580c'}
-                />
-              ) : (
-                <FileText
-                  size={18}
-                  color={isMine ? '#ffffff' : '#ea580c'}
-                />
-              )}
-            </View>
-            <View className="min-w-0 flex-1">
-              <Text
-                numberOfLines={1}
-                className={`text-xs font-semibold ${mainTextColor}`}
-              >
-                {attachment.fileName}
-              </Text>
-              <Text className={`mt-0.5 text-[10px] ${docSubTextColor}`}>
-                {formatCommunicationBytes(attachment.sizeBytes)}
-                {' · '}
-                {downloading ? t('Downloading...') : t('Tap to download')}
-              </Text>
-            </View>
-            <Download
-              size={16}
-              color={isMine ? '#ffffff' : '#ea580c'}
+          <View className="min-w-[235px]">
+            <DocumentAttachmentCard
+              variant={isMine ? 'bubble-mine' : 'bubble-other'}
+              fileName={attachment.fileName}
+              mimeType={attachment.mimeType}
+              fileSizeBytes={attachment.sizeBytes}
+              authenticated
+              downloading={downloading}
+              onDownload={() => onDownload(attachment)}
             />
-          </Pressable>
+          </View>
         ) : null}
 
         {message.body ? (
           <Text
             className={`text-[14px] leading-[21px] ${mainTextColor} ${
-              isDocument ? 'mt-2' : ''
+              isDocument ? 'mt-2.5' : ''
             }`}
           >
             {message.body}

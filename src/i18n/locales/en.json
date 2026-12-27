@@ -1105,5 +1105,15 @@
   "A newer version of Projuktik School is ready. Your account and data will stay safe.": "A newer version of Projuktik School is ready. Your account and data will stay safe.",
   "Call History": "Call History",
   "Events & Notices": "Events & Notices",
-  "PTM": "PTM"
+  "PTM": "PTM",
+  "Attachment": "Attachment",
+  "Attached": "Attached",
+  "Ready": "Ready",
+  "Remove": "Remove",
+  "Document": "Document",
+  "Uploading...": "Uploading...",
+  "Unable to download file.": "Unable to download file.",
+  "Unable to pick document.": "Unable to pick document.",
+  "Tap to select a file": "Tap to select a file",
+  "PDF, DOC, DOCX, XLSX, JPG, PNG · Max 10 MB": "PDF, DOC, DOCX, XLSX, JPG, PNG · Max 10 MB"
 }

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/AppText';
-import { ChevronRight } from 'lucide-react-native';
+import { ChevronRight, Paperclip } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
+import { getDocumentTypeMeta } from '@/lib/document-helpers';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -118,11 +119,23 @@ export default function NoticesScreen({ embedded = false }: { embedded?: boolean
                 >
                   {item.content}
                 </Text>
-                <View className="flex-row items-center justify-end gap-0.5 pt-0.5">
-                  <Text className="text-[11px] font-semibold text-primary">
-                    {t('Read details')}
-                  </Text>
-                  <ChevronRight size={13} color={PORTAL_COLORS.primary} />
+                <View className="flex-row items-center justify-between pt-0.5">
+                  {item.attachmentUrl ? (
+                    <View className="flex-row items-center gap-1 rounded-full bg-primary-soft px-2.5 py-1 dark:bg-white/10">
+                      <Paperclip size={11} color={PORTAL_COLORS.primary} />
+                      <Text className="text-[10.5px] font-semibold text-primary">
+                        {getDocumentTypeMeta(item.attachmentName, item.attachmentMimeType).extLabel} · {t('Attachment')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <View />
+                  )}
+                  <View className="flex-row items-center gap-0.5">
+                    <Text className="text-[11px] font-semibold text-primary">
+                      {t('Read details')}
+                    </Text>
+                    <ChevronRight size={13} color={PORTAL_COLORS.primary} />
+                  </View>
                 </View>
               </AppCard>
             </Pressable>

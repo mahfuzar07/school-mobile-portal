@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { CalendarDays, ChevronRight, Megaphone } from 'lucide-react-native';
+import { CalendarDays, ChevronRight, Megaphone, Paperclip } from 'lucide-react-native';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { AppCard } from '@/components/ui/AppCard';
 import { Text } from '@/components/ui/AppText';
@@ -17,6 +17,10 @@ export interface HomeNoticeItem {
   type: 'NOTICE' | 'EVENT';
   publishedAt: string | null;
   startsAt?: string | null;
+  attachmentUrl?: string | null;
+  attachmentName?: string | null;
+  attachmentMimeType?: string | null;
+  attachmentSizeBytes?: number | null;
 }
 
 interface HomeLatestNoticesSectionProps {
@@ -163,6 +167,15 @@ export const HomeLatestNoticesSection = React.memo(
                       >
                         {preview}
                       </Text>
+                    ) : null}
+
+                    {notice.attachmentUrl ? (
+                      <View className="mt-0.5 flex-row items-center gap-1 self-start rounded-full bg-primary-soft px-2 py-0.5 dark:bg-white/10">
+                        <Paperclip size={10} color={PORTAL_COLORS.primary} />
+                        <Text className="text-[10px] font-semibold text-primary">
+                          {t('Attachment')}
+                        </Text>
+                      </View>
                     ) : null}
                   </View>
 
