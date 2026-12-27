@@ -18,16 +18,15 @@ import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import { formatChatDateDivider, getChatDateKey } from '@/lib/formatters';
 import {
-  COMMUNICATION_ATTACHMENT_MIMES,
   applyCommunicationSeenReceipt,
   callFeatureForKind,
   capabilityForFeature,
   communicationErrorKey,
   markOptimisticMessageFailed,
   mergeCommunicationMessages,
+  normalizeAttachmentSelection,
   policyDenialKey,
   removeOptimisticMessage,
-  validateAttachmentSelection,
 } from '@/lib/communication-helpers';
 import { communicationEvents } from '@/lib/communicationEvents';
 import {
@@ -390,13 +389,13 @@ export default function ChatRoomScreen({
     }
     try {
       const result = await DocumentPicker.getDocumentAsync({
-        type: COMMUNICATION_ATTACHMENT_MIMES,
+        type: '*/*',
         copyToCacheDirectory: true,
         multiple: false,
       });
       if (result.canceled || !result.assets?.length) return;
       const asset = result.assets[0];
-      const validation = validateAttachmentSelection({
+      const validation = normalizeAttachmentSelection({
         fileName: asset.name,
         mimeType: asset.mimeType,
         sizeBytes: asset.size,
@@ -412,13 +411,22 @@ export default function ChatRoomScreen({
         return;
       }
       setUploading(true);
-      const uploaded = await uploadCommunicationAttachment(conversation.id, {
-        uri: asset.uri,
-        name: asset.name,
-        mimeType: asset.mimeType,
-        size: asset.size,
-      });
+      const caption = text.trim();
+      const uploaded = await uploadCommunicationAttachment(
+        conversation.id,
+        {
+          uri: asset.uri,
+          name: validation.fileName,
+          mimeType: validation.mimeType,
+          size: asset.size,
+        },
+        caption || undefined,
+      );
+      if (caption) setText('');
       setMessages((prev) => mergeCommunicationMessages(prev, [uploaded]));
+      void queryClient.invalidateQueries({
+        queryKey: ['communication', 'conversations'],
+      });
     } catch (error) {
       showToast({ message: t(communicationErrorKey(error)), type: 'error' });
     } finally {

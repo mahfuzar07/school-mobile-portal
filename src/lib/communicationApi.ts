@@ -7,6 +7,7 @@ import {
   refreshSession,
 } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
+import { normalizeAttachmentSelection } from '@/lib/communication-helpers';
 import type {
   CommunicationAttachmentView,
   CommunicationMessageView,
@@ -34,13 +35,28 @@ function safeDownloadName(fileName: string): string {
 export async function uploadCommunicationAttachment(
   conversationId: string,
   asset: CommunicationUploadAsset,
+  caption?: string,
 ): Promise<CommunicationMessageView> {
+  await ensureFreshAccessToken();
+  const normalized = normalizeAttachmentSelection({
+    fileName: asset.name,
+    mimeType: asset.mimeType,
+    sizeBytes: asset.size,
+  });
+  const finalName = normalized.ok ? normalized.fileName : asset.name;
+  const finalMime = normalized.ok
+    ? normalized.mimeType
+    : asset.mimeType?.trim() || 'application/octet-stream';
+
   const form = new FormData();
   form.append('file', {
     uri: asset.uri,
-    name: asset.name,
-    type: asset.mimeType?.trim() || 'application/octet-stream',
+    name: finalName,
+    type: finalMime,
   } as unknown as Blob);
+  if (caption?.trim()) {
+    form.append('caption', caption.trim());
+  }
   const response = await apiRequest<{ message: CommunicationMessageView }>(
     apiEndpoint.communication.attachments(conversationId),
     { method: 'POST', body: form },

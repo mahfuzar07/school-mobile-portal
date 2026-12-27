@@ -21,7 +21,31 @@ export const COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION: Record<string, string> 
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
     '.png': 'image/png',
+    '.webp': 'image/webp',
   };
+
+const DEFAULT_EXTENSION_BY_MIME: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'application/msword': '.doc',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':
+    '.docx',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+};
+
+const MIME_ALIASES: Record<string, string> = {
+  'image/jpg': 'image/jpeg',
+  'application/x-pdf': 'application/pdf',
+  'application/acrobat': 'application/pdf',
+};
+
+const GENERIC_BINARY_MIMES = new Set([
+  '',
+  'application/octet-stream',
+  'binary/octet-stream',
+]);
 
 export const COMMUNICATION_ATTACHMENT_MIMES = [
   ...new Set(Object.values(COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION)),
@@ -109,35 +133,59 @@ export function callStatusLabelKey(status: CommunicationCallStatus): string {
   }
 }
 
+export function normalizeAttachmentSelection(input: {
+  fileName: string;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+}):
+  | { ok: true; fileName: string; mimeType: string }
+  | { ok: false; reason: 'type' | 'size' | 'empty' } {
+  const rawName = String(input.fileName ?? '').trim();
+  const rawMime = String(input.mimeType ?? '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+  const normalizedMime = MIME_ALIASES[rawMime] ?? rawMime;
+
+  let fileName = rawName || 'document';
+  const dot = fileName.lastIndexOf('.');
+  let extension = dot > 0 ? fileName.slice(dot).toLowerCase() : '';
+
+  if (!extension) {
+    const inferredExt = DEFAULT_EXTENSION_BY_MIME[normalizedMime];
+    if (!inferredExt) return { ok: false, reason: 'type' };
+    fileName = `${fileName}${inferredExt}`;
+    extension = inferredExt;
+  }
+
+  const expectedMime = COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION[extension];
+  if (!expectedMime) return { ok: false, reason: 'type' };
+
+  if (
+    !GENERIC_BINARY_MIMES.has(normalizedMime) &&
+    normalizedMime !== expectedMime
+  ) {
+    return { ok: false, reason: 'type' };
+  }
+
+  const size = input.sizeBytes;
+  if (typeof size === 'number' && Number.isFinite(size)) {
+    if (size <= 0) return { ok: false, reason: 'empty' };
+    if (size > COMMUNICATION_ATTACHMENT_MAX_BYTES) {
+      return { ok: false, reason: 'size' };
+    }
+  }
+
+  return { ok: true, fileName, mimeType: expectedMime };
+}
+
 export function validateAttachmentSelection(input: {
   fileName: string;
   mimeType?: string | null;
   sizeBytes?: number | null;
 }): { ok: true } | { ok: false; reason: 'type' | 'size' | 'empty' } {
-  const name = input.fileName.trim().toLowerCase();
-  const dot = name.lastIndexOf('.');
-  const extension = dot >= 0 ? name.slice(dot) : '';
-  const expectedMime = COMMUNICATION_ATTACHMENT_MIME_BY_EXTENSION[extension];
-  if (!expectedMime) return { ok: false, reason: 'type' };
-  const declared = input.mimeType?.trim().toLowerCase();
-  if (declared && declared !== expectedMime) {
-    if (
-      !(
-        (extension === '.jpg' || extension === '.jpeg') &&
-        declared === 'image/jpg'
-      )
-    ) {
-      return { ok: false, reason: 'type' };
-    }
-  }
-  const size = input.sizeBytes;
-  if (typeof size !== 'number' || !Number.isFinite(size) || size <= 0) {
-    return { ok: false, reason: 'empty' };
-  }
-  if (size > COMMUNICATION_ATTACHMENT_MAX_BYTES) {
-    return { ok: false, reason: 'size' };
-  }
-  return { ok: true };
+  const result = normalizeAttachmentSelection(input);
+  return result.ok ? { ok: true } : result;
 }
 
 export function formatCommunicationBytes(bytes: number): string {

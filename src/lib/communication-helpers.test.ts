@@ -7,6 +7,7 @@ import {
   formatCommunicationBytes,
   isSelfInitiatedCall,
   mergeCommunicationMessages,
+  normalizeAttachmentSelection,
   policyDenialKey,
   removeOptimisticMessage,
   validateAttachmentSelection,
@@ -74,6 +75,31 @@ test('attachment selection accepts allowed extensions under 10 MB only', () => {
       sizeBytes: 0,
     }),
     { ok: false, reason: 'empty' },
+  );
+  // Android SAF / Google Drive often omits file size
+  assert.deepEqual(
+    normalizeAttachmentSelection({
+      fileName: 'homework.pdf',
+      mimeType: 'application/octet-stream',
+      sizeBytes: null,
+    }),
+    { ok: true, fileName: 'homework.pdf', mimeType: 'application/pdf' },
+  );
+  assert.deepEqual(
+    normalizeAttachmentSelection({
+      fileName: '1000012345',
+      mimeType: 'image/jpg',
+      sizeBytes: undefined,
+    }),
+    { ok: true, fileName: '1000012345.jpg', mimeType: 'image/jpeg' },
+  );
+  assert.deepEqual(
+    normalizeAttachmentSelection({
+      fileName: 'scan.webp',
+      mimeType: 'image/webp',
+      sizeBytes: 2048,
+    }),
+    { ok: true, fileName: 'scan.webp', mimeType: 'image/webp' },
   );
 });
 
