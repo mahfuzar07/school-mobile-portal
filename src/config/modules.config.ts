@@ -132,6 +132,17 @@ export const HOME_QUICK_ROUTES: AppRoute[] = [
   'campus',
 ];
 
+export const PARENT_HOME_QUICK_ROUTES: AppRoute[] = [
+  'fees',
+  'attendance',
+  'results',
+  'campus',
+  'homework',
+  'timetable',
+  'quizzes',
+  'leaves',
+];
+
 export const ACADEMIC_RECORD_ROUTES: AppRoute[] = [
   'attendance',
   'leaves',

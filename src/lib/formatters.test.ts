@@ -2,8 +2,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatChatDateDivider,
+  formatCompactBdt,
   formatGpa,
   formatMoneyBdt,
+  formatScore,
   getChatDateKey,
   getNextTodaySlot,
   toneForInvoiceStatus,
@@ -11,12 +13,27 @@ import {
 } from './formatters.ts';
 
 describe('formatters', () => {
-  it('formats GPA values cleanly with fallback dash', () => {
+  it('formats GPA values to 2 decimal places cleanly with fallback dash', () => {
     assert.equal(formatGpa(4.75, 'en-US'), '4.75');
-    assert.equal(formatGpa('5.00', 'en-US'), '5');
+    assert.equal(formatGpa('5.00', 'en-US'), '5.00');
+    assert.equal(formatGpa(4.5, 'en-US'), '4.50');
+    assert.equal(formatGpa(4, 'en-US'), '4.00');
     assert.equal(formatGpa(undefined, 'en-US'), '—');
     assert.equal(formatGpa(null, 'en-US'), '—');
     assert.equal(formatGpa('not-a-num', 'en-US'), '—');
+  });
+
+  it('formats score values without unnecessary trailing zeroes', () => {
+    assert.equal(formatScore(95, 'en-US'), '95');
+    assert.equal(formatScore('87.50', 'en-US'), '87.5');
+    assert.equal(formatScore(undefined, 'en-US'), '—');
+  });
+
+  it('formats compact BDT amounts cleanly for hero KPI tiles', () => {
+    assert.equal(formatCompactBdt(0, 'en-US'), '৳0');
+    assert.equal(formatCompactBdt(750, 'en-US'), '৳750');
+    assert.equal(formatCompactBdt(3500, 'en-US'), '৳3.5k');
+    assert.equal(formatCompactBdt(4000, 'en-US'), '৳4k');
   });
 
   it('formats BDT currency consistently', () => {

@@ -91,8 +91,39 @@ export function formatGpa(
   if (!Number.isFinite(parsed)) return '—';
   return new Intl.NumberFormat(locale, {
     maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  }).format(parsed);
+}
+
+export function formatScore(
+  value: string | number | null | undefined,
+  locale = 'en-US',
+): string {
+  if (value === undefined || value === null || value === '') return '—';
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return '—';
+  return new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
     minimumFractionDigits: 0,
   }).format(parsed);
+}
+
+export function formatCompactBdt(
+  amount: number,
+  locale = 'en-US',
+): string {
+  const safe = Number.isFinite(amount) ? Math.max(0, amount) : 0;
+  if (safe >= 1000 && safe < 100_000) {
+    const k = safe / 1000;
+    const formatted = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: k % 1 === 0 ? 0 : 1,
+      maximumFractionDigits: 1,
+    }).format(k);
+    return `৳${formatted}k`;
+  }
+  return `৳${new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(Math.round(safe))}`;
 }
 
 export function formatMoneyBdt(

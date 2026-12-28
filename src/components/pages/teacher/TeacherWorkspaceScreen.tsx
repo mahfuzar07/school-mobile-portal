@@ -159,9 +159,6 @@ export default function TeacherWorkspaceScreen({
               <Text className="mt-1 text-xl font-bold tracking-tight text-white">
                 {t('Faculty Schedule')}
               </Text>
-              <Text className="mt-1 text-xs leading-5 text-slate-200">
-                {t('Manage attendance, homework grading, exam marks, and leave requests.')}
-              </Text>
             </View>
             <View className="h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-white/12">
               <CalendarDays size={24} color={PORTAL_COLORS.primaryLight} />

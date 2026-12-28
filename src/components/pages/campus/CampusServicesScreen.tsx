@@ -38,7 +38,12 @@ export default function CampusServicesScreen() {
   const { t } = useTranslation();
   const userType = useAuthStore((s) => s.user?.type);
   const goBack = useMobileNavigationStore((s) => s.goBack);
-  const [tab, setTab] = useState<CampusTab>('library');
+  const campusInitialTab = useMobileNavigationStore((s) => s.campusInitialTab);
+  const [tab, setTab] = useState<CampusTab>(campusInitialTab);
+
+  useEffect(() => {
+    setTab(campusInitialTab);
+  }, [campusInitialTab]);
   const { data, isLoading, isFetching, error, refetch } = usePortalCampusServices();
   const transportLiveQuery = usePortalTransportLive(tab === 'transport');
 

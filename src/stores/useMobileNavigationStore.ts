@@ -71,13 +71,17 @@ export function isSubRoute(route: AppRoute): boolean {
   return !ROOT_TABS.has(route);
 }
 
+export type CampusServiceTab = 'library' | 'transport' | 'hostel';
+
 interface MobileNavigationState {
   activeTab: AppRoute;
+  campusInitialTab: CampusServiceTab;
   history: AppRoute[];
   isChatRoomOpen: boolean;
   chatRoomClose: (() => void) | null;
   setActiveTab: (route: AppRoute, options?: { push?: boolean }) => void;
   openScreen: (route: AppRoute) => void;
+  openCampusTab: (tab: CampusServiceTab) => void;
   goBack: (userType?: PortalUserType | null) => AppRoute;
   setChatRoomHandler: (close: (() => void) | null) => void;
   reset: () => void;
@@ -85,6 +89,7 @@ interface MobileNavigationState {
 
 export const useMobileNavigationStore = create<MobileNavigationState>((set, get) => ({
   activeTab: 'home',
+  campusInitialTab: 'library',
   history: [],
   isChatRoomOpen: false,
   chatRoomClose: null,
@@ -120,6 +125,19 @@ export const useMobileNavigationStore = create<MobileNavigationState>((set, get)
     });
   },
 
+  openCampusTab: (tab) => {
+    const { activeTab, history } = get();
+    if (activeTab === 'campus') {
+      set({ campusInitialTab: tab });
+      return;
+    }
+    set({
+      campusInitialTab: tab,
+      activeTab: 'campus',
+      history: [...history, activeTab].slice(-10),
+    });
+  },
+
   goBack: (userType) => {
     const { activeTab, history } = get();
     if (history.length > 0) {
@@ -151,6 +169,7 @@ export const useMobileNavigationStore = create<MobileNavigationState>((set, get)
   reset: () =>
     set({
       activeTab: 'home',
+      campusInitialTab: 'library',
       history: [],
       isChatRoomOpen: false,
       chatRoomClose: null,

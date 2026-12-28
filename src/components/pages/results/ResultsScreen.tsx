@@ -21,7 +21,7 @@ import {
 } from '@/hooks/use-portal-data';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
-import { formatGpa, formatShortDate } from '@/lib/formatters';
+import { formatGpa, formatScore, formatShortDate } from '@/lib/formatters';
 import { Tabs } from '@/components/ui/tabs';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { ExamsScheduleList } from './ExamsScheduleList';
@@ -144,8 +144,8 @@ export default function ResultsScreen() {
           <View className="gap-1.5">
             <View className="flex-row items-center justify-between">
               <Text className="text-[11px] text-navy-muted dark:text-slate-400">
-                {t('Marks')} {formatGpa(item.totalMarksObtained, locale)}/
-                {formatGpa(item.totalMaxMarks, locale)}
+                {t('Marks')} {formatScore(item.totalMarksObtained, locale)}/
+                {formatScore(item.totalMaxMarks, locale)}
               </Text>
               <Text className="text-[11px] font-bold text-navy dark:text-slate-200">
                 {percentage}%
@@ -221,7 +221,7 @@ export default function ResultsScreen() {
                             ? t('Absent')
                             : sub.isExempted
                               ? t('Exempted')
-                              : `${formatGpa(sub.obtainedMarks, locale)}/${formatGpa(sub.maxMarks, locale)} · ${t('GPA')} ${formatGpa(sub.gradePoint, locale)}`}
+                              : `${formatScore(sub.obtainedMarks, locale)}/${formatScore(sub.maxMarks, locale)} · ${t('GPA')} ${formatGpa(sub.gradePoint, locale)}`}
                         </Text>
                       </View>
                       <StatusBadge

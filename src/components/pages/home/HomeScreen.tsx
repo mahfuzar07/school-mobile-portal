@@ -11,15 +11,23 @@ import {
 } from 'lucide-react-native';
 import { AcademicHeroCard } from '@/components/pages/academic/AcademicHeroCard';
 import { HomeLatestNoticesSection } from '@/components/pages/home/HomeLatestNoticesSection';
+import { ParentChildrenStrip } from '@/components/pages/home/ParentChildrenStrip';
 import { AnimatedPressable } from '@/components/ui/AnimatedPressable';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { MetricTile } from '@/components/ui/MetricTile';
 import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { SectionHeading } from '@/components/ui/SectionHeading';
-import { HOME_QUICK_ROUTES, STUDENT_MODULES } from '@/config/modules.config';
+import {
+  HOME_QUICK_ROUTES,
+  PARENT_HOME_QUICK_ROUTES,
+  STUDENT_MODULES,
+} from '@/config/modules.config';
 import { useMobileEntitlements } from '@/hooks/use-entitlements';
 import {
   useParentChildrenSummary,
+  usePortalAttendance,
+  usePortalCampusServices,
+  usePortalFees,
   usePortalHomework,
   usePortalOverview,
   usePortalQuizzes,
@@ -27,16 +35,28 @@ import {
   usePortalTimetable,
 } from '@/hooks/use-portal-data';
 import { getAppLocale } from '@/i18n';
-import { formatGpa, getNextTodaySlot } from '@/lib/formatters';
+import { formatCompactBdt, formatGpa, getNextTodaySlot } from '@/lib/formatters';
+import { summarizeInvoices } from '@/lib/portal-helpers';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
 import { useAuthStore } from '@/stores/useAuthStore';
-import type { AppRoute } from '@/stores/useMobileNavigationStore';
+import {
+  type AppRoute,
+  useMobileNavigationStore,
+} from '@/stores/useMobileNavigationStore';
 import { useTenantStore } from '@/stores/useTenantStore';
 import { CARD_SHADOW, MODULE_ACCENTS } from '@/theme/designSystem';
 import { PORTAL_COLORS } from '@/theme/tokens';
 
 interface HomeScreenProps {
   onNavigate: (tab: AppRoute) => void;
+}
+
+function getTodayYmd(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
 export default function HomeScreen({ onNavigate }: HomeScreenProps) {
@@ -46,12 +66,26 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const tenant = useTenantStore((s) => s.tenant);
   const { isFeatureEnabled } = useMobileEntitlements();
   const { openDrawer, openModal } = useLayoutStore();
+  const openCampusTab = useMobileNavigationStore((s) => s.openCampusTab);
+
+  const isParent = user?.type === 'PARENT';
+  const linkedChildren = useMemo(
+    () => user?.parentProfile?.students ?? [],
+    [user?.parentProfile?.students],
+  );
+  const activeStudentId = selectedStudentId ?? linkedChildren[0]?.student.id ?? null;
+  const selectedChild =
+    linkedChildren.find((child) => child.student.id === activeStudentId) ??
+    linkedChildren[0];
 
   const { data: overview, isLoading, isFetching, error, refetch } = usePortalOverview();
   const resultsQuery = usePortalResults();
   const homeworkQuery = usePortalHomework();
   const quizzesQuery = usePortalQuizzes();
   const timetableQuery = usePortalTimetable();
+  const campusServicesQuery = usePortalCampusServices();
+  const feesQuery = usePortalFees();
+  const attendanceQuery = usePortalAttendance();
   const childrenSummaryQuery = useParentChildrenSummary();
 
   const latestResult = resultsQuery.data?.[0];
@@ -69,30 +103,74 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
     () => getNextTodaySlot(timetableQuery.data ?? []),
     [timetableQuery.data],
   );
+  const transport = isFeatureEnabled('transport')
+    ? (campusServicesQuery.data?.transport ?? null)
+    : null;
+  const totalDueFees = useMemo(
+    () => summarizeInvoices(feesQuery.data ?? []).balance,
+    [feesQuery.data],
+  );
+
+  const todayCheckInText = useMemo(() => {
+    if (!isParent) return null;
+    const todayYmd = getTodayYmd();
+    const todayRec = (attendanceQuery.data ?? []).find(
+      (rec) => String(rec.attendanceDate).slice(0, 10) === todayYmd,
+    );
+    if (!todayRec) return null;
+    if (todayRec.checkInAt) {
+      const checkInDate = new Date(todayRec.checkInAt);
+      const timeText = Number.isNaN(checkInDate.getTime())
+        ? ''
+        : checkInDate.toLocaleTimeString(locale, {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+      const sourceLabel = todayRec.source ? ` · ${todayRec.source}` : '';
+      return timeText
+        ? `${t('Today')} ${timeText}${sourceLabel}`
+        : `${t('Today')} · ${t(todayRec.status)}`;
+    }
+    return `${t('Today')} · ${t(todayRec.status)}`;
+  }, [attendanceQuery.data, isParent, locale, t]);
 
   const studentName = overview?.student
     ? `${overview.student.firstName} ${overview.student.lastName}`
-    : user?.parentProfile?.fullName ?? 'Student';
+    : selectedChild
+      ? `${selectedChild.student.firstName} ${selectedChild.student.lastName}`
+      : user?.parentProfile?.fullName ?? 'Student';
+
+  const headerName = isParent
+    ? (user?.parentProfile?.fullName ?? studentName)
+    : studentName;
 
   const classLabel = overview?.activeEnrollment
     ? `${overview.activeEnrollment.schoolClass.name} · ${overview.activeEnrollment.classSection.name}`
     : overview?.student?.admissionNumber
       ? `ID-${overview.student.admissionNumber}`
-      : tenant?.name ?? 'Projuktik School';
+      : (tenant?.name ?? 'Projuktik School');
 
-  const headerSubtitle =
-    tenant?.name && classLabel !== tenant.name
+  const headerSubtitle = isParent
+    ? [
+        tenant?.name ?? 'Projuktik School',
+        linkedChildren.length === 1
+          ? t('1 Child Linked')
+          : t('{{count}} Children Linked', { count: linkedChildren.length }),
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : tenant?.name && classLabel !== tenant.name
       ? `${tenant.name} · ${classLabel}`
       : classLabel;
 
+  const quickRouteOrder = isParent ? PARENT_HOME_QUICK_ROUTES : HOME_QUICK_ROUTES;
   const visibleQuickAccess = useMemo(
     () =>
-      HOME_QUICK_ROUTES.map((route) =>
-        STUDENT_MODULES.find((mod) => mod.route === route),
-      )
+      quickRouteOrder
+        .map((route) => STUDENT_MODULES.find((mod) => mod.route === route))
         .filter((mod): mod is NonNullable<typeof mod> => Boolean(mod))
         .filter((mod) => isFeatureEnabled(mod.feature)),
-    [isFeatureEnabled],
+    [isFeatureEnabled, quickRouteOrder],
   );
 
   const totalDays =
@@ -104,14 +182,13 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
   const attendancePct =
     totalDays > 0 ? Math.round((presentDays / totalDays) * 100) : 0;
 
-  const linkedChildren = user?.parentProfile?.students ?? [];
-  const selectedChild =
-    linkedChildren.find((child) => child.student.id === selectedStudentId) ??
-    linkedChildren[0];
-
   const enrollmentBadge = overview?.activeEnrollment
     ? `${overview.activeEnrollment.schoolClass.name} · ${overview.activeEnrollment.classSection.name}`
     : null;
+  const heroClassPill =
+    isParent && selectedChild && overview?.activeEnrollment
+      ? `${selectedChild.student.firstName} · ${overview.activeEnrollment.schoolClass.name}`
+      : enrollmentBadge;
 
   const refetchAll = async () => {
     await Promise.all([
@@ -120,18 +197,22 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
       homeworkQuery.refetch(),
       quizzesQuery.refetch(),
       timetableQuery.refetch(),
+      campusServicesQuery.refetch(),
+      feesQuery.refetch(),
+      attendanceQuery.refetch(),
+      ...(isParent ? [childrenSummaryQuery.refetch()] : []),
     ]);
   };
 
   return (
     <View className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
-        title={t('Hello, {{name}}', { name: studentName })}
+        title={t('Hello, {{name}}', { name: headerName })}
         subtitle={headerSubtitle}
-        avatarName={studentName}
-        avatarUrl={overview?.student?.photoUrl}
+        avatarName={headerName}
+        avatarUrl={isParent ? undefined : overview?.student?.photoUrl}
         headerMeta={
-          user?.type === 'PARENT' && selectedChild ? (
+          isParent && selectedChild ? (
             linkedChildren.length > 1 ? (
               <Pressable
                 onPress={() => openDrawer({ drawerType: 'child-switcher' })}
@@ -170,7 +251,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
         }
       >
         <AcademicHeroCard
-          classLabel={enrollmentBadge}
+          classLabel={heroClassPill}
           attendancePercent={attendancePct}
           attendedDays={presentDays}
           totalDays={totalDays}
@@ -182,6 +263,12 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           onOpenAttendance={() => onNavigate('attendance')}
           onOpenResults={() => onNavigate('results')}
           onOpenPending={() => onNavigate('homework')}
+          isParent={isParent}
+          dueFeesLabel={isFeatureEnabled('finance') ? formatCompactBdt(totalDueFees, locale) : null}
+          onOpenFees={() => onNavigate('fees')}
+          attendanceSubtext={todayCheckInText}
+          transport={transport}
+          onOpenTransport={() => openCampusTab('transport')}
         />
 
         <View className="flex-row gap-2.5">
@@ -219,46 +306,13 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           ) : null}
         </View>
 
-        {user?.type === 'PARENT' && (childrenSummaryQuery.data ?? []).length > 1 ? (
-          <View className="gap-2">
-            <SectionHeading title="All Children Today" />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-5 px-5">
-              <View className="flex-row gap-2.5">
-                {(childrenSummaryQuery.data ?? []).map((child) => {
-                  const active = child.student.id === selectedStudentId;
-                  return (
-                    <Pressable
-                      key={child.student.id}
-                      onPress={() => selectStudent(child.student.id)}
-                      className={`w-52 rounded-2xl border p-3 ${
-                        active
-                          ? 'border-primary bg-primary-soft dark:bg-primary/15'
-                          : 'border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
-                      }`}
-                    >
-                      <Text numberOfLines={1} className="text-xs font-bold text-navy dark:text-slate-100">
-                        {child.student.firstName} {child.student.lastName}
-                      </Text>
-                      <Text numberOfLines={1} className="mt-0.5 text-[10.5px] text-navy-muted dark:text-slate-400">
-                        {child.classLabel ?? child.student.admissionNumber}
-                      </Text>
-                      <View className="mt-2 flex-row flex-wrap gap-1.5">
-                        <Text className="rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                          {child.todayStatus ?? (child.attendancePct !== null ? `${child.attendancePct}%` : '—')}
-                        </Text>
-                        <Text className="rounded-full bg-amber-500/12 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                          HW: {child.pendingHomeworkCount}
-                        </Text>
-                        <Text className="rounded-full bg-sky-500/12 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
-                          {t('Due')}: {child.openInvoiceCount}
-                        </Text>
-                      </View>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </ScrollView>
-          </View>
+        {isParent ? (
+          <ParentChildrenStrip
+            linkedChildren={linkedChildren}
+            summaries={childrenSummaryQuery.data}
+            activeStudentId={activeStudentId}
+            onSelectChild={selectStudent}
+          />
         ) : null}
 
         <Pressable
@@ -274,7 +328,9 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
               {t('AI Study Tutor & Progress Insights')}
             </Text>
             <Text className="text-[11px] text-navy-muted dark:text-slate-300">
-              {t('Ask questions or view personalized academic insights')}
+              {isParent && linkedChildren.length > 1
+                ? t('View progress insights for all children')
+                : t('Ask questions or view personalized academic insights')}
             </Text>
           </View>
         </Pressable>
@@ -286,7 +342,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
             onAction={() => onNavigate('academic')}
           />
           <View className="flex-row flex-wrap gap-y-2.5" style={{ columnGap: '2.4%' }}>
-            {visibleQuickAccess.slice(0, 8).map((mod) => {
+            {visibleQuickAccess.slice(0, isParent ? 4 : 8).map((mod) => {
               const accent = MODULE_ACCENTS[mod.accent];
               return (
                 <AnimatedPressable
