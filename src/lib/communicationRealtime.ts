@@ -79,6 +79,14 @@ export function startCommunicationRealtime(): void {
     communicationEvents.emit('notification:new', payload);
   });
 
+  socket.on('notification:read', (payload: unknown) => {
+    communicationEvents.emit('notification:read', payload);
+  });
+
+  socket.on('transport:location', (payload: unknown) => {
+    communicationEvents.emit('transport:location', payload);
+  });
+
   socket.on('presence:update', (payload: PresencePayload) => {
     if (!payload?.actorKey) return;
     useCommunicationPresenceStore.getState().setPresence(payload);

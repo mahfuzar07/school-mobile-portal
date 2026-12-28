@@ -123,6 +123,24 @@ export default function CommunicationRuntime() {
       },
     );
 
+    const offNotificationRead = communicationEvents.on('notification:read', () => {
+      if (stopped) return;
+      void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      void queryClient.invalidateQueries({
+        queryKey: ['notifications-unread-count'],
+      });
+    });
+
+    const offTransportLocation = communicationEvents.on(
+      'transport:location',
+      () => {
+        if (stopped) return;
+        void queryClient.invalidateQueries({
+          queryKey: ['portal-transport-live'],
+        });
+      },
+    );
+
     const offChatMessage = communicationEvents.on<CommunicationMessageView>(
       'chat:message',
       (message) => {
@@ -187,6 +205,8 @@ export default function CommunicationRuntime() {
     return () => {
       stopped = true;
       offNotification();
+      offNotificationRead();
+      offTransportLocation();
       offChatMessage();
       responseSub?.remove();
       appStateSub.remove();

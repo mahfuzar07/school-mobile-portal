@@ -21,6 +21,7 @@ import { ScreenHeader } from '@/components/ui/ScreenHeader';
 import { StatusBadge } from '@/components/ui/StatusBadge';
 import { Tabs } from '@/components/ui/tabs';
 import { usePortalCampusServices, usePortalTransportLive } from '@/hooks/use-portal-data';
+import { communicationEvents } from '@/lib/communicationEvents';
 import { LiveBusMapCard } from './LiveBusMapCard';
 import { formatShortDate } from '@/lib/formatters';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -49,10 +50,16 @@ export default function CampusServicesScreen() {
 
   useEffect(() => {
     if (tab !== 'transport') return;
+    const offLocation = communicationEvents.on('transport:location', () => {
+      void transportLiveQuery.refetch();
+    });
     const timer = setInterval(() => {
       void transportLiveQuery.refetch();
-    }, 15_000);
-    return () => clearInterval(timer);
+    }, 45_000);
+    return () => {
+      offLocation();
+      clearInterval(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
