@@ -24,7 +24,7 @@ import type {
 } from '@/types/communication';
 import type { ChatTeacher, SchoolConversation } from '@/types/portal';
 
-export type MessagesTab = 'Chats' | 'Contacts' | 'Calls';
+export type MessagesTab = 'Chats' | 'Groups' | 'Contacts' | 'Calls';
 
 export function useMessagesController() {
   const { t } = useTranslation();
@@ -110,9 +110,11 @@ export function useMessagesController() {
     return [...list]
       .filter((item) => {
         if (!query) return true;
-        return `${item.other.displayName} ${item.other.subtitle ?? ''} ${item.lastMessagePreview ?? ''}`
-          .toLowerCase()
-          .includes(query);
+        const group = item.group;
+        const haystack = group
+          ? `${group.title} ${group.schoolClassName} ${group.classSectionName ?? ''} ${item.lastMessagePreview ?? ''}`
+          : `${item.other.displayName} ${item.other.subtitle ?? ''} ${item.lastMessagePreview ?? ''}`;
+        return haystack.toLowerCase().includes(query);
       })
       .sort((a, b) => {
         const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
@@ -120,6 +122,18 @@ export function useMessagesController() {
         return bTime - aTime;
       });
   }, [conversationsQuery.data?.conversations, query]);
+
+  const groupConversations = useMemo(
+    () =>
+      sortedConversations.filter(
+        (item) => item.kind === 'CLASS_GROUP' || Boolean(item.group),
+      ),
+    [sortedConversations],
+  );
+
+  const canCreateGroups =
+    meQuery.data?.actor.role === 'STAFF' ||
+    meQuery.data?.actor.role === 'TEACHER';
 
   const filteredLegacyConversations = useMemo(() => {
     const list = legacyConversationsQuery.data ?? [];
@@ -239,7 +253,9 @@ export function useMessagesController() {
 
   const openConversation = useCallback(
     (conversation: CommunicationConversationView) => {
-      if (!conversation.capabilities.chat.allowed) {
+      const isGroup =
+        conversation.kind === 'CLASS_GROUP' || Boolean(conversation.group);
+      if (!isGroup && !conversation.capabilities.chat.allowed) {
         showToast({
           message: t(policyDenialKey(conversation.capabilities.chat)),
           type: 'warning',
@@ -248,16 +264,28 @@ export function useMessagesController() {
       }
       setActiveChat({
         id: conversation.id,
+        kind: conversation.kind,
         other: conversation.other,
+        group: conversation.group ?? null,
         capabilities: conversation.capabilities,
-        online: isCommunicationActorOnline(
-          presenceByKey,
-          conversation.other.key,
-          conversation.online,
-        ),
+        online: isGroup
+          ? false
+          : isCommunicationActorOnline(
+              presenceByKey,
+              conversation.other.key,
+              conversation.online,
+            ),
       });
     },
     [presenceByKey, showToast, t],
+  );
+
+  const openGroupChat = useCallback(
+    (conversation: CommunicationConversationView) => {
+      setTab('Groups');
+      openConversation(conversation);
+    },
+    [openConversation],
   );
 
   const refetchCurrent = useCallback(async () => {
@@ -268,7 +296,7 @@ export function useMessagesController() {
       ]);
       return;
     }
-    if (tab === 'Chats') {
+    if (tab === 'Chats' || tab === 'Groups') {
       await Promise.all([conversationsQuery.refetch(), contactsQuery.refetch()]);
     } else if (tab === 'Contacts') {
       await contactsQuery.refetch();
@@ -292,7 +320,7 @@ export function useMessagesController() {
       : tab === 'Contacts'
         ? legacyTeachersQuery.isLoading
         : false
-    : tab === 'Chats'
+    : tab === 'Chats' || tab === 'Groups'
       ? conversationsQuery.isLoading || meQuery.isLoading
       : tab === 'Contacts'
         ? contactsQuery.isLoading
@@ -304,7 +332,7 @@ export function useMessagesController() {
       : tab === 'Contacts'
         ? legacyTeachersQuery.error?.message ?? null
         : null
-    : tab === 'Chats'
+    : tab === 'Chats' || tab === 'Groups'
       ? conversationsQuery.error?.message ?? meQuery.error?.message ?? null
       : tab === 'Contacts'
         ? contactsQuery.error?.message ?? null
@@ -337,6 +365,8 @@ export function useMessagesController() {
     activeLegacyChat,
     setActiveLegacyChat,
     sortedConversations,
+    groupConversations,
+    canCreateGroups,
     filteredLegacyConversations,
     filteredLegacyTeachers,
     filteredContacts,
@@ -347,6 +377,7 @@ export function useMessagesController() {
     openContactChat,
     openLegacyTeacherChat,
     openConversation,
+    openGroupChat,
     handleUnblock,
     refetchCurrent,
     queryClient,

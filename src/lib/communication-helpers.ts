@@ -58,6 +58,7 @@ const POLICY_DENIAL_KEYS: Record<CommunicationPolicyCode, string> = {
   NOT_ASSIGNED_CLASS: 'This user is not in your assigned class.',
   PARENT_CONSENT_REQUIRED: 'Parent consent is required for student calls.',
   OUTSIDE_SCHOOL_HOURS: 'Calls are only allowed during school hours.',
+  GROUP_STAFF_ONLY: 'Only staff and teachers can post in this announcement group.',
 };
 
 export function policyDenialKey(
@@ -95,6 +96,19 @@ export function isSelfInitiatedCall(
     return callerKey === `TEACHER:${currentUser.teacherProfile.id}`;
   }
   return false;
+}
+
+export function roleLabelKey(role: string): string {
+  switch (role) {
+    case 'STAFF':
+      return 'Staff';
+    case 'TEACHER':
+      return 'Teacher';
+    case 'PARENT':
+      return 'Parent';
+    default:
+      return 'Student';
+  }
 }
 
 export function capabilityForFeature(

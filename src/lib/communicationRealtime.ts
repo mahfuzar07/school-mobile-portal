@@ -19,6 +19,7 @@ import { useCommunicationPresenceStore } from '@/stores/useCommunicationPresence
 import type {
   CommunicationMessageView,
   CommunicationSeenReceipt,
+  CommunicationTypingEvent,
 } from '@/types/communication';
 
 let started = false;
@@ -53,6 +54,19 @@ export function startCommunicationRealtime(): void {
 
   socket.on('chat:message', (message: CommunicationMessageView) => {
     communicationEvents.emit('chat:message', message);
+    communicationEvents.emit('conversations:changed');
+  });
+
+  socket.on('chat:message:updated', (message: CommunicationMessageView) => {
+    communicationEvents.emit('chat:message:updated', message);
+  });
+
+  socket.on('chat:typing', (event: CommunicationTypingEvent) => {
+    communicationEvents.emit('chat:typing', event);
+  });
+
+  socket.on('group:updated', (payload: unknown) => {
+    communicationEvents.emit('group:updated', payload);
     communicationEvents.emit('conversations:changed');
   });
 

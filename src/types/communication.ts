@@ -1,4 +1,13 @@
-export type CommunicationActorKind = 'STUDENT' | 'PARENT' | 'TEACHER';
+export type CommunicationActorKind = 'STUDENT' | 'PARENT' | 'TEACHER' | 'STAFF';
+
+export type CommunicationConversationKind = 'DIRECT' | 'CLASS_GROUP';
+
+export type CommunicationGroupAudience =
+  | 'STUDENTS'
+  | 'PARENTS'
+  | 'STUDENTS_AND_PARENTS';
+
+export type CommunicationGroupPostingMode = 'EVERYONE' | 'STAFF_ONLY';
 
 export type CommunicationFeatureKey =
   | 'chat'
@@ -12,7 +21,8 @@ export type CommunicationPolicyCode =
   | 'BLOCKED'
   | 'NOT_ASSIGNED_CLASS'
   | 'PARENT_CONSENT_REQUIRED'
-  | 'OUTSIDE_SCHOOL_HOURS';
+  | 'OUTSIDE_SCHOOL_HOURS'
+  | 'GROUP_STAFF_ONLY';
 
 export interface CommunicationPolicyDecision {
   allowed: boolean;
@@ -36,9 +46,54 @@ export interface CommunicationActorSummary {
   avatarUrl: string | null;
 }
 
+export interface CommunicationGroupMeta {
+  title: string;
+  description: string | null;
+  schoolClassId: string;
+  schoolClassName: string;
+  classSectionId: string | null;
+  classSectionName: string | null;
+  audience: CommunicationGroupAudience;
+  postingMode: CommunicationGroupPostingMode;
+  memberCount: number;
+  canSend: boolean;
+  canManage: boolean;
+  createdByActorKey: string | null;
+}
+
+export interface CommunicationGroupSectionTarget {
+  id: string;
+  name: string;
+  studentCount: number;
+  parentCount: number;
+}
+
+export interface CommunicationGroupTarget {
+  id: string;
+  name: string;
+  code: string | null;
+  studentCount: number;
+  parentCount: number;
+  isAssigned: boolean;
+  sections: CommunicationGroupSectionTarget[];
+}
+
+export interface CommunicationGroupMemberView extends CommunicationActorSummary {
+  online: boolean;
+}
+
+export interface CommunicationTypingEvent {
+  conversationId: string;
+  actorKey: string;
+  displayName: string;
+  isTyping: boolean;
+}
+
 export interface CommunicationChatTarget {
   id: string;
+  kind?: CommunicationConversationKind;
   other: CommunicationActorSummary;
+  group?: CommunicationGroupMeta | null;
   capabilities: CommunicationCapabilities;
   online?: boolean;
 }
@@ -63,8 +118,10 @@ export interface CommunicationMessageView {
   senderKey: string;
   senderRole: CommunicationActorKind;
   senderId: string;
+  senderDisplayName?: string | null;
   type: 'TEXT' | 'DOCUMENT';
   body: string | null;
+  isPinned?: boolean;
   clientTempId: string | null;
   createdAt: string;
   seen: boolean;
@@ -77,7 +134,9 @@ export interface CommunicationMessageView {
 export interface CommunicationConversationView {
   id: string;
   pairKey: string;
+  kind?: CommunicationConversationKind;
   other: CommunicationActorSummary;
+  group?: CommunicationGroupMeta | null;
   lastMessagePreview: string | null;
   lastMessageAt: string | null;
   lastReadAt: string | null;

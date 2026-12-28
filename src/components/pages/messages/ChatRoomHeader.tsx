@@ -9,20 +9,25 @@ import {
   Lock,
   Phone,
   ShieldBan,
+  Users,
   Video,
 } from 'lucide-react-native';
 import { Avatar } from '@/components/ui/Avatar';
+import { roleLabelKey } from '@/lib/communication-helpers';
 import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type {
   CommunicationActorSummary,
   CommunicationCallKind,
+  CommunicationGroupMeta,
 } from '@/types/communication';
 
 interface ChatRoomHeaderProps {
   other: CommunicationActorSummary;
+  group?: CommunicationGroupMeta | null;
   online: boolean;
   blocked: boolean;
+  typingLabel?: string | null;
   canVoiceCall: boolean;
   canVideoCall: boolean;
   callPolicyHint: string | null;
@@ -30,6 +35,7 @@ interface ChatRoomHeaderProps {
   onBack: () => void;
   onStartCall: (kind: CommunicationCallKind) => void;
   onOpenOptions?: () => void;
+  onOpenGroupInfo?: () => void;
   onUnblockPress?: () => void;
   hideLockBadges?: boolean;
 }
@@ -70,8 +76,10 @@ function CallButton({
 
 export default function ChatRoomHeader({
   other,
+  group,
   online,
   blocked,
+  typingLabel,
   canVoiceCall,
   canVideoCall,
   callPolicyHint,
@@ -79,6 +87,7 @@ export default function ChatRoomHeader({
   onBack,
   onStartCall,
   onOpenOptions,
+  onOpenGroupInfo,
   onUnblockPress,
   hideLockBadges = false,
 }: ChatRoomHeaderProps) {
@@ -86,14 +95,14 @@ export default function ChatRoomHeader({
   const insets = useSafeAreaInsets();
   const isDark = useThemeStore((s) => s.isDark);
   const strokeColor = isDark ? '#cbd5e1' : '#526071';
+  const isGroup = Boolean(group);
 
-  const roleLabel =
-    other.subtitle ||
-    (other.role === 'TEACHER'
-      ? t('Teacher')
-      : other.role === 'PARENT'
-        ? t('Parent')
-        : t('Student'));
+  const roleLabel = other.subtitle || t(roleLabelKey(other.role));
+  const groupSubtitle = group
+    ? group.classSectionName
+      ? `${group.schoolClassName} · ${group.classSectionName} · ${group.memberCount} ${t('Members')}`
+      : `${group.schoolClassName} · ${t('All Sections')} · ${group.memberCount} ${t('Members')}`
+    : '';
 
   return (
     <>
@@ -115,61 +124,114 @@ export default function ChatRoomHeader({
             <ArrowLeft size={20} strokeWidth={2} color={strokeColor} />
           </Pressable>
 
-          <Avatar
-            name={other.displayName}
-            imageUrl={other.avatarUrl}
-            size="md"
-            online={online && !blocked}
-          />
-
-          <View className="min-w-0 flex-1 pl-0.5">
-            <Text
-              numberOfLines={1}
-              className="text-[18px] font-bold tracking-tight text-navy dark:text-slate-100"
-            >
-              {other.displayName}
-            </Text>
-            <Text numberOfLines={1} className="mt-0.5 text-[12px] font-medium text-[#64748b] dark:text-slate-400">
-              {!blocked && roleLabel ? `${roleLabel} · ` : ''}
-              <Text
-                className={
-                  blocked
-                    ? 'font-semibold text-rose-600 dark:text-rose-400'
-                    : online
-                      ? 'font-semibold text-emerald-600 dark:text-emerald-400'
-                      : 'font-medium text-[#64748b] dark:text-slate-400'
-                }
-              >
-                {blocked ? t('Blocked') : online ? t('Active Now') : t('Offline')}
-              </Text>
-            </Text>
-          </View>
-
-          <CallButton
-            label="Voice call"
-            allowed={canVoiceCall}
-            hideLockBadge={hideLockBadges}
-            icon={<Phone size={17} strokeWidth={1.9} color={strokeColor} />}
-            onPress={() => onStartCall('VOICE')}
-          />
-          <CallButton
-            label="Video call"
-            allowed={canVideoCall}
-            hideLockBadge={hideLockBadges}
-            icon={<Video size={18} strokeWidth={1.9} color={strokeColor} />}
-            onPress={() => onStartCall('VIDEO')}
-          />
-
-          {onOpenOptions ? (
+          {isGroup ? (
             <Pressable
-              onPress={onOpenOptions}
+              onPress={onOpenGroupInfo}
               accessibilityRole="button"
-              accessibilityLabel={t('Conversation options')}
-              className="h-9 w-8 items-center justify-center rounded-full active:opacity-75"
+              accessibilityLabel={group?.title ?? t('Members')}
+              className="flex-1 flex-row items-center gap-2.5"
             >
-              <EllipsisVertical size={18} color={strokeColor} />
+              <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/15">
+                <Users size={19} color={PORTAL_COLORS.primary} />
+              </View>
+              <View className="min-w-0 flex-1">
+                <Text
+                  numberOfLines={1}
+                  className="text-[17px] font-bold tracking-tight text-navy dark:text-slate-100"
+                >
+                  {group?.title}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className={`mt-0.5 text-[11.5px] font-medium ${
+                    typingLabel ? 'text-primary' : 'text-[#64748b] dark:text-slate-400'
+                  }`}
+                >
+                  {typingLabel || groupSubtitle}
+                </Text>
+              </View>
             </Pressable>
-          ) : null}
+          ) : (
+            <>
+              <Avatar
+                name={other.displayName}
+                imageUrl={other.avatarUrl}
+                size="md"
+                online={online && !blocked}
+              />
+
+              <View className="min-w-0 flex-1 pl-0.5">
+                <Text
+                  numberOfLines={1}
+                  className="text-[18px] font-bold tracking-tight text-navy dark:text-slate-100"
+                >
+                  {other.displayName}
+                </Text>
+                <Text numberOfLines={1} className="mt-0.5 text-[12px] font-medium text-[#64748b] dark:text-slate-400">
+                  {typingLabel ? (
+                    <Text className="font-semibold text-primary">{typingLabel}</Text>
+                  ) : (
+                    <>
+                      {!blocked && roleLabel ? `${roleLabel} · ` : ''}
+                      <Text
+                        className={
+                          blocked
+                            ? 'font-semibold text-rose-600 dark:text-rose-400'
+                            : online
+                              ? 'font-semibold text-emerald-600 dark:text-emerald-400'
+                              : 'font-medium text-[#64748b] dark:text-slate-400'
+                        }
+                      >
+                        {blocked ? t('Blocked') : online ? t('Active Now') : t('Offline')}
+                      </Text>
+                    </>
+                  )}
+                </Text>
+              </View>
+            </>
+          )}
+
+          {isGroup && group ? (
+            <Pressable
+              onPress={onOpenGroupInfo}
+              accessibilityRole="button"
+              accessibilityLabel={t('Members')}
+              className="flex-row items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1.5"
+            >
+              <Users size={13} color={PORTAL_COLORS.primary} />
+              <Text className="text-[11px] font-bold text-primary">
+                {group.memberCount}
+              </Text>
+            </Pressable>
+          ) : (
+            <>
+              <CallButton
+                label="Voice call"
+                allowed={canVoiceCall}
+                hideLockBadge={hideLockBadges}
+                icon={<Phone size={17} strokeWidth={1.9} color={strokeColor} />}
+                onPress={() => onStartCall('VOICE')}
+              />
+              <CallButton
+                label="Video call"
+                allowed={canVideoCall}
+                hideLockBadge={hideLockBadges}
+                icon={<Video size={18} strokeWidth={1.9} color={strokeColor} />}
+                onPress={() => onStartCall('VIDEO')}
+              />
+
+              {onOpenOptions ? (
+                <Pressable
+                  onPress={onOpenOptions}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('Conversation options')}
+                  className="h-9 w-8 items-center justify-center rounded-full active:opacity-75"
+                >
+                  <EllipsisVertical size={18} color={strokeColor} />
+                </Pressable>
+              ) : null}
+            </>
+          )}
         </View>
       </View>
 

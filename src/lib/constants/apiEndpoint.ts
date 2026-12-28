@@ -137,6 +137,13 @@ export const apiEndpoint = {
     calls: '/communication/calls',
     call: (id: string) => `/communication/calls/${encodeURIComponent(id)}`,
     conversations: '/communication/conversations',
+    groupTargets: '/communication/group-targets',
+    groups: '/communication/groups',
+    group: (id: string) => `/communication/groups/${encodeURIComponent(id)}`,
+    groupMembers: (id: string) =>
+      `/communication/groups/${encodeURIComponent(id)}/members`,
+    pinMessage: (id: string, messageId: string) =>
+      `/communication/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}/pin`,
     messages: (id: string) =>
       `/communication/conversations/${encodeURIComponent(id)}/messages`,
     attachments: (id: string) =>

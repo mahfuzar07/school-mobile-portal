@@ -5,16 +5,18 @@ import { useTranslation } from 'react-i18next';
 import {
   Bell,
   Clock,
+  Lock,
   MessageSquare,
   PhoneIncoming,
   PhoneMissed,
   PhoneOutgoing,
   ShieldBan,
+  Users,
 } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { formatCallDuration } from '@/lib/communication-helpers';
+import { formatCallDuration, roleLabelKey } from '@/lib/communication-helpers';
 import { getAppLocale } from '@/i18n';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type {
@@ -82,26 +84,41 @@ export function ConversationRow({
 }) {
   const { t } = useTranslation();
   const locale = getAppLocale();
+  const group = conversation.group ?? null;
+  const isGroup = conversation.kind === 'CLASS_GROUP' || Boolean(group);
+  const title = group ? group.title : conversation.other.displayName;
+  const groupSubtitle = group
+    ? group.classSectionName
+      ? `${group.schoolClassName} · ${group.classSectionName}`
+      : `${group.schoolClassName} · ${t('All Sections')}`
+    : null;
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${t('Open chat with')} ${conversation.other.displayName}`}
+      accessibilityLabel={`${t('Open chat with')} ${title}`}
     >
       <AppCard className="flex-row items-center gap-3">
-        <Avatar
-          name={conversation.other.displayName}
-          imageUrl={conversation.other.avatarUrl}
-          size="md"
-          online={online}
-        />
+        {isGroup ? (
+          <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/15">
+            <Users size={20} color={PORTAL_COLORS.primary} />
+          </View>
+        ) : (
+          <Avatar
+            name={title}
+            imageUrl={conversation.other.avatarUrl}
+            size="md"
+            online={online}
+          />
+        )}
         <View className="flex-1">
           <View className="flex-row items-center justify-between gap-2">
             <Text
               numberOfLines={1}
               className="flex-1 text-sm font-bold text-navy dark:text-slate-100"
             >
-              {conversation.other.displayName}
+              {title}
             </Text>
             {conversation.lastMessageAt ? (
               <Text className="text-[11px] text-navy-muted dark:text-slate-400">
@@ -115,6 +132,30 @@ export function ConversationRow({
           >
             {conversation.lastMessagePreview ?? t('Tap to open conversation')}
           </Text>
+          {isGroup && group ? (
+            <View className="mt-1 flex-row items-center gap-1.5">
+              <StatusBadge
+                label={`${group.memberCount} ${t('Members')}`}
+                tone="info"
+              />
+              {group.postingMode === 'STAFF_ONLY' ? (
+                <View className="flex-row items-center gap-0.5 rounded-full bg-amber-500/12 px-1.5 py-0.5">
+                  <Lock size={9} color={PORTAL_COLORS.amber} />
+                  <Text className="text-[9.5px] font-semibold text-amber-700 dark:text-amber-300">
+                    {t('Announcement only')}
+                  </Text>
+                </View>
+              ) : null}
+              {groupSubtitle ? (
+                <Text
+                  numberOfLines={1}
+                  className="flex-1 text-[10px] text-navy-muted dark:text-slate-400"
+                >
+                  {groupSubtitle}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
         </View>
         {conversation.unreadCount > 0 ? (
           <View className="min-h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5">
@@ -171,9 +212,9 @@ export function ContactRow({
               {contact.displayName}
             </Text>
             <StatusBadge
-              label={contact.role}
+              label={t(roleLabelKey(contact.role))}
               tone={
-                contact.role === 'TEACHER'
+                contact.role === 'STAFF' || contact.role === 'TEACHER'
                   ? 'info'
                   : contact.role === 'PARENT'
                     ? 'warning'

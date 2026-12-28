@@ -1,14 +1,15 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   RefreshControl,
   View,
 } from 'react-native';
 import { Text } from '@/components/ui/AppText';
 import { KeyboardAwareView } from '@/components/ui/keyboard';
-import { Phone, Search } from 'lucide-react-native';
+import { Phone, Plus, Search } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
@@ -22,20 +23,23 @@ import {
 } from '@/stores/useCommunicationPresenceStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import ChatRoomScreen from './ChatRoomScreen';
+import CreateClassGroupSheet from './CreateClassGroupSheet';
 import { LegacyConversationRow, LegacyTeacherRow } from './LegacyMessagesList';
 import LegacySchoolChatRoom from './LegacySchoolChatRoom';
 import { CallRow, ContactRow, ConversationRow } from './MessageListItems';
 
 const TAB_ITEMS: Array<{ value: MessagesTab; label: string }> = [
   { value: 'Chats', label: 'Chats' },
+  { value: 'Groups', label: 'Groups' },
   { value: 'Contacts', label: 'Contacts' },
-  { value: 'Calls', label: 'Call History' },
+  { value: 'Calls', label: 'Calls' },
 ];
 
 export default function MessagesScreen() {
   const { t } = useTranslation();
   const setChatRoomHandler = useMobileNavigationStore((s) => s.setChatRoomHandler);
   const c = useMessagesController();
+  const [createGroupOpen, setCreateGroupOpen] = useState(false);
 
   const closeLegacyChat = useCallback(() => {
     c.setActiveLegacyChat(null);
@@ -159,6 +163,29 @@ export default function MessagesScreen() {
       );
     }
 
+    if (c.tab === 'Groups') {
+      return (
+        <FlatList
+          data={c.groupConversations}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={listStyle}
+          initialNumToRender={12}
+          windowSize={5}
+          refreshControl={refreshControl}
+          renderItem={({ item }) => (
+            <ConversationRow
+              conversation={item}
+              online={false}
+              onPress={() => c.openConversation(item)}
+            />
+          )}
+          ListEmptyComponent={
+            <EmptyState emptyText="No class groups yet. Create a class or section group to broadcast updates." />
+          }
+        />
+      );
+    }
+
     if (c.tab === 'Contacts') {
       if (c.useLegacyFallback) {
         if (c.user?.type === 'TEACHER') {
@@ -245,6 +272,21 @@ export default function MessagesScreen() {
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ScreenHeader
         title="Messages"
+        rightSlot={
+          c.canCreateGroups && !c.useLegacyFallback ? (
+            <Pressable
+              onPress={() => setCreateGroupOpen(true)}
+              accessibilityRole="button"
+              accessibilityLabel={t('New Class Group')}
+              className="flex-row items-center gap-1 rounded-full bg-primary px-3 py-1.5 active:opacity-85"
+            >
+              <Plus size={14} strokeWidth={2.4} color="#ffffff" />
+              <Text className="text-[11px] font-bold text-white">
+                {t('Class Group')}
+              </Text>
+            </Pressable>
+          ) : undefined
+        }
       />
 
       <View className="gap-3 px-5 pt-4">
@@ -267,6 +309,14 @@ export default function MessagesScreen() {
       </View>
 
       <View className="flex-1">{renderContent()}</View>
+
+      {c.canCreateGroups ? (
+        <CreateClassGroupSheet
+          visible={createGroupOpen}
+          onClose={() => setCreateGroupOpen(false)}
+          onCreated={(conv) => c.openGroupChat(conv)}
+        />
+      ) : null}
     </KeyboardAwareView>
   );
 }

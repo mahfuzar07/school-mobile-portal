@@ -11,8 +11,9 @@ import { Text } from '@/components/ui/AppText';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as DocumentPicker from 'expo-document-picker';
-import { MessageSquare } from 'lucide-react-native';
+import { Lock, MessageSquare, Pin } from 'lucide-react-native';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { useChatRoomTyping } from '@/hooks/use-chat-room-typing';
 import { getAppLocale } from '@/i18n';
 import { apiRequest } from '@/lib/apiClient';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
@@ -50,6 +51,7 @@ import type {
   CommunicationCapabilities,
   CommunicationCapabilitiesView,
   CommunicationChatTarget,
+  CommunicationGroupMeta,
   CommunicationMe,
   CommunicationMessageView,
   CommunicationMessagesResponse,
@@ -60,6 +62,7 @@ import ChatMessageBubble from './ChatMessageBubble';
 import ChatRoomHeader from './ChatRoomHeader';
 import CommunicationConsentSheet from './CommunicationConsentSheet';
 import CommunicationSafetySheet from './CommunicationSafetySheet';
+import GroupMembersSheet from './GroupMembersSheet';
 
 interface ChatRoomScreenProps {
   conversation: CommunicationChatTarget;
@@ -96,9 +99,27 @@ export default function ChatRoomScreen({
   );
   const [safetyOpen, setSafetyOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [groupInfoOpen, setGroupInfoOpen] = useState(false);
+  const [groupMeta, setGroupMeta] = useState<CommunicationGroupMeta | null>(
+    conversation.group ?? null,
+  );
+
+  useEffect(() => {
+    setGroupMeta(conversation.group ?? null);
+  }, [conversation.group, conversation.id]);
 
   const other = conversation.other;
   const selfKey = me.actor.key;
+  const isGroup = conversation.kind === 'CLASS_GROUP' || Boolean(groupMeta);
+  const isReadOnlyGroup = Boolean(groupMeta && !groupMeta.canSend);
+  const canPin = Boolean(groupMeta?.canManage);
+
+  const {
+    typingLabel,
+    clearTypingForActor,
+    notifyTyping,
+    handleTypingTextChange,
+  } = useChatRoomTyping(conversation.id, selfKey, isReadOnlyGroup);
 
   const blocksQuery = useQuery({
     queryKey: ['communication', 'blocks'],
@@ -106,11 +127,12 @@ export default function ChatRoomScreen({
       apiRequest<{ blocks: CommunicationBlockView[] }>(
         apiEndpoint.communication.blocks,
       ),
+    enabled: !isGroup,
     staleTime: 15_000,
   });
-  const blocked = Boolean(
-    blocksQuery.data?.blocks.some((block) => block.targetKey === other.key),
-  );
+  const blocked =
+    !isGroup &&
+    Boolean(blocksQuery.data?.blocks.some((block) => block.targetKey === other.key));
 
   const capabilitiesQuery = useQuery({
     queryKey: ['communication', 'capabilities', other.role, other.id],
@@ -118,10 +140,12 @@ export default function ChatRoomScreen({
       apiRequest<CommunicationCapabilitiesView>(
         apiEndpoint.communication.capabilities(other.role, other.id),
       ),
+    enabled: !isGroup,
     staleTime: 15_000,
   });
 
   const effectiveCapabilities: CommunicationCapabilities = useMemo(() => {
+    if (isGroup) return conversation.capabilities;
     if (blocked) {
       return {
         chat: BLOCKED_DECISION,
@@ -131,15 +155,18 @@ export default function ChatRoomScreen({
       };
     }
     return capabilitiesQuery.data?.capabilities ?? conversation.capabilities;
-  }, [blocked, capabilitiesQuery.data?.capabilities, conversation.capabilities]);
+  }, [isGroup, blocked, capabilitiesQuery.data?.capabilities, conversation.capabilities]);
 
-  const online = isCommunicationActorOnline(
-    presenceByKey,
-    other.key,
-    capabilitiesQuery.data?.online ?? conversation.online ?? false,
-  );
+  const online = isGroup
+    ? false
+    : isCommunicationActorOnline(
+        presenceByKey,
+        other.key,
+        capabilitiesQuery.data?.online ?? conversation.online ?? false,
+      );
 
-  const canManageConsent = me.actor.role === 'PARENT' && other.role === 'TEACHER';
+  const canManageConsent =
+    !isGroup && me.actor.role === 'PARENT' && other.role === 'TEACHER';
   const linkedStudents = useMemo(() => {
     if (me.actor.role !== 'PARENT') return [];
     const profileStudents = authUser?.parentProfile?.students ?? [];
@@ -239,7 +266,17 @@ export default function ChatRoomScreen({
       (message: CommunicationMessageView) => {
         if (!message || message.conversationId !== conversation.id) return;
         setMessages((prev) => mergeCommunicationMessages(prev, [message]));
-        if (message.senderKey !== selfKey) markSeen(message.id);
+        if (message.senderKey !== selfKey) {
+          clearTypingForActor(message.senderKey);
+          markSeen(message.id);
+        }
+      },
+    );
+    const offUpdated = communicationEvents.on(
+      'chat:message:updated',
+      (message: CommunicationMessageView) => {
+        if (!message || message.conversationId !== conversation.id) return;
+        setMessages((prev) => mergeCommunicationMessages(prev, [message]));
       },
     );
     const offSeen = communicationEvents.on(
@@ -257,9 +294,10 @@ export default function ChatRoomScreen({
       offConnected();
       offDisconnected();
       offMessage();
+      offUpdated();
       offSeen();
     };
-  }, [conversation.id, markSeen, selfKey, showToast, t]);
+  }, [clearTypingForActor, conversation.id, markSeen, selfKey, showToast, t]);
 
   const keyboardVisible = useKeyboardVisible();
   const lastMessageId = messages.length
@@ -308,13 +346,21 @@ export default function ChatRoomScreen({
   async function handleSend() {
     const body = text.trim();
     if (!body || sending) return;
-    if (!effectiveCapabilities.chat.allowed) {
+    if (isReadOnlyGroup) {
+      showToast({
+        message: t('Only staff and teachers can post in this announcement group.'),
+        type: 'warning',
+      });
+      return;
+    }
+    if (!isGroup && !effectiveCapabilities.chat.allowed) {
       showToast({
         message: t(policyDenialKey(effectiveCapabilities.chat)),
         type: 'warning',
       });
       return;
     }
+    notifyTyping(false);
     setSending(true);
     setText('');
     const tempId = `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -324,6 +370,7 @@ export default function ChatRoomScreen({
       senderKey: selfKey,
       senderRole: me.actor.role,
       senderId: me.actor.id,
+      senderDisplayName: me.actor.displayName,
       type: 'TEXT',
       body,
       clientTempId: tempId,
@@ -465,23 +512,48 @@ export default function ChatRoomScreen({
     void startOutgoingCall(conversation.id, kind);
   }
 
+  async function handleTogglePin(message: CommunicationMessageView) {
+    if (!canPin) return;
+    try {
+      const res = await apiRequest<{ message: CommunicationMessageView }>(
+        apiEndpoint.communication.pinMessage(conversation.id, message.id),
+        {
+          method: 'PATCH',
+          body: JSON.stringify({ isPinned: !message.isPinned }),
+        },
+      );
+      setMessages((prev) => mergeCommunicationMessages(prev, [res.message]));
+      showToast({ message: t('Pinned message updated.'), type: 'success' });
+    } catch (error) {
+      showToast({ message: t(communicationErrorKey(error)), type: 'error' });
+    }
+  }
+
+  const latestPinned = useMemo(() => {
+    const pinned = messages.filter((m) => m.isPinned);
+    return pinned.length > 0 ? pinned[pinned.length - 1] : null;
+  }, [messages]);
+
   const voiceDecision = effectiveCapabilities.voiceCall;
   const callPolicyHint =
+    !isGroup &&
     !voiceDecision.allowed &&
     voiceDecision.code &&
     voiceDecision.code !== 'NOT_ALLOWED' &&
     voiceDecision.code !== 'BLOCKED'
       ? t(policyDenialKey(voiceDecision))
       : null;
-  const canVoiceCall = !blocked && effectiveCapabilities.voiceCall.allowed;
-  const canVideoCall = !blocked && effectiveCapabilities.videoCall.allowed;
+  const canVoiceCall = !isGroup && !blocked && effectiveCapabilities.voiceCall.allowed;
+  const canVideoCall = !isGroup && !blocked && effectiveCapabilities.videoCall.allowed;
 
   return (
     <KeyboardAwareView className="flex-1 bg-canvas dark:bg-navy-dark">
       <ChatRoomHeader
         other={other}
+        group={groupMeta}
         online={online}
         blocked={blocked}
+        typingLabel={typingLabel}
         canVoiceCall={canVoiceCall}
         canVideoCall={canVideoCall}
         callPolicyHint={callPolicyHint}
@@ -489,8 +561,28 @@ export default function ChatRoomScreen({
         onBack={onBack}
         onStartCall={handleStartCall}
         onOpenOptions={() => setSafetyOpen(true)}
+        onOpenGroupInfo={isGroup ? () => setGroupInfoOpen(true) : undefined}
         onUnblockPress={() => setSafetyOpen(true)}
       />
+
+      {latestPinned ? (
+        <View className="flex-row items-center gap-2 border-b border-amber-500/20 bg-amber-500/10 px-4 py-2">
+          <Pin size={13} color={PORTAL_COLORS.amber} />
+          <Text
+            numberOfLines={1}
+            className="flex-1 text-[11.5px] font-medium text-amber-800 dark:text-amber-300"
+          >
+            {t('Pinned')}: {latestPinned.body || latestPinned.attachment?.fileName || ''}
+          </Text>
+          {canPin ? (
+            <Pressable onPress={() => void handleTogglePin(latestPinned)}>
+              <Text className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                {t('Unpin')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
 
       <ScrollView
         ref={scrollRef}
@@ -554,9 +646,12 @@ export default function ChatRoomScreen({
                     <ChatMessageBubble
                       message={message}
                       isMine={message.senderKey === selfKey}
+                      isGroup={isGroup}
+                      canPin={canPin}
                       downloading={downloadingId === message.attachment?.id}
                       onDownload={(attachment) => void handleDownload(attachment)}
                       onRetry={handleRetryFailed}
+                      onTogglePin={canPin ? (msg) => void handleTogglePin(msg) : undefined}
                     />
                   </React.Fragment>
                 );
@@ -566,34 +661,63 @@ export default function ChatRoomScreen({
         )}
       </ScrollView>
 
-      <ChatComposer
-        text={text}
-        onChangeText={setText}
-        onSend={() => void handleSend()}
-        onAttach={() => void handlePickDocument()}
-        sending={sending}
-        uploading={uploading}
-        canAttach={effectiveCapabilities.document.allowed}
-        disabled={blocked}
-      />
+      {isReadOnlyGroup ? (
+        <View className="flex-row items-center justify-center gap-2 border-t border-amber-500/20 bg-amber-500/10 px-4 py-3.5">
+          <Lock size={14} color={PORTAL_COLORS.amber} />
+          <Text className="text-center text-xs font-medium text-amber-800 dark:text-amber-300">
+            {t('Only staff and teachers can send messages in this announcement group.')}
+          </Text>
+        </View>
+      ) : (
+        <ChatComposer
+          text={text}
+          onChangeText={(next) => {
+            setText(next);
+            handleTypingTextChange(next);
+          }}
+          onSend={() => void handleSend()}
+          onAttach={() => void handlePickDocument()}
+          sending={sending}
+          uploading={uploading}
+          canAttach={effectiveCapabilities.document.allowed}
+          disabled={!isGroup && blocked}
+        />
+      )}
 
-      <CommunicationSafetySheet
-        visible={safetyOpen}
-        onClose={() => setSafetyOpen(false)}
-        other={other}
-        conversationId={conversation.id}
-        blocked={blocked}
-        canManageConsent={canManageConsent}
-        onOpenConsent={() => setConsentOpen(true)}
-        onSafetyChanged={() => void refreshSafetyState()}
-      />
-      <CommunicationConsentSheet
-        visible={consentOpen}
-        onClose={() => setConsentOpen(false)}
-        teacher={other.role === 'TEACHER' ? other : null}
-        linkedStudents={linkedStudents}
-        onUpdated={() => void refreshSafetyState()}
-      />
+      {!isGroup ? (
+        <>
+          <CommunicationSafetySheet
+            visible={safetyOpen}
+            onClose={() => setSafetyOpen(false)}
+            other={other}
+            conversationId={conversation.id}
+            blocked={blocked}
+            canManageConsent={canManageConsent}
+            onOpenConsent={() => setConsentOpen(true)}
+            onSafetyChanged={() => void refreshSafetyState()}
+          />
+          <CommunicationConsentSheet
+            visible={consentOpen}
+            onClose={() => setConsentOpen(false)}
+            teacher={other.role === 'TEACHER' ? other : null}
+            linkedStudents={linkedStudents}
+            onUpdated={() => void refreshSafetyState()}
+          />
+        </>
+      ) : groupMeta ? (
+        <GroupMembersSheet
+          visible={groupInfoOpen}
+          conversationId={conversation.id}
+          group={groupMeta}
+          onClose={() => setGroupInfoOpen(false)}
+          onUpdated={(next) => {
+            setGroupMeta(next);
+            void queryClient.invalidateQueries({
+              queryKey: ['communication', 'conversations'],
+            });
+          }}
+        />
+      ) : null}
     </KeyboardAwareView>
   );
 }
