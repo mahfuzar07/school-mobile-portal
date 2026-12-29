@@ -84,6 +84,25 @@ describe('entitlement-helpers', () => {
     });
     assert.equal(pending403.isEntitlementError, true);
     assert.equal(pending403.code, 'TENANT_PENDING_APPROVAL');
+
+    const canonical403 = parseEntitlementApiError(403, {
+      errorCode: 'FEATURE_NOT_IN_PLAN',
+      featureKey: 'live_chat',
+      minimumPlan: 'Growth',
+      message: 'Upgrade required.',
+    });
+    assert.equal(canonical403.isEntitlementError, true);
+    assert.equal(canonical403.code, 'FEATURE_NOT_IN_PLAN');
+    assert.equal(canonical403.requiredPlan, 'Growth');
+
+    const quota429 = parseEntitlementApiError(429, {
+      errorCode: 'PLAN_LIMIT_EXCEEDED',
+      minimumPlan: 'Enterprise',
+      message: 'Limit exceeded.',
+    });
+    assert.equal(quota429.isEntitlementError, true);
+    assert.equal(quota429.code, 'PLAN_LIMIT_EXCEEDED');
+    assert.equal(quota429.requiredPlan, 'Enterprise');
   });
 
   it('maps new student and teacher routes to expected entitlement features', () => {

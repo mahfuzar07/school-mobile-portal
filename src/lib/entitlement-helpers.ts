@@ -34,6 +34,8 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
 };
 
 export const ENTITLEMENT_ERROR_CODES = new Set([
+  'FEATURE_NOT_IN_PLAN',
+  'PLAN_LIMIT_EXCEEDED',
   'FEATURE_NOT_ENTITLED',
   'SUBSCRIPTION_EXPIRED',
   'SUBSCRIPTION_READ_ONLY',
@@ -90,13 +92,17 @@ export function parseEntitlementApiError(
       ? (record.error as Record<string, unknown>)
       : null;
 
-  const rawCode = record.code ?? nestedError?.code;
+  const rawCode = record.errorCode ?? record.code ?? nestedError?.errorCode ?? nestedError?.code;
   const code = typeof rawCode === 'string' ? rawCode : undefined;
 
   const rawFeatureKey = record.featureKey ?? record.feature ?? nestedError?.featureKey;
   const featureKey = typeof rawFeatureKey === 'string' ? rawFeatureKey : undefined;
 
-  const rawRequiredPlan = record.requiredPlan ?? nestedError?.requiredPlan;
+  const rawRequiredPlan =
+    record.requiredPlan ??
+    record.minimumPlan ??
+    nestedError?.requiredPlan ??
+    nestedError?.minimumPlan;
   const requiredPlan = typeof rawRequiredPlan === 'string' ? rawRequiredPlan : undefined;
 
   const rawMessage = record.message ?? nestedError?.message;
@@ -108,7 +114,8 @@ export function parseEntitlementApiError(
 
   const isEntitlementError =
     status === 402 ||
-    (status === 403 && Boolean(code && ENTITLEMENT_ERROR_CODES.has(code)));
+    ((status === 403 || status === 429) &&
+      Boolean(code && ENTITLEMENT_ERROR_CODES.has(code)));
 
   return {
     isEntitlementError,

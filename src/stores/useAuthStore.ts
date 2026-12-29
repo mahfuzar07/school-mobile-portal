@@ -15,6 +15,7 @@ import {
 } from '../lib/apiClient';
 import { apiEndpoint } from '../lib/constants/apiEndpoint';
 import { registerPushToken, unregisterPushToken } from '../lib/pushRegistration';
+import { clearOfflineDrafts } from '../lib/offlineDraftQueue';
 import { disconnectSchoolChatSocket } from '../lib/socketClient';
 import { resetCommunicationClient } from '../lib/communicationRealtime';
 import { canAccessAdminMobile } from '../lib/advanced-helpers';
@@ -540,6 +541,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
       // Proceed with full local cleanup even if server logout fails offline.
     } finally {
       await clearTokens();
+      await clearOfflineDrafts();
       resetClientSessionState();
       set({
         status: 'unauthenticated',

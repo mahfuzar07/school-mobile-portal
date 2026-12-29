@@ -67,6 +67,14 @@ export async function removeOfflineDraft(id: string): Promise<void> {
   await writeAll(all.filter((item) => item.id !== id));
 }
 
+export async function clearOfflineDrafts(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Non-fatal cleanup during sign-out.
+  }
+}
+
 /**
  * Replays queued offline drafts through the provided API sender. Successfully
  * sent items are removed; failed ones stay queued for the next retry.
