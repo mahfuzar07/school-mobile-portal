@@ -1,0 +1,23 @@
+{
+  "Account": "অ্যাকাউন্ট",
+  "Attendance Register": "উপস্থিতি খাতা",
+  "Close navigation menu": "নেভিগেশন মেনু বন্ধ করুন",
+  "Dashboard": "ড্যাশবোর্ড",
+  "Exams & Merit Lists": "পরীক্ষা ও মেধাতালিকা",
+  "Executive Dashboard": "এক্সিকিউটিভ ড্যাশবোর্ড",
+  "Home": "হোম",
+  "Leave Approvals": "ছুটির অনুমোদন",
+  "Linked children": "সংযুক্ত সন্তান",
+  "Overview": "সারসংক্ষেপ",
+  "Parent account": "অভিভাবক অ্যাকাউন্ট",
+  "Profile": "প্রোফাইল",
+  "Protected session · refresh happens automatically": "সুরক্ষিত সেশন · স্বয়ংক্রিয় রিফ্রেশ",
+  "Select Student": "শিক্ষার্থী বেছে নিন",
+  "Session stays signed in until {{date}}": "সেশন {{date}} পর্যন্ত সাইন ইন থাকে",
+  "Student account": "শিক্ষার্থী অ্যাকাউন্ট",
+  "Switch between your linked children": "আপনার সঙ্গে যুক্ত সন্তানদের মধ্যে বদলান",
+  "Switched to {{name}}": "{{name}}-এ পরিবর্তন করা হয়েছে",
+  "Teacher Workspace": "শিক্ষক কর্মক্ষেত্র",
+  "Teaching": "শিক্ষাদান",
+  "Workspace": "ওয়ার্কস্পেস"
+}

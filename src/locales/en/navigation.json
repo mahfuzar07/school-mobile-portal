@@ -1,0 +1,23 @@
+{
+  "Account": "Account",
+  "Attendance Register": "Attendance Register",
+  "Close navigation menu": "Close navigation menu",
+  "Dashboard": "Dashboard",
+  "Exams & Merit Lists": "Exams & Merit Lists",
+  "Executive Dashboard": "Executive Dashboard",
+  "Home": "Home",
+  "Leave Approvals": "Leave Approvals",
+  "Linked children": "Linked children",
+  "Overview": "Overview",
+  "Parent account": "Parent account",
+  "Profile": "Profile",
+  "Protected session · refresh happens automatically": "Protected session · refresh happens automatically",
+  "Select Student": "Select Student",
+  "Session stays signed in until {{date}}": "Session stays signed in until {{date}}",
+  "Student account": "Student account",
+  "Switch between your linked children": "Switch between your linked children",
+  "Switched to {{name}}": "Switched to {{name}}",
+  "Teacher Workspace": "Teacher Workspace",
+  "Teaching": "Teaching",
+  "Workspace": "Workspace"
+}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import * as Updates from 'expo-updates';
+import i18n from '@/i18n';
 
 interface AppErrorBoundaryState {
   hasError: boolean;
@@ -16,7 +17,7 @@ export class AppErrorBoundary extends React.Component<
   static getDerivedStateFromError(error: Error): AppErrorBoundaryState {
     return {
       hasError: true,
-      message: error?.message || 'Unexpected application error.',
+      message: error?.message || i18n.t('Unexpected application error.'),
     };
   }
 
@@ -51,7 +52,7 @@ export class AppErrorBoundary extends React.Component<
             textAlign: 'center',
           }}
         >
-          Something went wrong
+          {i18n.t('Something went wrong')}
         </Text>
         <Text
           style={{
@@ -75,7 +76,7 @@ export class AppErrorBoundary extends React.Component<
           }}
         >
           <Text style={{ fontSize: 14, fontWeight: '700', color: '#ffffff' }}>
-            Reload App
+            {i18n.t('Reload App')}
           </Text>
         </Pressable>
       </View>
