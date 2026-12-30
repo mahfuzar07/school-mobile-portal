@@ -1,5 +1,12 @@
 export type CommunicationActorKind = 'STUDENT' | 'PARENT' | 'TEACHER' | 'STAFF';
 
+export type CommunicationContactGroup =
+  | 'TEACHER'
+  | 'STAFF'
+  | 'MANAGEMENT'
+  | 'STUDENT'
+  | 'PARENT';
+
 export type CommunicationConversationKind = 'DIRECT' | 'CLASS_GROUP';
 
 export type CommunicationGroupAudience =
@@ -40,6 +47,7 @@ export interface CommunicationCapabilities {
 export interface CommunicationActorSummary {
   key: string;
   role: CommunicationActorKind;
+  contactGroup?: CommunicationContactGroup;
   id: string;
   displayName: string;
   subtitle: string | null;

@@ -12,6 +12,8 @@
     "test": "node --experimental-strip-types --test \"src/**/*.test.ts\""
   },
   "dependencies": {
+    "@config-plugins/react-native-blob-util": "^14.0.2",
+    "@config-plugins/react-native-pdf": "^14.0.2",
     "@react-native-async-storage/async-storage": "^2.2.0",
     "@rn-primitives/switch": "^1.5.2",
     "@tanstack/react-query": "^5.66.0",
@@ -43,8 +45,10 @@
     "react-dom": "19.3.0",
     "react-i18next": "^18.0.3",
     "react-native": "0.88.2",
+    "react-native-blob-util": "^1.2.0",
     "react-native-css": "4.0.0-rc.1",
     "react-native-incall-manager": "^4.3.0",
+    "react-native-pdf": "^7.0.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",

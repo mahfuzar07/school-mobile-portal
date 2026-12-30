@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   formatClassGradeLabel,
   getTextbookCacheFileName,
+  hasPdfMagicBytes,
   resolveMobilePdfViewerUrl,
   resolveMobileTextbookDownloadUrl,
   resolveMobileTextbookExternalViewUrl,
@@ -86,5 +87,13 @@ describe('textbook-helpers', () => {
       }),
       'nctb-c6-2026-mathematics-class-6.pdf',
     );
+  });
+
+  it('validates %PDF- magic bytes and rejects HTML/truncated responses', () => {
+    const encoder = new TextEncoder();
+    assert.equal(hasPdfMagicBytes(encoder.encode('%PDF-1.6\n')), true);
+    assert.equal(hasPdfMagicBytes(encoder.encode('<!DOCTYPE html>')), false);
+    assert.equal(hasPdfMagicBytes(encoder.encode('%PD')), false);
+    assert.equal(hasPdfMagicBytes(null), false);
   });
 });

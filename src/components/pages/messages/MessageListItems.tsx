@@ -16,7 +16,11 @@ import {
 import { AppCard } from '@/components/ui/AppCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { formatCallDuration, roleLabelKey } from '@/lib/communication-helpers';
+import {
+  classifyContactGroup,
+  formatCallDuration,
+  roleLabelKey,
+} from '@/lib/communication-helpers';
 import { getAppLocale } from '@/i18n';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type {
@@ -212,7 +216,7 @@ export function ContactRow({
               {contact.displayName}
             </Text>
             <StatusBadge
-              label={t(roleLabelKey(contact.role))}
+              label={t(roleLabelKey(classifyContactGroup(contact)))}
               tone={
                 contact.role === 'STAFF' || contact.role === 'TEACHER'
                   ? 'info'

@@ -12,6 +12,7 @@ import { BookOpen, Download, Search } from 'lucide-react-native';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { StatusBadge } from '@/components/ui/StatusBadge';
+import { Tabs } from '@/components/ui/tabs';
 import { Text } from '@/components/ui/AppText';
 import { TextInput } from '@/components/ui/AppTextInput';
 import { API_ORIGIN } from '@/config/config';
@@ -56,7 +57,7 @@ export function NctbBooksSection() {
   const isBn = locale.startsWith('bn');
   const showToast = useLayoutStore((s) => s.showToast);
 
-  const [version, setVersion] = useState<'ALL' | 'BANGLA' | 'ENGLISH'>('ALL');
+  const [version, setVersion] = useState<'BANGLA' | 'ENGLISH'>('BANGLA');
   const [search, setSearch] = useState('');
   const [activeBook, setActiveBook] = useState<PortalTextbook | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
@@ -130,37 +131,16 @@ export function NctbBooksSection() {
         />
       </View>
 
-      {/* Version filter */}
-      <View className="flex-row gap-2">
-        {(['ALL', 'BANGLA', 'ENGLISH'] as const).map((item) => {
-          const active = version === item;
-          const label =
-            item === 'ALL'
-              ? t('All Versions')
-              : item === 'BANGLA'
-                ? t('Bangla Version')
-                : t('English Version');
-          return (
-            <Pressable
-              key={item}
-              onPress={() => setVersion(item)}
-              className={`rounded-xl px-3 py-1.5 ${
-                active
-                  ? 'bg-primary-soft dark:bg-primary/20'
-                  : 'border border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
-              }`}
-            >
-              <Text
-                className={`text-[11px] font-bold ${
-                  active ? 'text-primary' : 'text-navy-muted dark:text-slate-300'
-                }`}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      {/* Version Tabs (default: Bangla Version) */}
+      <Tabs
+        items={[
+          { value: 'BANGLA', label: 'Bangla Version' },
+          { value: 'ENGLISH', label: 'English Version' },
+        ]}
+        value={version}
+        onChange={setVersion}
+        accessibilityLabel="Textbook version"
+      />
 
       {/* Book list */}
       {baseQuery.isLoading || baseQuery.error ? (

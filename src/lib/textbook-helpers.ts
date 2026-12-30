@@ -122,3 +122,18 @@ export function getTextbookCacheFileName(
     .slice(0, 48);
   return `nctb-c${book.classGrade}-${book.academicYear}-${slug || book.id}.pdf`;
 }
+
+/**
+ * Verifies the first 5 bytes of a downloaded file match the `%PDF-` signature
+ * so HTML interstitials or error pages are never handed to the native PDF engine.
+ */
+export function hasPdfMagicBytes(bytes: Uint8Array | null | undefined): boolean {
+  if (!bytes || bytes.length < 5) return false;
+  return (
+    bytes[0] === 0x25 && // %
+    bytes[1] === 0x50 && // P
+    bytes[2] === 0x44 && // D
+    bytes[3] === 0x46 && // F
+    bytes[4] === 0x2d // -
+  );
+}

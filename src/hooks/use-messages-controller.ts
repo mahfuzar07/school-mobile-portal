@@ -2,7 +2,12 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/apiClient';
-import { communicationErrorKey, policyDenialKey } from '@/lib/communication-helpers';
+import {
+  communicationErrorKey,
+  groupContactsByCategory,
+  policyDenialKey,
+  sortConversationsByLatest,
+} from '@/lib/communication-helpers';
 import { communicationEvents } from '@/lib/communicationEvents';
 import { apiEndpoint } from '@/lib/constants/apiEndpoint';
 import {
@@ -107,20 +112,15 @@ export function useMessagesController() {
 
   const sortedConversations = useMemo(() => {
     const list = conversationsQuery.data?.conversations ?? [];
-    return [...list]
-      .filter((item) => {
-        if (!query) return true;
-        const group = item.group;
-        const haystack = group
-          ? `${group.title} ${group.schoolClassName} ${group.classSectionName ?? ''} ${item.lastMessagePreview ?? ''}`
-          : `${item.other.displayName} ${item.other.subtitle ?? ''} ${item.lastMessagePreview ?? ''}`;
-        return haystack.toLowerCase().includes(query);
-      })
-      .sort((a, b) => {
-        const aTime = a.lastMessageAt ? new Date(a.lastMessageAt).getTime() : 0;
-        const bTime = b.lastMessageAt ? new Date(b.lastMessageAt).getTime() : 0;
-        return bTime - aTime;
-      });
+    const filtered = list.filter((item) => {
+      if (!query) return true;
+      const group = item.group;
+      const haystack = group
+        ? `${group.title} ${group.schoolClassName} ${group.classSectionName ?? ''} ${item.lastMessagePreview ?? ''}`
+        : `${item.other.displayName} ${item.other.subtitle ?? ''} ${item.lastMessagePreview ?? ''}`;
+      return haystack.toLowerCase().includes(query);
+    });
+    return sortConversationsByLatest(filtered);
   }, [conversationsQuery.data?.conversations, query]);
 
   const groupConversations = useMemo(
@@ -137,13 +137,14 @@ export function useMessagesController() {
 
   const filteredLegacyConversations = useMemo(() => {
     const list = legacyConversationsQuery.data ?? [];
-    return list.filter((conv) => {
+    const filtered = list.filter((conv) => {
       if (!query) return true;
       const peer = getLegacyConversationPeerInfo(conv, user?.type);
       return `${peer.name} ${peer.subtitle} ${conv.lastMessageText ?? ''}`
         .toLowerCase()
         .includes(query);
     });
+    return sortConversationsByLatest(filtered);
   }, [legacyConversationsQuery.data, query, user?.type]);
 
   const filteredLegacyTeachers = useMemo(() => {
@@ -163,6 +164,11 @@ export function useMessagesController() {
       return `${c.displayName} ${c.subtitle ?? ''}`.toLowerCase().includes(query);
     });
   }, [contactsQuery.data?.contacts, query]);
+
+  const contactSections = useMemo(
+    () => groupContactsByCategory(filteredContacts),
+    [filteredContacts],
+  );
 
   const filteredCalls = useMemo(() => {
     const list = callsQuery.data?.calls ?? [];
@@ -370,6 +376,7 @@ export function useMessagesController() {
     filteredLegacyConversations,
     filteredLegacyTeachers,
     filteredContacts,
+    contactSections,
     filteredCalls,
     currentLoading,
     currentError,

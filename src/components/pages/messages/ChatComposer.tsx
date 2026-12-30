@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/AppText';
 import { useKeyboardVisible } from '@/components/ui/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Paperclip, Plus, Send, Smile } from 'lucide-react-native';
+import { Plus, Send, Smile } from 'lucide-react-native';
 
 const QUICK_EMOJIS = ['👍', '😊', '🙏', '❤️', '🎉', '✅'] as const;
 
@@ -67,11 +67,11 @@ export default function ChatComposer({
       <View className="flex-row items-center gap-1.5 rounded-[30px] border border-[#ebe3d8] bg-white px-2 py-1.5 dark:border-white/12 dark:bg-[#182034]">
         <Pressable
           onPress={onAttach}
-          disabled={uploading || disabled}
+          disabled={uploading || disabled || !onAttach}
           accessibilityRole="button"
           accessibilityLabel={t('Attach document')}
           className={`h-[38px] w-[38px] items-center justify-center rounded-full bg-[#fdece1] active:opacity-80 dark:bg-primary/20 ${
-            canAttach ? '' : 'opacity-50'
+            canAttach && onAttach ? '' : 'opacity-50'
           }`}
         >
           {uploading ? (
@@ -91,18 +91,6 @@ export default function ChatComposer({
           maxLength={2000}
           editable={!disabled}
         />
-
-        {onAttach ? (
-          <Pressable
-            onPress={onAttach}
-            disabled={uploading || disabled}
-            accessibilityRole="button"
-            accessibilityLabel={t('Attach document')}
-            className="h-9 w-8 items-center justify-center rounded-full active:opacity-70"
-          >
-            <Paperclip size={18} strokeWidth={2} color="#64748b" />
-          </Pressable>
-        ) : null}
 
         <Pressable
           onPress={() => setEmojiOpen((prev) => !prev)}

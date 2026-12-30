@@ -5,6 +5,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  SectionList,
   View,
 } from 'react-native';
 import { Text } from '@/components/ui/AppText';
@@ -215,13 +216,31 @@ export default function MessagesScreen() {
         );
       }
       return (
-        <FlatList
-          data={c.filteredContacts}
+        <SectionList
+          sections={c.contactSections}
           keyExtractor={(item) => item.key}
-          contentContainerStyle={listStyle}
-          initialNumToRender={12}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 10,
+            paddingBottom: 28,
+          }}
+          stickySectionHeadersEnabled={false}
+          initialNumToRender={16}
           windowSize={5}
           refreshControl={refreshControl}
+          renderSectionHeader={({ section }) => (
+            <View className="mb-2 mt-3 flex-row items-center justify-between px-1">
+              <Text className="text-xs font-bold uppercase tracking-wider text-navy-muted dark:text-slate-400">
+                {t(section.titleKey)}
+              </Text>
+              <View className="rounded-full bg-primary-soft px-2 py-0.5 dark:bg-white/10">
+                <Text className="text-[10px] font-bold text-primary dark:text-slate-200">
+                  {section.data.length}
+                </Text>
+              </View>
+            </View>
+          )}
+          ItemSeparatorComponent={() => <View className="h-2.5" />}
           renderItem={({ item }) => (
             <ContactRow
               contact={item}

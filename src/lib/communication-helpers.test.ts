@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyCommunicationSeenReceipt,
+  classifyContactGroup,
   communicationErrorKey,
   formatCallDuration,
   formatCommunicationBytes,
+  groupContactsByCategory,
   isSelfInitiatedCall,
   mergeCommunicationMessages,
   normalizeAttachmentSelection,
   policyDenialKey,
   removeOptimisticMessage,
+  sortConversationsByLatest,
   validateAttachmentSelection,
 } from './communication-helpers.ts';
 import type { CommunicationMessageView } from '../types/communication.ts';
@@ -240,5 +243,73 @@ test('isSelfInitiatedCall blocks caller phone from ringing as incoming', () => {
       { type: 'STUDENT', studentProfile: { id: 's1' } },
     ),
     false,
+  );
+});
+
+test('groupContactsByCategory divides contacts in Teacher -> Staff -> Management order', () => {
+  const sections = groupContactsByCategory([
+    {
+      role: 'STAFF' as const,
+      displayName: 'Principal Karim',
+      subtitle: 'Principal',
+    },
+    {
+      role: 'STAFF' as const,
+      displayName: 'Rina Office',
+      subtitle: 'Accountant',
+    },
+    {
+      role: 'TEACHER' as const,
+      displayName: 'Zara Mam',
+      subtitle: 'Math',
+    },
+    {
+      role: 'TEACHER' as const,
+      displayName: 'Arif Sir',
+      subtitle: 'Science',
+    },
+    {
+      role: 'STAFF' as const,
+      contactGroup: 'MANAGEMENT' as const,
+      displayName: 'Ali Admin',
+      subtitle: 'EMP-001',
+    },
+  ]);
+
+  assert.deepEqual(
+    sections.map((s) => s.key),
+    ['TEACHER', 'STAFF', 'MANAGEMENT'],
+  );
+  assert.deepEqual(
+    sections[0].data.map((c) => c.displayName),
+    ['Arif Sir', 'Zara Mam'],
+  );
+  assert.deepEqual(
+    sections[1].data.map((c) => c.displayName),
+    ['Rina Office'],
+  );
+  assert.deepEqual(
+    sections[2].data.map((c) => c.displayName),
+    ['Ali Admin', 'Principal Karim'],
+  );
+  assert.equal(
+    classifyContactGroup({ role: 'STAFF', subtitle: 'School Staff' }),
+    'STAFF',
+  );
+  assert.equal(
+    classifyContactGroup({ role: 'STAFF', subtitle: 'Director' }),
+    'MANAGEMENT',
+  );
+});
+
+test('sortConversationsByLatest places most recent chat at the top', () => {
+  const sorted = sortConversationsByLatest([
+    { id: 'empty-new', lastMessageAt: null, updatedAt: '2026-12-30T10:00:00.000Z' },
+    { id: 'older-chat', lastMessageAt: '2026-12-29T08:00:00.000Z' },
+    { id: 'latest-chat', lastMessageAt: '2026-12-30T09:00:00.000Z' },
+  ]);
+  assert.deepEqual(
+    sorted.map((c) => c.id),
+    ['latest-chat', 'older-chat', 'empty-new'],
   );
 });

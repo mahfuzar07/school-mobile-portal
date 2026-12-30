@@ -1,7 +1,9 @@
 import type {
+  CommunicationActorSummary,
   CommunicationCallKind,
   CommunicationCallStatus,
   CommunicationCapabilities,
+  CommunicationContactGroup,
   CommunicationMessageView,
   CommunicationPolicyCode,
   CommunicationPolicyDecision,
@@ -102,6 +104,8 @@ export function roleLabelKey(role: string): string {
   switch (role) {
     case 'STAFF':
       return 'Staff';
+    case 'MANAGEMENT':
+      return 'Management';
     case 'TEACHER':
       return 'Teacher';
     case 'PARENT':
@@ -109,6 +113,108 @@ export function roleLabelKey(role: string): string {
     default:
       return 'Student';
   }
+}
+
+export const CONTACT_GROUP_ORDER: readonly CommunicationContactGroup[] = [
+  'TEACHER',
+  'STAFF',
+  'MANAGEMENT',
+  'STUDENT',
+  'PARENT',
+];
+
+const MANAGEMENT_SUBTITLE_PATTERN =
+  /\b(owner|super\s*admin|school\s*admin|admin|administrator|management|principal|headmaster|head\s*mistress|head\s*teacher|director|chairman|founder|managing|trustee|dean|superintendent|bursar|registrar|controller|chief|ceo|president|vice\s*president)\b/i;
+
+export function classifyContactGroup(
+  contact: Pick<CommunicationActorSummary, 'role' | 'subtitle' | 'contactGroup'>,
+): CommunicationContactGroup {
+  if (contact.contactGroup) return contact.contactGroup;
+  if (contact.role === 'TEACHER') return 'TEACHER';
+  if (contact.role === 'STUDENT') return 'STUDENT';
+  if (contact.role === 'PARENT') return 'PARENT';
+  if (contact.subtitle && MANAGEMENT_SUBTITLE_PATTERN.test(contact.subtitle)) {
+    return 'MANAGEMENT';
+  }
+  return 'STAFF';
+}
+
+export function contactGroupLabelKey(group: CommunicationContactGroup): string {
+  switch (group) {
+    case 'TEACHER':
+      return 'Teachers';
+    case 'STAFF':
+      return 'Staff';
+    case 'MANAGEMENT':
+      return 'Management';
+    case 'STUDENT':
+      return 'Students';
+    case 'PARENT':
+      return 'Parents';
+  }
+}
+
+export interface ContactSection<T> {
+  key: CommunicationContactGroup;
+  titleKey: string;
+  data: T[];
+}
+
+export function groupContactsByCategory<
+  T extends Pick<
+    CommunicationActorSummary,
+    'role' | 'subtitle' | 'contactGroup' | 'displayName'
+  >,
+>(contacts: T[]): ContactSection<T>[] {
+  const buckets = new Map<CommunicationContactGroup, T[]>();
+  for (const contact of contacts) {
+    const group = classifyContactGroup(contact);
+    const list = buckets.get(group);
+    if (list) {
+      list.push(contact);
+    } else {
+      buckets.set(group, [contact]);
+    }
+  }
+  const sections: ContactSection<T>[] = [];
+  for (const key of CONTACT_GROUP_ORDER) {
+    const list = buckets.get(key);
+    if (!list || list.length === 0) continue;
+    list.sort((a, b) => a.displayName.localeCompare(b.displayName));
+    sections.push({
+      key,
+      titleKey: contactGroupLabelKey(key),
+      data: list,
+    });
+  }
+  return sections;
+}
+
+function toTimestampMs(value: string | null | undefined): number {
+  if (!value) return 0;
+  const ms = new Date(value).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+/**
+ * Keeps the most recently chatted conversations strictly at the top.
+ * Conversations with an actual `lastMessageAt` always rank above unmessaged ones.
+ */
+export function sortConversationsByLatest<
+  T extends {
+    lastMessageAt: string | null;
+    updatedAt?: string | null;
+    createdAt?: string | null;
+  },
+>(conversations: T[]): T[] {
+  return [...conversations].sort((a, b) => {
+    const aMsg = toTimestampMs(a.lastMessageAt);
+    const bMsg = toTimestampMs(b.lastMessageAt);
+    if (aMsg !== bMsg) return bMsg - aMsg;
+    const aFallback = Math.max(toTimestampMs(a.updatedAt), toTimestampMs(a.createdAt));
+    const bFallback = Math.max(toTimestampMs(b.updatedAt), toTimestampMs(b.createdAt));
+    return bFallback - aFallback;
+  });
 }
 
 export function capabilityForFeature(

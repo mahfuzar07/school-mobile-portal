@@ -269,6 +269,10 @@ export function useChatRoomMessages({
       }
       if (saved) {
         setMessages((prev) => mergeCommunicationMessages(prev, [saved]));
+        void queryClient.invalidateQueries({
+          queryKey: ['communication', 'conversations'],
+        });
+        communicationEvents.emit('conversations:changed');
       }
     } catch (error) {
       setMessages((prev) => markOptimisticMessageFailed(prev, tempId));
