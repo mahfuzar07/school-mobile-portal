@@ -1,6 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -11,12 +11,20 @@ import {
   UIManager,
   View,
 } from 'react-native';
-import type { PdfProps } from 'react-native-pdf';
+import type { PdfProps, PdfRef } from 'react-native-pdf';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { Download, ExternalLink, X } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  ExternalLink,
+  RefreshCw,
+} from 'lucide-react-native';
 import { Text } from '@/components/ui/AppText';
-import { EmptyState } from '@/components/ui/EmptyState';
+import { StatusBadge } from '@/components/ui/StatusBadge';
 import { API_ORIGIN } from '@/config/config';
 import { getAppLocale } from '@/i18n';
 import { downloadAndShareDocument } from '@/lib/documentDownload';
@@ -28,13 +36,16 @@ import {
   resolveMobileTextbookExternalViewUrl,
 } from '@/lib/textbook-helpers';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
+import { useThemeStore } from '@/stores/useThemeStore';
 import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalTextbook } from '@/types/portal';
 
 const TEXTBOOK_CACHE_FOLDER = 'nctb-textbooks';
 const MIN_VALID_PDF_BYTES = 1024;
 
-type PdfComponentType = React.ComponentType<PdfProps>;
+type PdfComponentType = React.ForwardRefExoticComponent<
+  PdfProps & React.RefAttributes<PdfRef>
+>;
 
 type WebViewComponentType = React.ComponentType<{
   key?: string;
@@ -145,8 +156,10 @@ export function TextbookReaderModal({
   onClose,
 }: TextbookReaderModalProps) {
   const { t } = useTranslation();
+  const isDark = useThemeStore((s) => s.isDark);
   const showToast = useLayoutStore((s) => s.showToast);
   const isBn = getAppLocale().startsWith('bn');
+  const pdfRef = useRef<PdfRef | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -229,7 +242,6 @@ export function TextbookReaderModal({
 
         if (!downloaded || !isValidCachedPdf(downloaded)) {
           if (downloaded) removeFileQuietly(downloaded);
-          // Fall back to WebView preview if Drive returned HTML instead of raw PDF bytes.
           if (WebViewComp && viewerUrl) {
             setPdfNativeFailed(true);
             setDownloadProgress(null);
@@ -285,6 +297,10 @@ export function TextbookReaderModal({
   const subject = isBn && book.subjectNameBn ? book.subjectNameBn : book.subjectName;
   const canRenderFallbackViewer = isWeb ? Boolean(viewerUrl) : Boolean(WebViewComp && viewerUrl);
   const canRenderAny = useNativePdf || canRenderFallbackViewer;
+  const iconAccent = isDark ? PORTAL_COLORS.primary : '#ea580c';
+  const mutedIconColor = isDark ? '#94a3b8' : PORTAL_COLORS.navyMuted;
+  const readerSurface = isDark ? '#0b101d' : '#f4eee6';
+  const pagePercent = totalPages > 0 ? Math.round((currentPage / totalPages) * 100) : 0;
 
   async function handleDownload() {
     if (!book || downloading || !downloadUrl) return;
@@ -359,6 +375,14 @@ export function TextbookReaderModal({
     setRetryKey((k) => k + 1);
   }
 
+  function handleJumpPage(targetPage: number) {
+    if (totalPages <= 0) return;
+    const clamped = Math.min(totalPages, Math.max(1, targetPage));
+    if (clamped === currentPage) return;
+    setCurrentPage(clamped);
+    pdfRef.current?.setPage(clamped);
+  }
+
   const loadingLabel = useNativePdf
     ? downloadProgress !== null && !localPdfUri
       ? t('Downloading textbook ({{percent}}%)...', { percent: downloadProgress })
@@ -374,63 +398,93 @@ export function TextbookReaderModal({
       onRequestClose={onClose}
       presentationStyle="fullScreen"
     >
-      <SafeAreaView className="flex-1 bg-canvas dark:bg-navy-dark">
-        <View className="flex-row items-center gap-2 border-b border-canvas-border bg-white px-4 py-3 dark:border-white/10 dark:bg-[#131a2b]">
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel={t('Close')}
-            className="h-9 w-9 items-center justify-center rounded-xl bg-canvas active:opacity-70 dark:bg-white/10"
-          >
-            <X size={18} color={PORTAL_COLORS.navyMuted} />
-          </Pressable>
-          <View className="flex-1 px-1">
-            <Text
-              numberOfLines={1}
-              className="text-sm font-bold text-navy dark:text-slate-100"
+      <SafeAreaView className="flex-1 bg-[#fdfbf8] dark:bg-[#151b2b]">
+        {/* Theme-matched Reader Header */}
+        <View className="border-b border-[#ece5dc] bg-[#fdfbf8] px-3.5 py-2.5 dark:border-white/10 dark:bg-[#151b2b]">
+          <View className="flex-row items-center gap-2.5">
+            <Pressable
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel={t('Close')}
+              hitSlop={6}
+              className="h-10 w-10 items-center justify-center rounded-full bg-[#fff1e2] active:opacity-75 dark:bg-primary/15"
             >
-              {title}
-            </Text>
-            <Text
-              numberOfLines={1}
-              className="text-[11px] text-navy-muted dark:text-slate-400"
+              <ArrowLeft size={19} strokeWidth={2.2} color={iconAccent} />
+            </Pressable>
+
+            <View className="flex-1 px-0.5">
+              <Text
+                numberOfLines={1}
+                className="text-[14px] font-bold text-navy dark:text-slate-100"
+              >
+                {title}
+              </Text>
+              <View className="mt-0.5 flex-row items-center gap-1.5">
+                <Text
+                  numberOfLines={1}
+                  className="shrink text-[11px] font-medium text-navy-muted dark:text-slate-400"
+                >
+                  {subject} · {book.classLabel} · {book.academicYear}
+                </Text>
+                <StatusBadge
+                  label={book.version === 'ENGLISH' ? 'EV' : 'BN'}
+                  tone="info"
+                />
+              </View>
+            </View>
+
+            <Pressable
+              onPress={() => void handleDownload()}
+              disabled={downloading}
+              accessibilityRole="button"
+              accessibilityLabel={t('Download PDF')}
+              hitSlop={4}
+              className="h-9 w-9 items-center justify-center rounded-full border border-[#ece5dc] bg-white active:opacity-75 dark:border-white/10 dark:bg-white/5"
             >
-              {subject} · {book.classLabel} · {book.academicYear}
-            </Text>
+              {downloading ? (
+                <ActivityIndicator size="small" color={iconAccent} />
+              ) : (
+                <Download size={16} strokeWidth={2.1} color={iconAccent} />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={handleOpenExternally}
+              accessibilityRole="button"
+              accessibilityLabel={t('Open externally')}
+              hitSlop={4}
+              className="h-9 w-9 items-center justify-center rounded-full border border-[#ece5dc] bg-white active:opacity-75 dark:border-white/10 dark:bg-white/5"
+            >
+              <ExternalLink size={15} strokeWidth={2.1} color={mutedIconColor} />
+            </Pressable>
           </View>
-          <Pressable
-            onPress={() => void handleDownload()}
-            disabled={downloading}
-            accessibilityRole="button"
-            accessibilityLabel={t('Download PDF')}
-            className="h-9 w-9 items-center justify-center rounded-xl bg-primary-soft active:opacity-70 dark:bg-primary/15"
-          >
-            {downloading ? (
-              <ActivityIndicator size="small" color={PORTAL_COLORS.primary} />
-            ) : (
-              <Download size={16} color={PORTAL_COLORS.primary} />
-            )}
-          </Pressable>
-          <Pressable
-            onPress={handleOpenExternally}
-            accessibilityRole="button"
-            accessibilityLabel={t('Open externally')}
-            className="h-9 w-9 items-center justify-center rounded-xl bg-canvas active:opacity-70 dark:bg-white/10"
-          >
-            <ExternalLink size={16} color={PORTAL_COLORS.navyMuted} />
-          </Pressable>
         </View>
 
-        <View className="relative flex-1">
+        {/* Top Download Progress Strip */}
+        {loading && downloadProgress !== null && downloadProgress > 0 ? (
+          <View className="h-1 w-full bg-[#fff1e2] dark:bg-white/10">
+            <View
+              className="h-full bg-primary"
+              style={{ width: `${Math.min(100, Math.max(4, downloadProgress))}%` }}
+            />
+          </View>
+        ) : null}
+
+        {/* Reader Canvas */}
+        <View
+          className="relative flex-1"
+          style={{ backgroundColor: readerSurface }}
+        >
           {useNativePdf && NativePdfComp && localPdfUri && !failed ? (
             <NativePdfComp
+              ref={pdfRef}
               key={`${localPdfUri}-${retryKey}`}
               source={{ uri: localPdfUri, cache: false }}
-              style={{ flex: 1, backgroundColor: '#f1f5f9' }}
+              style={{ flex: 1, backgroundColor: readerSurface }}
               fitPolicy={0}
               minScale={1}
               maxScale={4}
-              spacing={8}
+              spacing={10}
               enableDoubleTapZoom
               enableAntialiasing
               enableAnnotationRendering
@@ -501,70 +555,184 @@ export function TextbookReaderModal({
               }}
             />
           ) : !canRenderAny || failed ? (
-            <View className="flex-1 justify-center px-6">
-              <EmptyState
-                emptyText="Inline PDF preview is unavailable on this device. Tap below to download and read."
-                onRetry={failed ? handleRetry : undefined}
-              />
-              {!isWeb && downloadUrl ? (
-                <Pressable
-                  onPress={() => void handlePreviewInSystemViewer()}
-                  disabled={previewingExternal}
-                  className="mt-4 flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3 active:opacity-85"
-                >
-                  {previewingExternal ? (
-                    <ActivityIndicator size="small" color="#ffffff" />
-                  ) : (
-                    <ExternalLink size={16} color="#ffffff" />
-                  )}
-                  <Text className="text-xs font-bold text-white">
-                    {t('Open in PDF Viewer')}
+            <View className="flex-1 items-center justify-center px-5">
+              <View className="w-full max-w-sm rounded-3xl border border-[#ece5dc] bg-[#fdfbf8] p-6 dark:border-white/10 dark:bg-[#151b2b]">
+                <View className="items-center">
+                  <View className="h-16 w-16 items-center justify-center rounded-2xl bg-[#fff1e2] dark:bg-primary/15">
+                    <BookOpen size={28} strokeWidth={1.9} color={iconAccent} />
+                  </View>
+                  <Text
+                    numberOfLines={2}
+                    className="mt-4 text-center text-base font-bold text-navy dark:text-slate-100"
+                  >
+                    {title}
                   </Text>
-                </Pressable>
-              ) : null}
-              {externalViewUrl ? (
-                <Pressable
-                  onPress={handleOpenExternally}
-                  className="mt-2.5 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-soft py-3 active:opacity-85 dark:bg-primary/15"
-                >
-                  <ExternalLink size={16} color={PORTAL_COLORS.primary} />
-                  <Text className="text-xs font-bold text-primary">
-                    {t('Open externally')}
+                  <Text className="mt-1 text-center text-xs font-medium text-navy-muted dark:text-slate-400">
+                    {subject} · {book.classLabel} · {book.academicYear}
                   </Text>
-                </Pressable>
-              ) : null}
-              <Pressable
-                onPress={() => void handleDownload()}
-                className="mt-2.5 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-soft py-3 active:opacity-85 dark:bg-primary/15"
-              >
-                <Download size={16} color={PORTAL_COLORS.primary} />
-                <Text className="text-xs font-bold text-primary">
-                  {t('Download PDF')}
-                </Text>
-              </Pressable>
+                  <Text className="mt-3 text-center text-xs leading-5 text-navy-muted dark:text-slate-400">
+                    {t('Inline PDF preview is unavailable on this device. Tap below to download and read.')}
+                  </Text>
+                </View>
+
+                <View className="mt-5 gap-2.5">
+                  {!isWeb && downloadUrl ? (
+                    <Pressable
+                      onPress={() => void handlePreviewInSystemViewer()}
+                      disabled={previewingExternal}
+                      accessibilityRole="button"
+                      className="flex-row items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 active:opacity-85"
+                    >
+                      {previewingExternal ? (
+                        <ActivityIndicator size="small" color="#ffffff" />
+                      ) : (
+                        <BookOpen size={16} color="#ffffff" />
+                      )}
+                      <Text className="text-xs font-bold text-white">
+                        {t('Open in PDF Viewer')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+
+                  <View className="flex-row gap-2.5">
+                    <Pressable
+                      onPress={() => void handleDownload()}
+                      disabled={downloading}
+                      accessibilityRole="button"
+                      className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-[#ece5dc] bg-[#fff1e2] py-3 active:opacity-80 dark:border-primary/20 dark:bg-primary/15"
+                    >
+                      {downloading ? (
+                        <ActivityIndicator size="small" color={iconAccent} />
+                      ) : (
+                        <Download size={15} color={iconAccent} />
+                      )}
+                      <Text className="text-xs font-bold text-[#ea580c] dark:text-primary">
+                        {t('Download PDF')}
+                      </Text>
+                    </Pressable>
+
+                    {externalViewUrl ? (
+                      <Pressable
+                        onPress={handleOpenExternally}
+                        accessibilityRole="button"
+                        className="flex-1 flex-row items-center justify-center gap-1.5 rounded-2xl border border-[#ece5dc] bg-white py-3 active:opacity-80 dark:border-white/10 dark:bg-white/5"
+                      >
+                        <ExternalLink size={15} color={mutedIconColor} />
+                        <Text className="text-xs font-bold text-navy dark:text-slate-200">
+                          {t('Open externally')}
+                        </Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
+
+                  {failed ? (
+                    <Pressable
+                      onPress={handleRetry}
+                      accessibilityRole="button"
+                      className="mt-1 flex-row items-center justify-center gap-1.5 py-2 active:opacity-70"
+                    >
+                      <RefreshCw size={13} color={mutedIconColor} />
+                      <Text className="text-xs font-semibold text-navy-muted dark:text-slate-300">
+                        {t('Retry')}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
             </View>
           ) : null}
 
+          {/* Floating Theme-matched Page Control Pill */}
           {useNativePdf && totalPages > 0 && !loading && !failed ? (
-            <View
-              pointerEvents="none"
-              className="absolute bottom-4 self-center rounded-full bg-navy/85 px-3.5 py-1.5"
-            >
-              <Text className="text-[11px] font-semibold text-white">
-                {t('Page {{current}} of {{total}}', {
-                  current: currentPage,
-                  total: totalPages,
-                })}
-              </Text>
+            <View className="absolute bottom-4 left-0 right-0 items-center px-4">
+              <View className="overflow-hidden rounded-full border border-[#ece5dc] bg-[#fdfbf8]/95 shadow-sm dark:border-white/15 dark:bg-[#151b2b]/95">
+                <View className="flex-row items-center gap-1 px-2 py-1.5">
+                  <Pressable
+                    onPress={() => handleJumpPage(currentPage - 1)}
+                    disabled={currentPage <= 1}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Previous page')}
+                    hitSlop={6}
+                    className={`h-8 w-8 items-center justify-center rounded-full ${
+                      currentPage <= 1
+                        ? 'opacity-35'
+                        : 'bg-[#fff1e2] active:opacity-75 dark:bg-primary/15'
+                    }`}
+                  >
+                    <ChevronLeft size={16} strokeWidth={2.2} color={iconAccent} />
+                  </Pressable>
+
+                  <View className="min-w-[116px] items-center px-2">
+                    <Text className="text-xs font-bold text-navy dark:text-slate-100">
+                      {t('Page {{current}} of {{total}}', {
+                        current: currentPage,
+                        total: totalPages,
+                      })}
+                    </Text>
+                  </View>
+
+                  <Pressable
+                    onPress={() => handleJumpPage(currentPage + 1)}
+                    disabled={currentPage >= totalPages}
+                    accessibilityRole="button"
+                    accessibilityLabel={t('Next page')}
+                    hitSlop={6}
+                    className={`h-8 w-8 items-center justify-center rounded-full ${
+                      currentPage >= totalPages
+                        ? 'opacity-35'
+                        : 'bg-[#fff1e2] active:opacity-75 dark:bg-primary/15'
+                    }`}
+                  >
+                    <ChevronRight size={16} strokeWidth={2.2} color={iconAccent} />
+                  </Pressable>
+                </View>
+                <View className="h-0.5 w-full bg-[#ece5dc] dark:bg-white/10">
+                  <View
+                    className="h-full bg-primary"
+                    style={{ width: `${pagePercent}%` }}
+                  />
+                </View>
+              </View>
             </View>
           ) : null}
 
+          {/* Theme-matched Loading Card */}
           {loading && !failed && canRenderAny ? (
-            <View className="absolute inset-0 items-center justify-center bg-canvas/90 dark:bg-navy-dark/90">
-              <ActivityIndicator size="large" color={PORTAL_COLORS.primary} />
-              <Text className="mt-2.5 text-xs font-medium text-navy-muted dark:text-slate-300">
-                {loadingLabel}
-              </Text>
+            <View
+              className="absolute inset-0 items-center justify-center px-6"
+              style={{ backgroundColor: isDark ? 'rgba(11, 16, 29, 0.92)' : 'rgba(251, 247, 242, 0.94)' }}
+            >
+              <View className="w-full max-w-xs items-center rounded-3xl border border-[#ece5dc] bg-[#fdfbf8] p-6 dark:border-white/10 dark:bg-[#151b2b]">
+                <View className="h-14 w-14 items-center justify-center rounded-2xl bg-[#fff1e2] dark:bg-primary/15">
+                  <BookOpen size={24} strokeWidth={1.9} color={iconAccent} />
+                </View>
+                <Text
+                  numberOfLines={1}
+                  className="mt-3.5 text-center text-sm font-bold text-navy dark:text-slate-100"
+                >
+                  {title}
+                </Text>
+                <Text className="mt-1 text-center text-xs font-medium text-navy-muted dark:text-slate-400">
+                  {loadingLabel}
+                </Text>
+
+                {useNativePdf && downloadProgress !== null ? (
+                  <View className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[#fff1e2] dark:bg-white/10">
+                    <View
+                      className="h-full rounded-full bg-primary"
+                      style={{
+                        width: `${Math.min(100, Math.max(4, downloadProgress))}%`,
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <ActivityIndicator
+                    size="small"
+                    color={iconAccent}
+                    style={{ marginTop: 14 }}
+                  />
+                )}
+              </View>
             </View>
           ) : null}
         </View>
