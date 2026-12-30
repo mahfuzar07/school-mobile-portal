@@ -16,7 +16,8 @@ const snapshot: MobileEntitlementSnapshot = {
   isReadOnly: false,
   features: {
     live_chat: false,
-    finance: true,
+    finance: false,
+    school_fees: true,
     notices: false,
     school_calendar: true,
   },
@@ -32,7 +33,9 @@ describe('entitlement-helpers', () => {
 
   it('enforces false feature flags while preserving core tabs', () => {
     assert.equal(isFeatureAllowed(snapshot, 'live_chat'), false);
-    assert.equal(isFeatureAllowed(snapshot, 'finance'), true);
+    assert.equal(isFeatureAllowed(snapshot, 'school_fees'), true);
+    assert.equal(isTabEnabledByEntitlements('fees', snapshot), true);
+    assert.equal(isTabEnabledByEntitlements('fees', { ...snapshot, features: { ...snapshot.features, school_fees: false } }), false);
     assert.equal(isTabEnabledByEntitlements('message', snapshot), false);
     assert.equal(isTabEnabledByEntitlements('notices', snapshot), false);
     assert.equal(isTabEnabledByEntitlements('calendar', snapshot), true);

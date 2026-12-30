@@ -78,7 +78,7 @@ export const STUDENT_MODULES: StudentModuleConfig[] = [
     subtitle: 'Invoices & receipts',
     accent: 'sky',
     Icon: CreditCard,
-    feature: 'finance',
+    feature: 'school_fees',
     group: 'school',
   },
   {

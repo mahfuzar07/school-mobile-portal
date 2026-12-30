@@ -74,7 +74,7 @@ const STUDENT_SECTIONS: DrawerSection[] = [
   {
     title: 'School',
     links: [
-      { route: 'fees', label: 'Fees & Tuition', Icon: CreditCard, feature: 'finance' },
+      { route: 'fees', label: 'Fees & Tuition', Icon: CreditCard, feature: 'school_fees' },
       { route: 'leaves', label: 'Leave Requests', Icon: NotebookPen },
       { route: 'campus', label: 'Campus Services', Icon: Bus },
       { route: 'calendar', label: 'Events & Notices', Icon: CalendarDays },

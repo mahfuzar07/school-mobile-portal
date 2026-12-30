@@ -7,7 +7,7 @@ export const MOBILE_TAB_FEATURE_MAP: Record<string, string | null> = {
   notifications: null,
   settings: null,
   message: 'live_chat',
-  fees: 'finance',
+  fees: 'school_fees',
   notices: 'notices',
   calendar: 'school_calendar',
   attendance: null,

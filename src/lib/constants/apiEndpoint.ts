@@ -54,8 +54,10 @@ export const apiEndpoint = {
     transportLive: '/portal/me/transport/live',
     ptmSlots: '/portal/me/ptm/slots',
     ptmBookings: '/portal/me/ptm/bookings',
-    cancelPtmBooking: (id: string) =>
-      `/portal/me/ptm/bookings/${encodeURIComponent(id)}/cancel`,
+    cancelPtmBooking: (id: string, studentId?: string | null) =>
+      studentId
+        ? `/portal/me/ptm/bookings/${encodeURIComponent(id)}/cancel?studentId=${encodeURIComponent(studentId)}`
+        : `/portal/me/ptm/bookings/${encodeURIComponent(id)}/cancel`,
   },
   staffOps: {
     classes: '/classes',
@@ -119,9 +121,6 @@ export const apiEndpoint = {
     unreadCount: '/employee-notifications/unread-count',
     markRead: (id: string) => `/employee-notifications/${encodeURIComponent(id)}/read`,
     markAllRead: '/employee-notifications/read-all',
-  },
-  public: {
-    notices: '/public/school-notices',
   },
   chat: {
     teachers: '/school-chat/teachers',

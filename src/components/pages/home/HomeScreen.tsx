@@ -264,7 +264,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
           onOpenResults={() => onNavigate('results')}
           onOpenPending={() => onNavigate('homework')}
           isParent={isParent}
-          dueFeesLabel={isFeatureEnabled('finance') ? formatCompactBdt(totalDueFees, locale) : null}
+          dueFeesLabel={isFeatureEnabled('school_fees') ? formatCompactBdt(totalDueFees, locale) : null}
           onOpenFees={() => onNavigate('fees')}
           attendanceSubtext={todayCheckInText}
           transport={transport}
@@ -292,7 +292,7 @@ export default function HomeScreen({ onNavigate }: HomeScreenProps) {
               tone="primary"
             />
           </Pressable>
-          {isFeatureEnabled('finance') ? (
+          {isFeatureEnabled('school_fees') ? (
             <Pressable className="flex-1" onPress={() => onNavigate('fees')}>
               <MetricTile
                 compact

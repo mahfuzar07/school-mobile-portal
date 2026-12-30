@@ -70,10 +70,13 @@ export default function PtmScreen({ embedded = false }: { embedded?: boolean }) 
   async function handleCancel(bookingId: string) {
     setBusyId(bookingId);
     try {
-      await apiRequest(apiEndpoint.portal.cancelPtmBooking(bookingId), {
-        method: 'POST',
-        body: JSON.stringify({}),
-      });
+      await apiRequest(
+        apiEndpoint.portal.cancelPtmBooking(bookingId, selectedStudentId),
+        {
+          method: 'POST',
+          body: JSON.stringify({}),
+        },
+      );
       showToast({ message: t('PTM booking cancelled.'), type: 'success' });
       await Promise.all([slotsQuery.refetch(), bookingsQuery.refetch()]);
     } catch (err) {
