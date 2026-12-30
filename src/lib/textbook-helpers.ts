@@ -16,6 +16,21 @@ const BN_CLASS_LABELS: Record<number, string> = {
   12: '১২শ শ্রেণি',
 };
 
+const DRIVE_ID_PATTERNS: RegExp[] = [
+  /drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i,
+  /drive\.google\.com\/open\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+  /drive\.google\.com\/uc\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+  /drive\.usercontent\.google\.com\/download\?[^#]*\bid=([a-zA-Z0-9_-]+)/i,
+];
+
+function extractDriveId(url: string): string | null {
+  for (const pattern of DRIVE_ID_PATTERNS) {
+    const match = url.match(pattern);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+}
+
 export function formatClassGradeLabel(grade: number, locale?: string): string {
   if (locale?.startsWith('bn')) {
     return BN_CLASS_LABELS[grade] ?? `শ্রেণি ${grade}`;
@@ -36,9 +51,44 @@ export function resolveMobileTextbookPdfUrl(
 }
 
 /**
- * Selects the most reliable in-app WebView PDF URL per mobile OS:
- * - Google Drive `/preview` links work directly on both iOS and Android.
- * - On iOS, WKWebView renders direct PDFs natively.
+ * Ensures Google Drive downloads bypass the virus-scan HTML interstitial page
+ * by using `drive.usercontent.google.com/download?id=...&export=download&confirm=t`.
+ */
+export function resolveMobileTextbookDownloadUrl(
+  rawUrl: string | null | undefined,
+  apiOrigin: string,
+): string {
+  const resolved = resolveMobileTextbookPdfUrl(rawUrl, apiOrigin);
+  if (!resolved) return '';
+  const driveId = extractDriveId(resolved);
+  if (driveId) {
+    return `https://drive.usercontent.google.com/download?id=${driveId}&export=download&confirm=t`;
+  }
+  return resolved;
+}
+
+/**
+ * Best URL to open externally in the device browser or Google Drive app.
+ */
+export function resolveMobileTextbookExternalViewUrl(
+  book: Pick<PortalTextbook, 'pdfUrl' | 'embedUrl' | 'downloadUrl' | 'isGoogleDrive'>,
+  apiOrigin: string,
+): string {
+  const candidate = book.isGoogleDrive
+    ? book.embedUrl || book.pdfUrl
+    : book.pdfUrl || book.embedUrl || book.downloadUrl;
+  const resolved = resolveMobileTextbookPdfUrl(candidate, apiOrigin);
+  const driveId = extractDriveId(resolved);
+  if (driveId) {
+    return `https://drive.google.com/file/d/${driveId}/view`;
+  }
+  return resolved;
+}
+
+/**
+ * Selects the most reliable in-app PDF viewer URL per platform:
+ * - Google Drive `/preview` links work directly on web (`<iframe>`), iOS, and Android.
+ * - Direct PDFs render natively on iOS (`WKWebView`) and web (`<iframe>`).
  * - On Android, WebView lacks a built-in PDF engine, so public direct PDFs
  *   are rendered through Google Docs Viewer (`gview?embedded=true`).
  */
@@ -52,6 +102,10 @@ export function resolveMobilePdfViewerUrl(
   }
   const direct = resolveMobileTextbookPdfUrl(book.embedUrl || book.pdfUrl, apiOrigin);
   if (!direct) return '';
+  const driveId = extractDriveId(direct);
+  if (driveId) {
+    return `https://drive.google.com/file/d/${driveId}/preview`;
+  }
   if (platformOS === 'android' && /^https?:\/\//i.test(direct)) {
     return `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(direct)}`;
   }

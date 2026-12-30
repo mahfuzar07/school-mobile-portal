@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Linking,
+  Platform,
   Pressable,
-  ScrollView,
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +21,7 @@ import { downloadAndShareDocument } from '@/lib/documentDownload';
 import {
   formatClassGradeLabel,
   getTextbookCacheFileName,
+  resolveMobileTextbookDownloadUrl,
   resolveMobileTextbookPdfUrl,
 } from '@/lib/textbook-helpers';
 import { useLayoutStore } from '@/stores/global/useLayoutStore';
@@ -27,7 +29,26 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalTextbook } from '@/types/portal';
 import { TextbookReaderModal } from './TextbookReaderModal';
 
-const CLASS_CHIPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+function TextbookCoverThumbnail({ uri }: { uri: string | null }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!uri || failed) {
+    return (
+      <View className="h-16 w-12 items-center justify-center rounded-xl bg-primary-soft dark:bg-primary/15">
+        <BookOpen size={22} color={PORTAL_COLORS.primary} />
+      </View>
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri }}
+      onError={() => setFailed(true)}
+      className="h-16 w-12 rounded-xl bg-canvas"
+      resizeMode="cover"
+    />
+  );
+}
 
 export function NctbBooksSection() {
   const { t } = useTranslation();
@@ -35,31 +56,30 @@ export function NctbBooksSection() {
   const isBn = locale.startsWith('bn');
   const showToast = useLayoutStore((s) => s.showToast);
 
-  const [selectedGrade, setSelectedGrade] = useState<number | 'AUTO' | 'ALL'>('AUTO');
   const [version, setVersion] = useState<'ALL' | 'BANGLA' | 'ENGLISH'>('ALL');
   const [search, setSearch] = useState('');
   const [activeBook, setActiveBook] = useState<PortalTextbook | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
+  // Server strictly scopes textbooks to the active student's own class.
   const baseQuery = usePortalTextbooks({ version, search });
   const recommended = baseQuery.data?.recommendedClassGrade ?? null;
-  const effectiveGrade =
-    selectedGrade === 'AUTO'
-      ? recommended
-      : selectedGrade === 'ALL'
-        ? null
-        : selectedGrade;
-
-  const filteredBooks = useMemo(() => {
-    const all = baseQuery.data?.books ?? [];
-    if (effectiveGrade === null) return all;
-    return all.filter((book) => book.classGrade === effectiveGrade);
-  }, [baseQuery.data?.books, effectiveGrade]);
+  const studentClassName = baseQuery.data?.studentClassName ?? null;
+  const books = baseQuery.data?.books ?? [];
 
   async function handleDownload(book: PortalTextbook) {
     if (downloadingId) return;
-    const url = resolveMobileTextbookPdfUrl(book.downloadUrl || book.pdfUrl, API_ORIGIN);
+    const url = resolveMobileTextbookDownloadUrl(
+      book.downloadUrl || book.pdfUrl,
+      API_ORIGIN,
+    );
     if (!url) return;
+
+    if (Platform.OS === 'web') {
+      void Linking.openURL(url);
+      return;
+    }
+
     setDownloadingId(book.id);
     try {
       await downloadAndShareDocument({
@@ -83,6 +103,22 @@ export function NctbBooksSection() {
 
   return (
     <View className="gap-3.5">
+      {/* Assigned Class Header Badge (Read-only — scoped server-side) */}
+      {recommended !== null || studentClassName ? (
+        <View className="flex-row items-center justify-between rounded-2xl border border-primary/20 bg-primary-soft/60 px-3.5 py-2.5 dark:border-primary/25 dark:bg-primary/10">
+          <View className="flex-row items-center gap-2">
+            <BookOpen size={15} color={PORTAL_COLORS.primary} />
+            <Text className="text-xs font-bold text-primary">
+              {t('My Class')}:{' '}
+              {recommended !== null
+                ? formatClassGradeLabel(recommended, locale)
+                : studentClassName}
+            </Text>
+          </View>
+          <StatusBadge label={`${books.length}`} tone="info" />
+        </View>
+      ) : null}
+
       {/* Search box */}
       <View className="flex-row items-center gap-2 rounded-2xl border border-canvas-border bg-white px-3.5 py-2.5 dark:border-white/10 dark:bg-[#182034]">
         <Search size={16} color={PORTAL_COLORS.navyMuted} />
@@ -93,76 +129,6 @@ export function NctbBooksSection() {
           className="flex-1 text-xs text-navy dark:text-slate-100"
         />
       </View>
-
-      {/* Class filter pills */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8 }}
-      >
-        {recommended !== null ? (
-          <Pressable
-            onPress={() => setSelectedGrade('AUTO')}
-            className={`rounded-full px-3.5 py-1.5 ${
-              selectedGrade === 'AUTO'
-                ? 'bg-primary'
-                : 'border border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
-            }`}
-          >
-            <Text
-              className={`text-xs font-bold ${
-                selectedGrade === 'AUTO'
-                  ? 'text-white'
-                  : 'text-navy dark:text-slate-200'
-              }`}
-            >
-              {t('My Class')} ({formatClassGradeLabel(recommended, locale)})
-            </Text>
-          </Pressable>
-        ) : null}
-
-        <Pressable
-          onPress={() => setSelectedGrade('ALL')}
-          className={`rounded-full px-3.5 py-1.5 ${
-            effectiveGrade === null
-              ? 'bg-primary'
-              : 'border border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
-          }`}
-        >
-          <Text
-            className={`text-xs font-bold ${
-              effectiveGrade === null
-                ? 'text-white'
-                : 'text-navy dark:text-slate-200'
-            }`}
-          >
-            {t('All Classes')}
-          </Text>
-        </Pressable>
-
-        {CLASS_CHIPS.map((grade) => {
-          const active = selectedGrade !== 'AUTO' && effectiveGrade === grade;
-          return (
-            <Pressable
-              key={grade}
-              onPress={() => setSelectedGrade(grade)}
-              className={`rounded-full px-3.5 py-1.5 ${
-                active
-                  ? 'bg-primary'
-                  : 'border border-canvas-border bg-white dark:border-white/10 dark:bg-[#182034]'
-              }`}
-            >
-              <Text
-                className={`text-xs font-semibold ${
-                  active ? 'text-white' : 'text-navy-muted dark:text-slate-300'
-                }`}
-              >
-                {formatClassGradeLabel(grade, locale)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </ScrollView>
 
       {/* Version filter */}
       <View className="flex-row gap-2">
@@ -203,29 +169,22 @@ export function NctbBooksSection() {
           error={baseQuery.error?.message ?? null}
           onRetry={() => void baseQuery.refetch()}
         />
-      ) : filteredBooks.length === 0 ? (
+      ) : books.length === 0 ? (
         <EmptyState emptyText="No NCTB textbooks published for this class yet." />
       ) : (
-        filteredBooks.map((book) => {
+        books.map((book) => {
           const title = isBn && book.titleBn ? book.titleBn : book.title;
           const subject =
             isBn && book.subjectNameBn ? book.subjectNameBn : book.subjectName;
-          const coverUrl = resolveMobileTextbookPdfUrl(book.coverUrl, API_ORIGIN);
+          const coverUrl = resolveMobileTextbookPdfUrl(
+            book.resolvedCoverUrl || book.autoCoverUrl || book.coverUrl,
+            API_ORIGIN,
+          );
 
           return (
             <AppCard key={book.id} className="gap-3">
               <View className="flex-row items-start gap-3">
-                {coverUrl ? (
-                  <Image
-                    source={{ uri: coverUrl }}
-                    className="h-16 w-12 rounded-xl bg-canvas"
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View className="h-16 w-12 items-center justify-center rounded-xl bg-primary-soft dark:bg-primary/15">
-                    <BookOpen size={22} color={PORTAL_COLORS.primary} />
-                  </View>
-                )}
+                <TextbookCoverThumbnail uri={coverUrl || null} />
 
                 <View className="flex-1 gap-0.5">
                   <Text

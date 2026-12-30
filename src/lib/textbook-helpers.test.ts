@@ -4,10 +4,12 @@ import {
   formatClassGradeLabel,
   getTextbookCacheFileName,
   resolveMobilePdfViewerUrl,
+  resolveMobileTextbookDownloadUrl,
+  resolveMobileTextbookExternalViewUrl,
 } from './textbook-helpers.ts';
 
 describe('textbook-helpers', () => {
-  it('uses Google Drive preview URL directly on both Android and iOS', () => {
+  it('uses Google Drive preview URL directly on Android, iOS, and web', () => {
     const book = {
       pdfUrl: 'https://drive.google.com/file/d/ABC123/view',
       embedUrl: 'https://drive.google.com/file/d/ABC123/preview',
@@ -21,9 +23,35 @@ describe('textbook-helpers', () => {
       resolveMobilePdfViewerUrl(book, 'ios', 'https://api.example.com'),
       'https://drive.google.com/file/d/ABC123/preview',
     );
+    assert.equal(
+      resolveMobilePdfViewerUrl(book, 'web', 'https://api.example.com'),
+      'https://drive.google.com/file/d/ABC123/preview',
+    );
   });
 
-  it('wraps direct PDFs with Google Docs Viewer on Android and keeps direct on iOS', () => {
+  it('normalizes legacy Google Drive download URLs to confirm=t usercontent endpoint', () => {
+    assert.equal(
+      resolveMobileTextbookDownloadUrl(
+        'https://drive.google.com/uc?export=download&id=DRIVE_XYZ_1',
+        'https://api.example.com',
+      ),
+      'https://drive.usercontent.google.com/download?id=DRIVE_XYZ_1&export=download&confirm=t',
+    );
+    assert.equal(
+      resolveMobileTextbookExternalViewUrl(
+        {
+          pdfUrl: 'https://drive.google.com/file/d/DRIVE_XYZ_1/view?usp=drive_link',
+          embedUrl: 'https://drive.google.com/file/d/DRIVE_XYZ_1/preview',
+          downloadUrl: 'https://drive.google.com/uc?export=download&id=DRIVE_XYZ_1',
+          isGoogleDrive: true,
+        },
+        'https://api.example.com',
+      ),
+      'https://drive.google.com/file/d/DRIVE_XYZ_1/view',
+    );
+  });
+
+  it('wraps direct PDFs with Google Docs Viewer on Android and keeps direct on iOS/web', () => {
     const book = {
       pdfUrl: '/static/uploads/tenants/tenant_default/platform/textbooks/pdfs/math6.pdf',
       embedUrl: '/static/uploads/tenants/tenant_default/platform/textbooks/pdfs/math6.pdf',
@@ -33,6 +61,10 @@ describe('textbook-helpers', () => {
       'https://api.example.com/static/uploads/tenants/tenant_default/platform/textbooks/pdfs/math6.pdf';
     assert.equal(
       resolveMobilePdfViewerUrl(book, 'ios', 'https://api.example.com'),
+      expectedDirect,
+    );
+    assert.equal(
+      resolveMobilePdfViewerUrl(book, 'web', 'https://api.example.com'),
       expectedDirect,
     );
     assert.equal(

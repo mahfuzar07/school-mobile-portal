@@ -264,6 +264,8 @@ export interface PortalTextbook {
   title: string;
   titleBn: string | null;
   coverUrl: string | null;
+  autoCoverUrl?: string | null;
+  resolvedCoverUrl?: string | null;
   pdfUrl: string;
   sourceUrl: string | null;
   embedUrl: string;
