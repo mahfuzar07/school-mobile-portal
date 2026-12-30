@@ -17,6 +17,7 @@ import {
   Film,
   Presentation,
 } from 'lucide-react-native';
+import { NctbBooksSection } from '@/components/pages/learning/NctbBooksSection';
 import { AppCard } from '@/components/ui/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ProgressBar } from '@/components/ui/ProgressBar';
@@ -30,7 +31,7 @@ import { PORTAL_COLORS } from '@/theme/tokens';
 import type { PortalSyllabusItem } from '@/types/portal';
 import { getAppLocale } from '@/i18n';
 
-type LearningTab = 'materials' | 'syllabus';
+type LearningTab = 'books' | 'materials' | 'syllabus';
 
 function materialIcon(type: string) {
   if (type === 'VIDEO_LINK') return Film;
@@ -43,7 +44,7 @@ export default function LearningScreen() {
   const { t } = useTranslation();
   const userType = useAuthStore((s) => s.user?.type);
   const goBack = useMobileNavigationStore((s) => s.goBack);
-  const [tab, setTab] = useState<LearningTab>('materials');
+  const [tab, setTab] = useState<LearningTab>('books');
   const { data, isLoading, isFetching, error, refetch } = usePortalLearning();
 
   const materials = data?.materials ?? [];
@@ -88,6 +89,7 @@ export default function LearningScreen() {
       >
         <Tabs
           items={[
+            { value: 'books', label: 'NCTB Books' },
             { value: 'materials', label: 'Materials' },
             { value: 'syllabus', label: 'Syllabus' },
           ]}
@@ -96,7 +98,9 @@ export default function LearningScreen() {
           accessibilityLabel="Learning sections"
         />
 
-        {isLoading || error ? (
+        {tab === 'books' ? (
+          <NctbBooksSection />
+        ) : isLoading || error ? (
           <EmptyState
             loading={isLoading}
             error={error?.message ?? null}

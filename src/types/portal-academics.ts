@@ -250,3 +250,40 @@ export interface TeacherAiAssistantResponse {
   configured: boolean;
   content: string;
 }
+
+export interface PortalTextbook {
+  id: string;
+  academicYear: number;
+  curriculumType: string;
+  classGrade: number;
+  classLabel: string;
+  version: 'BANGLA' | 'ENGLISH' | string;
+  stream: string;
+  subjectName: string;
+  subjectNameBn: string | null;
+  title: string;
+  titleBn: string | null;
+  coverUrl: string | null;
+  pdfUrl: string;
+  sourceUrl: string | null;
+  embedUrl: string;
+  downloadUrl: string;
+  isGoogleDrive: boolean;
+  pageCount: number | null;
+  fileSizeMb: number | null;
+  sortOrder: number;
+}
+
+export interface TextbookGradeCount {
+  classGrade: number;
+  classLabel: string;
+  count: number;
+}
+
+export interface PortalTextbooksResponse {
+  curriculumType: string;
+  studentClassName: string | null;
+  recommendedClassGrade: number | null;
+  gradeCounts: TextbookGradeCount[];
+  books: PortalTextbook[];
+}

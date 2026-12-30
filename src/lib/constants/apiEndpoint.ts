@@ -49,6 +49,7 @@ export const apiEndpoint = {
     quizzes: '/portal/me/quizzes',
     attemptQuiz: (quizId: string) => `/portal/me/quizzes/${encodeURIComponent(quizId)}/attempt`,
     learning: '/portal/me/learning',
+    textbooks: '/portal/me/textbooks',
     leaves: '/portal/me/leaves',
     campusServices: '/portal/me/campus-services',
     transportLive: '/portal/me/transport/live',

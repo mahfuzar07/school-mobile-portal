@@ -16,6 +16,7 @@ import type {
   PortalPeriodAttendanceRecord,
   PortalQuiz,
   PortalResultRecheck,
+  PortalTextbooksResponse,
   PortalTimetableSlot,
   PortalTransportLiveResponse,
   PtmPortalBooking,
@@ -238,5 +239,38 @@ export function usePortalPtmBookings() {
     queryParams: studentQuery(selectedStudentId),
     responseType: 'array',
     enabled: Boolean(selectedStudentId),
+  });
+}
+
+export function usePortalTextbooks(filters: {
+  classGrade?: number | null;
+  version?: 'ALL' | 'BANGLA' | 'ENGLISH';
+  search?: string;
+}) {
+  const selectedStudentId = useAuthStore((s) => s.selectedStudentId);
+  const queryParams: Record<string, string> = {};
+  if (selectedStudentId) queryParams.studentId = selectedStudentId;
+  if (filters.classGrade !== null && filters.classGrade !== undefined) {
+    queryParams.classGrade = String(filters.classGrade);
+  }
+  if (filters.version && filters.version !== 'ALL') {
+    queryParams.version = filters.version;
+  }
+  if (filters.search?.trim()) {
+    queryParams.search = filters.search.trim();
+  }
+  return useAppData<PortalTextbooksResponse, 'single'>({
+    key: [
+      'portal-textbooks',
+      selectedStudentId,
+      filters.classGrade ?? 'ALL',
+      filters.version ?? 'ALL',
+      filters.search?.trim() ?? '',
+    ],
+    api: apiEndpoint.portal.textbooks,
+    queryParams: Object.keys(queryParams).length ? queryParams : undefined,
+    responseType: 'single',
+    enabled: Boolean(selectedStudentId),
+    staleTime: 2 * 60 * 1000,
   });
 }
