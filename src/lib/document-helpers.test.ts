@@ -13,9 +13,9 @@ describe('document-helpers', () => {
     assert.equal(
       resolvePublicAssetUrl(
         'public/uploads/tenants/t1/notices/attachments/routine.pdf',
-        'https://api.projuktik-school.com/',
+        'https://api.edu.projuktik.com/',
       ),
-      'https://api.projuktik-school.com/static/uploads/tenants/t1/notices/attachments/routine.pdf',
+      'https://api.edu.projuktik.com/static/uploads/tenants/t1/notices/attachments/routine.pdf',
     );
     assert.equal(
       resolvePublicAssetUrl(

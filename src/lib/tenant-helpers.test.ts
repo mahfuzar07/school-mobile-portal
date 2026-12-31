@@ -8,7 +8,11 @@ import {
   extractSchoolFromDeepLink,
   getSchoolInitials,
   parseSchoolLookupInput,
+  resolvePlatformRootDomain,
 } from './tenant-helpers.ts';
+
+const previousApiUrl = process.env.EXPO_PUBLIC_API_URL;
+process.env.EXPO_PUBLIC_API_URL = 'https://api.edu.projuktik.com';
 
 describe('tenant-helpers', () => {
   it('classifies school codes, slugs, and hosts accurately', () => {
@@ -25,10 +29,10 @@ describe('tenant-helpers', () => {
       value: 'greenfield-high',
     });
     assert.deepEqual(
-      parseSchoolLookupInput('https://greenfield.projuktik-school.com/about'),
+      parseSchoolLookupInput('https://greenfield.edu.projuktik.com/about'),
       {
         kind: 'host',
-        value: 'greenfield.projuktik-school.com',
+        value: 'greenfield.edu.projuktik.com',
       },
     );
     assert.equal(parseSchoolLookupInput('   '), null);
@@ -73,15 +77,15 @@ describe('tenant-helpers', () => {
       'greenfield-high',
     );
     assert.equal(
-      extractSchoolFromDeepLink('https://app.projuktik-school.com/join?code=SCH-1001'),
+      extractSchoolFromDeepLink('https://app.edu.projuktik.com/join?code=SCH-1001'),
       'SCH-1001',
     );
     assert.equal(
-      extractSchoolFromDeepLink('https://greenfield.projuktik-school.com/app'),
+      extractSchoolFromDeepLink('https://greenfield.edu.projuktik.com/app'),
       'greenfield',
     );
     assert.equal(
-      extractSchoolFromDeepLink('https://admin.projuktik-school.com/schools'),
+      extractSchoolFromDeepLink('https://admin.edu.projuktik.com/schools'),
       null,
     );
     assert.equal(extractSchoolFromDeepLink(null), null);
@@ -99,5 +103,14 @@ describe('tenant-helpers', () => {
     assert.equal(doesSessionMatchTenant('tenant_a', 'tenant_b'), false);
     assert.equal(doesSessionMatchTenant(undefined, 'tenant_a'), true);
     assert.equal(doesSessionMatchTenant('tenant_a', null), true);
+  });
+
+  it('derives platform root domain from EXPO_PUBLIC_API_URL without hardcoding', () => {
+    assert.equal(
+      resolvePlatformRootDomain('https://api.school.example.org/api/v1'),
+      'school.example.org',
+    );
+    assert.equal(resolvePlatformRootDomain('http://localhost:4000'), 'localhost');
+    assert.equal(resolvePlatformRootDomain(''), 'localhost');
   });
 });

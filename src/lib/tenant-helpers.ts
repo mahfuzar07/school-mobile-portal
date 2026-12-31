@@ -64,8 +64,33 @@ export function buildTenantSearchPath(raw: string): string | null {
   return `/saas/tenants/search?q=${encodeURIComponent(trimmed)}`;
 }
 
-const PLATFORM_ROOT_DOMAIN = 'projuktik-school.com';
 const RESERVED_SUBDOMAINS = new Set(['www', 'admin', 'app', 'api']);
+
+/**
+ * Resolves the platform root domain dynamically from `EXPO_PUBLIC_API_URL`
+ * (`api.example.com` → `example.com`). No platform domain is hardcoded; local
+ * development falls back to `localhost`.
+ */
+export function resolvePlatformRootDomain(apiUrl?: string | null): string {
+  const raw = (apiUrl ?? process.env.EXPO_PUBLIC_API_URL ?? '').trim();
+  if (!raw) return 'localhost';
+  try {
+    const parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, '');
+    if (
+      !host ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '[::1]' ||
+      host.endsWith('.localhost')
+    ) {
+      return 'localhost';
+    }
+    return host.startsWith('api.') ? host.slice('api.'.length) : host;
+  } catch {
+    return 'localhost';
+  }
+}
 
 function safeDecode(value: string): string {
   try {
@@ -77,8 +102,8 @@ function safeDecode(value: string): string {
 
 /**
  * Extracts a school lookup token from onboarding links such as
- * `projuktik://join?school=greenfield`, `https://app.projuktik-school.com/join?code=SCH-1001`,
- * or `https://greenfield.projuktik-school.com/app`.
+ * `projuktik://join?school=greenfield`, `https://app.<root>/join?code=SCH-1001`,
+ * or `https://greenfield.<root>/app`.
  */
 export function extractSchoolFromDeepLink(url?: string | null): string | null {
   const raw = url?.trim();
@@ -107,13 +132,14 @@ export function extractSchoolFromDeepLink(url?: string | null): string | null {
   const host = hostMatch[1].split(':')[0]?.toLowerCase().replace(/\.$/, '');
   if (!host) return null;
 
+  const platformRootDomain = resolvePlatformRootDomain();
   if (host.startsWith('admin.') || host.startsWith('app.') || host.startsWith('api.')) {
     const rest = host.slice(host.indexOf('.') + 1);
-    if (rest === PLATFORM_ROOT_DOMAIN) return null;
+    if (rest === platformRootDomain) return null;
   }
 
-  if (host.endsWith(`.${PLATFORM_ROOT_DOMAIN}`)) {
-    const slug = host.slice(0, -`.${PLATFORM_ROOT_DOMAIN}`.length);
+  if (host.endsWith(`.${platformRootDomain}`)) {
+    const slug = host.slice(0, -`.${platformRootDomain}`.length);
     if (slug && !slug.includes('.') && !RESERVED_SUBDOMAINS.has(slug)) {
       return slug;
     }

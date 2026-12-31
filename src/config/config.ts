@@ -4,7 +4,7 @@ export const API_PREFIX = `/api/${API_VERSION}`;
 const DEFAULT_API_ORIGIN = 'http://localhost:5000';
 
 /**
- * Accepts either a bare API origin (`https://api.projuktik-school.com`) or a
+ * Accepts either a bare API origin (`https://api.example.com`) or a
  * legacy value that still ends with `/api/v1`, so `.env` never needs the path.
  */
 export function normalizeApiOrigin(rawOrigin?: string | null): string {

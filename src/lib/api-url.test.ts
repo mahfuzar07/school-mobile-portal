@@ -13,8 +13,8 @@ test('builds the full /api/v1 base URL from a bare API origin', () => {
     'http://192.168.0.104:5000/api/v1',
   );
   assert.equal(
-    buildFullApiBaseUrl('https://api.projuktik-school.com/'),
-    'https://api.projuktik-school.com/api/v1',
+    buildFullApiBaseUrl('https://api.edu.projuktik.com/'),
+    'https://api.edu.projuktik.com/api/v1',
   );
 });
 
